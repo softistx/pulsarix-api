@@ -202,17 +202,18 @@ describe("the project of a sprint mutation", () => {
   });
 
   test("moveIssue refuses a status or a rank anchor of another project", async () => {
-    const { t, other, foreignIssue } = await twoProjects();
+    const { t, foreignIssue } = await twoProjects();
     const issue = await t.make("A", { type: "task" });
     const { createProject: sibling } = await t.asOwner.call<{
       createProject: { statuses: { id: string }[] };
     }>(CreateProject, { input: { key: "SCF", name: "Gamma" } });
+    expect(sibling.statuses[1]?.id).toBeDefined();
     const status = await t.asOwner.attempt(Move, {
       id: issue.id,
       statusId: sibling.statuses[1]?.id,
       projectId: t.project.id,
     });
-    expect(status.errors).toBeDefined();
+    expect(codeOf(status)).toBe("validation.errors.invalid-input");
     const anchor = await t.asOwner.attempt(Move, {
       id: issue.id,
       statusId: t.todo,
@@ -220,6 +221,5 @@ describe("the project of a sprint mutation", () => {
       projectId: t.project.id,
     });
     expect(codeOf(anchor)).toBe("issues.errors.bad-placement");
-    expect(other).toBeDefined();
   });
 });
