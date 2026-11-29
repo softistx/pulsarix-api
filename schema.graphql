@@ -1200,9 +1200,10 @@ type Mutation {
   Comments on an issue as the viewer. Needs `comment:write`. 404
   `issues.errors.not-found`; 400 `comments.errors.mention-not-member` (on
   `body`) when a mention marker names someone who is no member of the
-  organisation.
+  organisation. The optional `projectId` is the project the caller works in: an
+  issue of another one is refused with 409 `comments.errors.wrong-project`.
   """
-  addComment(input: AddCommentInput!, issueId: ID!): Comment!
+  addComment(input: AddCommentInput!, issueId: ID!, projectId: ID): Comment!
   """
   Hides the project from the default list; nothing is deleted. Needs `project:manage`.
   """
@@ -1327,17 +1328,26 @@ type Mutation {
   """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
-  `attachments.errors.not-found`. Uploading is not a mutation: `PUT
+  `attachments.errors.not-found`. The optional `projectId` is the project the
+  caller works in: a file on an issue of another one is refused with 409
+  `attachments.errors.wrong-project`. Uploading is not a mutation: `PUT
   /media/attachments?ownerType=&ownerId=&fileName=` with the raw body (see
   CONTEXT.md).
   """
-  deleteAttachment(id: ID!): ID!
-  """Deletes a comment; answers its id. Same rules as `editComment`."""
-  deleteComment(id: ID!): ID!
+  deleteAttachment(id: ID!, projectId: ID): ID!
   """
-  Deletes an issue; its children lose their parent. Answers its id. Needs `issue:delete` (admin, owner).
+  Deletes a comment; answers its id. Same rules as `editComment`. The optional
+  `projectId` is the project the caller works in: a comment on an issue of
+  another one is refused with 409 `comments.errors.wrong-project`.
   """
-  deleteIssue(id: ID!): ID!
+  deleteComment(id: ID!, projectId: ID): ID!
+  """
+  Deletes an issue; its children lose their parent. Answers its id. Needs
+  `issue:delete` (admin, owner). The optional `projectId` is the project the
+  caller works in: an issue of another one is refused with 409
+  `issues.errors.wrong-project`.
+  """
+  deleteIssue(id: ID!, projectId: ID): ID!
   """Deletes a label. Answers its id. Needs `project:manage`."""
   deleteLabel(id: ID!): ID!
   """
@@ -1361,9 +1371,11 @@ type Mutation {
   Needs `comment:write`, and being the author or an admin: 403
   `comments.errors.not-yours` otherwise. Only the author sets or changes
   `public`: 403 `comments.errors.public-author-only` for an admin. 404
-  `comments.errors.not-found`.
+  `comments.errors.not-found`. The optional `projectId` is the project the
+  caller works in: a comment on an issue of another one is refused with 409
+  `comments.errors.wrong-project`.
   """
-  editComment(id: ID!, input: EditCommentInput!): Comment!
+  editComment(id: ID!, input: EditCommentInput!, projectId: ID): Comment!
   """
   Starts setting up a second factor for the signed-in account: a new secret
   replaces a waiting one. 409 `auth.errors.second-factor-active` when one is
@@ -1406,8 +1418,10 @@ type Mutation {
   closed), 409 `intake.errors.link-exists`, 409
   `intake.errors.issue-other-project`, 409 `issues.errors.project-archived`;
   404 `intake.errors.not-found` (report) or `issues.errors.not-found` (issue).
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  linkClientReport(id: ID!, issueId: ID!): ClientReport!
+  linkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
   """
   Logs time by hand on the issue. Needs `time:write`. 403
   `time.errors.email-unverified`; 409
@@ -1587,9 +1601,11 @@ type Mutation {
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
-  `intake.errors.not-found` (report, or an issue it is not linked to).
+  `intake.errors.not-found` (report, or an issue it is not linked to). The
+  optional `projectId` is the project the caller works in: a report of another
+  one is refused with 409 `intake.errors.wrong-project`.
   """
-  unlinkClientReport(id: ID!, issueId: ID!): ClientReport!
+  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
   """Removes the viewer from the watchers; repeatable. Needs `issue:write`."""
   unwatchIssue(id: ID!): Issue!
   """
@@ -1598,7 +1614,9 @@ type Mutation {
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
   `parent-type-invalid` or `parent-required` (the type and parent it would
-  leave the issue with); 409 `issues.errors.type-breaks-children`.
+  leave the issue with); 409 `issues.errors.type-breaks-children`. A
+  `parentId` that is an issue of another project is refused whatever
+  `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """
   updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID): Issue!
   """
@@ -1608,10 +1626,12 @@ type Mutation {
   `message`), the others are written: a partial success is not an error. An
   issue is written field by field and then moved, so a move that fails after
   the write (a lost conflict) is listed in `failures` with its fields kept.
-  Needs `issue:write`. 400 `validation.errors.invalid-input` (`ids`, an empty
-  patch, `statusId`, `estimateHours`).
+  Needs `issue:write`. The optional `projectId` is the project the caller works
+  in: an issue of another one is listed in `failures` with
+  `issues.errors.wrong-project`. 400 `validation.errors.invalid-input` (`ids`,
+  an empty patch, `statusId`, `estimateHours`, `projectId`).
   """
-  updateIssues(ids: [ID!]! @constraint(minItems: 1, maxItems: 100), input: BulkUpdateIssueInput!): BulkUpdateIssuesResult!
+  updateIssues(ids: [ID!]! @constraint(minItems: 1, maxItems: 100), input: BulkUpdateIssueInput!, projectId: ID): BulkUpdateIssuesResult!
   """Needs `project:manage`. 409 `projects.errors.label-name-taken`."""
   updateLabel(id: ID!, input: UpdateLabelInput!): Label!
   """

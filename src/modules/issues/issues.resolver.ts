@@ -21,8 +21,12 @@ export const issuesResolvers: Resolvers = {
       (await scoped(ctx, "issue:write")).issues.create(input),
     updateIssue: async (_, { id, input, projectId }, ctx) =>
       (await scoped(ctx, "issue:write")).issues.update(id, input, projectId),
-    updateIssues: async (_, { ids, input }, ctx) =>
-      (await scoped(ctx, "issue:write")).issues.bulkUpdate(ids, input),
+    updateIssues: async (_, { ids, input, projectId }, ctx) =>
+      (await scoped(ctx, "issue:write")).issues.bulkUpdate(
+        ids,
+        input,
+        projectId,
+      ),
     moveIssue: async (_, { id, statusId, beforeId, afterId, projectId }, ctx) =>
       (await scoped(ctx, "issue:write")).issues.move(
         id,
@@ -31,8 +35,8 @@ export const issuesResolvers: Resolvers = {
         afterId,
         projectId,
       ),
-    deleteIssue: async (_, { id }, ctx) =>
-      (await scoped(ctx, "issue:delete")).issues.delete(id),
+    deleteIssue: async (_, { id, projectId }, ctx) =>
+      (await scoped(ctx, "issue:delete")).issues.delete(id, projectId),
     watchIssue: async (_, { id }, ctx) =>
       (await scoped(ctx, "issue:write")).issues.setWatching(id, true),
     unwatchIssue: async (_, { id }, ctx) =>

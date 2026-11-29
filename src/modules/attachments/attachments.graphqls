@@ -42,9 +42,11 @@ type Mutation {
   """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
-  `attachments.errors.not-found`. Uploading is not a mutation: `PUT
+  `attachments.errors.not-found`. The optional `projectId` is the project the
+  caller works in: a file on an issue of another one is refused with 409
+  `attachments.errors.wrong-project`. Uploading is not a mutation: `PUT
   /media/attachments?ownerType=&ownerId=&fileName=` with the raw body (see
   CONTEXT.md).
   """
-  deleteAttachment(id: ID!): ID!
+  deleteAttachment(id: ID!, projectId: ID): ID!
 }

@@ -76,8 +76,9 @@ export class IssuesService {
   bulkUpdate(
     ids: string[],
     patch: BulkUpdateIssueInput,
+    projectId?: string | null,
   ): Promise<BulkUpdateResult> {
-    return this.updates.bulkUpdate(ids, patch);
+    return this.updates.bulkUpdate(ids, patch, projectId);
   }
 
   move(
@@ -92,8 +93,8 @@ export class IssuesService {
 
   // Answers the issue's id. Its children lose their parent; a Sub-task would
   // be left without one, so it becomes a Task (one activity row each).
-  async delete(id: string): Promise<string> {
-    const current = await this.project.byId(id);
+  async delete(id: string, projectId?: string | null): Promise<string> {
+    const current = await this.project.byId(id, projectId);
     await this.project.inProject(current.projectId, async (tx, _, changed) => {
       await tx.db.issues.hardDelete(current._id);
       await changed("deleted", current, []);

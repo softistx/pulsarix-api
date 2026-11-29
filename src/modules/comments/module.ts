@@ -35,5 +35,6 @@ export const commentsModule = defineModule({
     "not-yours",
     "public-author-only",
     "mention-not-member",
+    "wrong-project",
   ]),
 });

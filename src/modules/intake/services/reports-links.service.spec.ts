@@ -17,6 +17,12 @@ const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!) {
   }
 }`;
 const ArchiveProject = `mutation($id: ID!) { archiveProject(id: $id) { id archivedAt } }`;
+const LinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID) {
+  linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id state }
+}`;
+const UnlinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID) {
+  unlinkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id issueIds }
+}`;
 const Unlink = `mutation($id: ID!, $issueId: ID!) {
   unlinkClientReport(id: $id, issueId: $issueId) { id state issueId issueIds }
 }`;
@@ -231,5 +237,52 @@ describe("linkClientReport and unlinkClientReport", () => {
       codeOf(await kit.asOwner.attempt(Link, { id, issueId: issue.id })),
     ).toBe("intake.errors.issue-other-project");
     expect((await reportOf(kit, id)).state).toBe("new");
+  });
+
+  test("a report of another project than projectId is refused and stays new", async () => {
+    const kit = await intakeKit();
+    const { createProject: project } = await kit.asOwner.call<{
+      createProject: { id: string };
+    }>(OtherProject);
+    const { createIssue: issue } = await kit.asOwner.call<{
+      createIssue: { id: string };
+    }>(OtherIssue, { input: { projectId: kit.project.id, title: "Mine" } });
+    const id = await send(kit);
+    const refused = await kit.asOwner.attempt(LinkIn, {
+      id,
+      issueId: issue.id,
+      projectId: project.id,
+    });
+    expect(codeOf(refused)).toBe("intake.errors.wrong-project");
+    expect((await reportOf(kit, id)).state).toBe("new");
+    const own = await kit.asOwner.attempt(LinkIn, {
+      id,
+      issueId: issue.id,
+      projectId: kit.project.id,
+    });
+    expect(codeOf(own)).toBeUndefined();
+  });
+
+  test("unlinkClientReport refuses a project that is not the report's and keeps its links", async () => {
+    const kit = await intakeKit();
+    const { createProject: project } = await kit.asOwner.call<{
+      createProject: { id: string };
+    }>(OtherProject);
+    const id = await send(kit);
+    const { createIssuesFromClientReport: made } = await kit.asOwner.call<Made>(
+      CreateIssues,
+      { id, issues: [{ title: "One" }, { title: "Two" }] },
+    );
+    const [one] = made.issueIds as [string, string];
+    const refused = await kit.asOwner.attempt(UnlinkIn, {
+      id,
+      issueId: one,
+      projectId: project.id,
+    });
+    expect(codeOf(refused)).toBe("intake.errors.wrong-project");
+    const own = await kit.asOwner.call<{
+      unlinkClientReport: { issueIds: string[] };
+    }>(UnlinkIn, { id, issueId: one, projectId: kit.project.id });
+    expect(own.unlinkClientReport.issueIds).toHaveLength(1);
   });
 });

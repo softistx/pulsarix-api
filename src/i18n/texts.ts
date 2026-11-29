@@ -85,6 +85,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     "time.errors.rate-limited":
       "Too many time entries: try again in {retryAfter} seconds.",
     "comments.errors.not-found": "This comment does not exist.",
+    "comments.errors.wrong-project": "This issue belongs to another project.",
     "comments.errors.not-yours":
       "Only the author or an admin can change this comment.",
     "comments.errors.public-author-only":
@@ -92,6 +93,8 @@ export const texts: Record<Locale, Record<string, string>> = {
     "comments.errors.mention-not-member":
       "A mention names someone who is not a member of this organisation.",
     "attachments.errors.not-found": "This attachment does not exist.",
+    "attachments.errors.wrong-project":
+      "This attachment belongs to another project.",
     "attachments.errors.too-many":
       "No more than {max} files can be attached here.",
     "attachments.errors.too-large":
@@ -200,6 +203,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     "time.errors.rate-limited":
       "Trop de saisies de temps : réessayez dans {retryAfter} secondes.",
     "comments.errors.not-found": "Ce commentaire n'existe pas.",
+    "comments.errors.wrong-project": "Ce ticket appartient à un autre projet.",
     "comments.errors.not-yours":
       "Seul l'auteur ou un administrateur peut modifier ce commentaire.",
     "comments.errors.public-author-only":
@@ -207,6 +211,8 @@ export const texts: Record<Locale, Record<string, string>> = {
     "comments.errors.mention-not-member":
       "Une mention désigne quelqu'un qui n'est pas membre de cette organisation.",
     "attachments.errors.not-found": "Cette pièce jointe n'existe pas.",
+    "attachments.errors.wrong-project":
+      "Cette pièce jointe appartient à un autre projet.",
     "attachments.errors.too-many":
       "On ne peut pas joindre plus de {max} fichiers ici.",
     "attachments.errors.too-large":

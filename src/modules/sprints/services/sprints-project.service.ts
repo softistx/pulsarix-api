@@ -6,7 +6,7 @@ import {
 } from "../../../core/shared/after-commit";
 import type { FieldChange } from "../../../core/shared/changes";
 import { exhausted } from "../../../core/shared/errors";
-import { idOrInvalid } from "../../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import { journalOnSprint } from "../../activity/public";
 import { projectArchived } from "../../issues/public";
@@ -66,13 +66,7 @@ export class SprintsProject {
 
   // Refuses a record of another project than the one the caller named.
   inScope(actual: ObjectId, projectId?: string | null): void {
-    if (
-      projectId !== undefined &&
-      projectId !== null &&
-      !actual.equals(idOrInvalid(projectId, "projectId"))
-    ) {
-      throw sprintWrongProject();
-    }
+    assertInProject(actual, projectId, sprintWrongProject);
   }
 
   // Runs `work` in a transaction holding the project's lock. The live events

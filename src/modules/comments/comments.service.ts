@@ -5,12 +5,13 @@ import {
   runAfterCommit,
 } from "../../core/shared/after-commit";
 import { exhausted, invalid } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import { assertProjectWritable, issueNotFound } from "../issues/public";
 import {
   commentNotFound,
   commentNotYours,
+  commentWrongProject,
   mentionNotMember,
   publicAuthorOnly,
 } from "./comments.errors";
@@ -100,11 +101,16 @@ export class CommentsService {
       await assertProjectWritable(tx as never, issue.projectId, { lock: true });
   }
 
-  private async issue(issueId: string): Promise<ObjectId> {
+  // The issue's id, which must exist and, when the caller names a project,
+  // be in it.
+  private async issue(
+    issueId: string,
+    projectId?: string | null,
+  ): Promise<ObjectId> {
     const id = idOrInvalid(issueId, "issueId");
-    if (!(await this.mongo.db.issues.exists({ _id: id }))) {
-      throw issueNotFound();
-    }
+    const found = await this.mongo.db.issues.findById(id);
+    if (!found) throw issueNotFound();
+    assertInProject(found.projectId, projectId, commentWrongProject);
     return id;
   }
 
@@ -154,8 +160,12 @@ export class CommentsService {
     };
   }
 
-  async add(issueId: string, input: CommentInput): Promise<CommentDocument> {
-    const issue = await this.issue(issueId);
+  async add(
+    issueId: string,
+    input: CommentInput,
+    projectId?: string | null,
+  ): Promise<CommentDocument> {
+    const issue = await this.issue(issueId, projectId);
     const resolved = await this.resolve(input.body);
     return this.write(async (tx, changed) => {
       await this.writable(tx, issue);
@@ -181,7 +191,11 @@ export class CommentsService {
   }
 
   // A field left out stays as it is. A changed body is checked again.
-  async edit(id: string, input: EditCommentInput): Promise<CommentDocument> {
+  async edit(
+    id: string,
+    input: EditCommentInput,
+    projectId?: string | null,
+  ): Promise<CommentDocument> {
     if (
       (input.body === undefined || input.body === null) &&
       (input.public === undefined || input.public === null)
@@ -189,6 +203,7 @@ export class CommentsService {
       throw invalid([{ path: "body", code: "validation.errors.required" }]);
     }
     const current = await this.changeable(id);
+    await this.issue(current.issueId.toHexString(), projectId);
     if (
       input.public !== undefined &&
       input.public !== null &&
@@ -221,8 +236,9 @@ export class CommentsService {
   }
 
   // Answers the comment's id.
-  async delete(id: string): Promise<string> {
+  async delete(id: string, projectId?: string | null): Promise<string> {
     const current = await this.changeable(id);
+    await this.issue(current.issueId.toHexString(), projectId);
     await this.write(async (tx, changed) => {
       await this.writable(tx, current.issueId);
       await tx.db.comments.hardDelete(current._id);

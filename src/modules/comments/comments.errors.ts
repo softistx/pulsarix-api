@@ -26,3 +26,7 @@ export const mentionNotMember = (ids: string[]) =>
         .join(","),
     },
   });
+
+// An issue or comment sent with a `projectId` that is not its project's.
+export const commentWrongProject = () =>
+  fail("comments.errors.wrong-project", { status: 409, field: "projectId" });

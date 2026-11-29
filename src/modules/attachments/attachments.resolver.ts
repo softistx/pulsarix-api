@@ -11,8 +11,8 @@ export const attachmentsResolvers: Resolvers = {
       (await scoped(ctx, "attachment:read")).listForIssue(issueId),
   },
   Mutation: {
-    deleteAttachment: async (_, { id }, ctx) =>
-      (await scoped(ctx, "attachment:write")).delete(id),
+    deleteAttachment: async (_, { id, projectId }, ctx) =>
+      (await scoped(ctx, "attachment:write")).delete(id, projectId),
   },
   Attachment: {
     id: (attachment) => attachment.id,

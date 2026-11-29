@@ -83,6 +83,7 @@ export const intakeModule = defineModule({
     "link-exists",
     "last-link",
     "issue-other-project",
+    "wrong-project",
     "invalid-origin",
     "file-unsupported-type",
     "file-undecodable",

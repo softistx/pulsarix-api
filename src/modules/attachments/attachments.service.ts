@@ -4,7 +4,11 @@ import {
   runAfterCommit,
 } from "../../core/shared/after-commit";
 import { exhausted, invalid } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
+import {
+  assertInProject,
+  idOrInvalid,
+  wantedProject,
+} from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import { commentNotFound } from "../comments/public";
 import {
@@ -13,7 +17,11 @@ import {
   issueChanged,
   issueNotFound,
 } from "../issues/public";
-import { attachmentNotFound, tooMany } from "./attachments.errors";
+import {
+  attachmentNotFound,
+  attachmentWrongProject,
+  tooMany,
+} from "./attachments.errors";
 import { maxPerOwner } from "./attachments.kinds";
 import type { AttachmentDocument, OwnerType } from "./attachments.model";
 import { objectKeys, purge } from "./attachments.store";
@@ -204,13 +212,18 @@ export class AttachmentsService {
 
   // Answers the attachment's id. Its uploader or a moderator deletes it; the
   // objects leave the bucket once the record is gone.
-  async delete(id: string): Promise<string> {
+  async delete(id: string, projectId?: string | null): Promise<string> {
     const found = await this.mongo.db.attachments.findById(
       idOrInvalid(id, "id"),
     );
     if (!found) throw attachmentNotFound();
     if (found.uploadedBy !== this.viewerId && !this.moderator) {
       throw attachmentNotFound();
+    }
+    if (wantedProject(projectId)) {
+      const issue = await this.mongo.db.issues.findById(found.issueId);
+      if (!issue) throw attachmentNotFound();
+      assertInProject(issue.projectId, projectId, attachmentWrongProject);
     }
     await this.journalled(
       found.issueId.toHexString(),
