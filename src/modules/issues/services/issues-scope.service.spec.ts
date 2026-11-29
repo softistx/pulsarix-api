@@ -4,6 +4,7 @@ import {
   Create,
   CreateProject,
   type Issue,
+  kit,
   Update,
   withProject,
 } from "~/issues";
@@ -62,6 +63,19 @@ describe("the project of the remaining issue writes", () => {
     expect(wrong.updateIssues.failures[0]?.code).toBe(
       "issues.errors.wrong-project",
     );
+  });
+
+  test("a write whose projectId variable is left out is refused, nothing is written", async () => {
+    const { t } = await twoProjects();
+    const mine = await t.make("Mine");
+    const bare = kit.client(t.owner.token, {
+      organisation: t.organisation.id,
+      fillProject: false,
+    });
+    const left = await bare.attempt(Del, { id: mine.id });
+    expect(left.errors).toBeDefined();
+    expect(codeOf(left)).toBe("validation.errors.invalid-input");
+    expect(await t.titles()).toContain("Mine");
   });
 
   test("updateIssues requires a projectId, a malformed one is invalid input", async () => {

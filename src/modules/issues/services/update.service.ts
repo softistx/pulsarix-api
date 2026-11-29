@@ -1,7 +1,7 @@
 import type { AfterCommit } from "../../../core/shared/after-commit";
 import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
-import { idOrInvalid, wantedProject } from "../../../core/shared/ids";
+import { idOrInvalid } from "../../../core/shared/ids";
 import { issueNotFound, pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes, typeOf } from "../issues.model";
 import { sprintLeft } from "../issues.registry";
@@ -145,7 +145,7 @@ export class IssueUpdates {
     if (refused.length > 0) throw invalid(refused);
     // A malformed `projectId` refuses the call; an issue of another project
     // is listed in `failures` like any other refused issue.
-    wantedProject(projectId);
+    idOrInvalid(projectId, "projectId");
     const { add, remove } = labelChanges(patch);
     const statusId = optionalId(patch.statusId, "statusId");
     const result: BulkUpdateResult = { updated: [], failures: [] };

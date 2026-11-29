@@ -16,7 +16,10 @@ export interface GraphQLFailure {
 // mutation that declares `$projectId: ID!` and is called without one is sent
 // this project's id, so the specs that work in one project do not repeat it on
 // every call; a call that names a project (a second one, or null to see the
-// refusal) is left as is.
+// refusal) is left as is. The map is module-global and depends on the order
+// calls run in, so never use `test.concurrent` on one organisation. A spec
+// that proves a refusal for a variable truly left out passes
+// `{ fillProject: false }`.
 const firstProjects = new Map<string, string>();
 
 // A GraphQL client over the real app and a real HTTP-shaped request (headers,
@@ -29,6 +32,8 @@ export function http(
   options: {
     organisation?: string;
     language?: string;
+    // false: never fill in `projectId` (default true).
+    fillProject?: boolean;
     headers?: Record<string, string>;
   } = {},
 ) {
@@ -39,6 +44,7 @@ export function http(
     const scope = options.organisation ?? "";
     const firstProject = firstProjects.get(scope);
     const wanted =
+      options.fillProject !== false &&
       variables?.["projectId"] === undefined &&
       firstProject &&
       /mutation\b[^{]*\$projectId: ID!/.test(query)

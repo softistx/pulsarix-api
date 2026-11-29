@@ -59,11 +59,17 @@ export class IssuesProject {
     return found;
   }
 
-  // The issue, which must be in `projectId` when the caller names one.
-  async byId(id: string, projectId?: string | null): Promise<IssueDocument> {
+  // The issue of a write, which must be in `projectId`.
+  async byId(id: string, projectId: string): Promise<IssueDocument> {
+    const found = await this.anyById(id);
+    assertInProject(found.projectId, projectId, issueWrongProject);
+    return found;
+  }
+
+  // The issue of a read (Query `issue`), in any project.
+  async anyById(id: string): Promise<IssueDocument> {
     const found = await this.mongo.db.issues.findById(idOrInvalid(id, "id"));
     if (!found) throw issueNotFound();
-    assertInProject(found.projectId, projectId, issueWrongProject);
     return found;
   }
 

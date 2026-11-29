@@ -101,16 +101,19 @@ export class CommentsService {
       await assertProjectWritable(tx as never, issue.projectId, { lock: true });
   }
 
-  // The issue's id, which must exist and, when the caller names a project,
-  // be in it.
-  private async issue(
-    issueId: string,
-    projectId?: string | null,
-  ): Promise<ObjectId> {
-    const id = idOrInvalid(issueId, "issueId");
+  // The issue's id for a write: it must exist and be in `projectId`.
+  private async issue(issueId: string, projectId: string): Promise<ObjectId> {
+    const id = await this.anyIssue(issueId);
     const found = await this.mongo.db.issues.findById(id);
     if (!found) throw issueNotFound();
     assertInProject(found.projectId, projectId, commentWrongProject);
+    return id;
+  }
+
+  // The issue's id for a read (the comments list): it must exist, in any project.
+  private async anyIssue(issueId: string): Promise<ObjectId> {
+    const id = idOrInvalid(issueId, "issueId");
+    if (!(await this.mongo.db.issues.findById(id))) throw issueNotFound();
     return id;
   }
 
@@ -142,7 +145,7 @@ export class CommentsService {
         { path: "first", code: "validation.errors.out-of-range" },
       ]);
     }
-    const issue = await this.issue(issueId);
+    const issue = await this.anyIssue(issueId);
     const cursor = after ? idOrInvalid(after, "after") : null;
     // The reporters' messages are merged in, read only (comments.sources.ts).
     const found = await mergedEntries(this.mongo, {

@@ -42,7 +42,7 @@ export class WidgetKeysService {
     return idOrInvalid(this.organisationId, "organisationId");
   }
 
-  // The key, which must be in `projectId` when the caller names one.
+  // The key, which must be in `projectId`.
   private async own(id: string, projectId: string): Promise<WidgetKeyDocument> {
     const found = await this.core.db.widgetKeys.findFirst({
       _id: idOrInvalid(id, "id"),

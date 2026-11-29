@@ -54,7 +54,7 @@ export class StatusesService {
     });
   }
 
-  // The status, which must be in `projectId` when the caller names one.
+  // The status, which must be in `projectId`.
   private async byId(id: string, projectId: string) {
     const found = await this.mongo.db.statuses.findById(toObjectId(id));
     if (!found) throw statusNotFound();

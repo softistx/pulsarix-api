@@ -33,7 +33,7 @@ export class TimeTracking {
     return client.as(this.actorEmail);
   }
 
-  // The issue, which must be in `projectId` when the caller names one.
+  // The issue, which must be in `projectId`.
   private async issue(issueId: string, projectId: string) {
     const issue = await this.mongo.db.issues.findById(
       idOrInvalid(issueId, "issueId"),

@@ -33,6 +33,7 @@ export class ReportsService {
   ) {
     this.links = new ReportLinks(mongo, issues, viewerId, {
       byId: (id, projectId) => this.byId(id, projectId),
+      reload: (id) => this.reload(id),
       told: (report) => this.told(report),
       release: (report, what) => this.release(report, what),
     });
@@ -54,16 +55,23 @@ export class ReportsService {
     return report;
   }
 
-  // The report, which must be in `projectId` when the caller names one.
+  // The report of a write, which must be in `projectId`.
   private async byId(
     id: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
+    const found = await this.reload(id);
+    assertInProject(found.projectId, projectId, reportWrongProject);
+    return found;
+  }
+
+  // The report as it stands now, in any project: the re-read of a report the
+  // write already checked (or claimed) in its project.
+  private async reload(id: string): Promise<ClientReportDocument> {
     const found = await this.mongo.db.clientReports.findById(
       idOrInvalid(id, "id"),
     );
     if (!found) throw reportNotFound();
-    assertInProject(found.projectId, projectId, reportWrongProject);
     return found;
   }
 
@@ -109,7 +117,7 @@ export class ReportsService {
       // the files retention job (`releaseStranded`), not by the triager.
       await this.release(report, "an accepted report");
       // `issueId` was set in the issue's own transaction (services/closing.service.ts).
-      return await this.byId(claimed._id.toHexString());
+      return await this.reload(claimed._id.toHexString());
     } catch (error) {
       // Only a failed creation puts the report back to new.
       if (!created) {

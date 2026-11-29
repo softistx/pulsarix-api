@@ -39,7 +39,7 @@ export class LabelsService {
     });
   }
 
-  // The label, which must be in `projectId` when the caller names one.
+  // The label, which must be in `projectId`.
   private async byId(id: string, projectId: string) {
     const found = await this.mongo.db.labels.findById(toObjectId(id));
     if (!found) throw labelNotFound();

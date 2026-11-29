@@ -49,7 +49,7 @@ export class IssuesService {
   }
 
   byId(id: string): Promise<IssueDocument> {
-    return this.project.byId(id);
+    return this.project.anyById(id);
   }
 
   create(input: CreateIssueInput): Promise<IssueDocument> {

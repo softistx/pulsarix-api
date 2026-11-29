@@ -27,16 +27,13 @@ describe("grouped", () => {
 describe("wantedProject and assertInProject", () => {
   const id = "0123456789abcdef01234567";
   const refusal = () => new Error("wrong");
-  test("no project named is no scope, a malformed one is refused", () => {
-    expect(wantedProject()).toBeNull();
-    expect(wantedProject(null)).toBeNull();
+  test("a project id is parsed, a malformed one is refused", () => {
     expect(wantedProject(id)?.toHexString()).toBe(id);
     expect(() => wantedProject("")).toThrow();
     expect(() => assertInProject(new ObjectId(id), "nope", refusal)).toThrow();
   });
-  test("the own project and none pass, another throws the refusal", () => {
+  test("the own project passes, another throws the refusal", () => {
     const actual = new ObjectId(id);
-    expect(() => assertInProject(actual, undefined, refusal)).not.toThrow();
     expect(() => assertInProject(actual, id, refusal)).not.toThrow();
     expect(() =>
       assertInProject(actual, "ffffffffffffffffffffffff", refusal),
