@@ -21,7 +21,7 @@ export class SprintReports {
   // today's from the issues as they stand. Days are the organisation's.
   async burndown(id: string, now: Date): Promise<SprintBurndown> {
     const { mongo, timeZone } = this.project;
-    const sprint = await this.project.byId(id);
+    const sprint = await this.project.anyById(id);
     const base = {
       sprintId: sprint._id.toHexString(),
       committedPoints: sprint.committedPoints,

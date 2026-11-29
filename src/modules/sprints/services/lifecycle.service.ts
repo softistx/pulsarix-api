@@ -51,7 +51,7 @@ export class SprintLifecycle {
   async start(
     id: string,
     input: StartInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<SprintDocument> {
     const current = await this.project.byId(id, projectId);
     return this.project.inProject(
@@ -121,7 +121,7 @@ export class SprintLifecycle {
   async close(
     id: string,
     input: CloseInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<SprintDocument> {
     const current = await this.project.byId(id, projectId);
     return this.project.inProject(current.projectId, async (run) => {

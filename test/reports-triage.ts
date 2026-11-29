@@ -24,9 +24,9 @@ export const Reports = `query($projectId: ID!) {
     nodes { id state files { id reportId role fileName mime size state width height url previewUrl } }
   }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id state issueId files { id state } } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id state files { id state } }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id state issueId files { id state } } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id state files { id state } }
 }`;
 export const IssueFiles = `query($issueId: ID!) {
   issueClientReportFiles(issueId: $issueId) { id state fileName url previewUrl }

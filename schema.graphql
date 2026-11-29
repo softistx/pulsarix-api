@@ -1177,10 +1177,10 @@ type Mutation {
   status, linked both ways, and its files are released to the issue. A shortcut
   for `createIssuesFromClientReport` with one issue. Needs `issue:write`. 409
   `intake.errors.report-decided`; 404 `intake.errors.not-found`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  acceptClientReport(id: ID!, projectId: ID): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
+  acceptClientReport(id: ID!, projectId: ID!): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
   """
   Accepts an invitation with the token of its link (`/invitations/accept`):
   makes or finds the account of the invitation's e-mail, gives it the
@@ -1202,10 +1202,10 @@ type Mutation {
   Comments on an issue as the viewer. Needs `comment:write`. 404
   `issues.errors.not-found`; 400 `comments.errors.mention-not-member` (on
   `body`) when a mention marker names someone who is no member of the
-  organisation. The optional `projectId` is the project the caller works in: an
+  organisation. The `projectId` is the project the caller works in: an
   issue of another one is refused with 409 `comments.errors.wrong-project`.
   """
-  addComment(input: AddCommentInput!, issueId: ID!, projectId: ID): Comment!
+  addComment(input: AddCommentInput!, issueId: ID!, projectId: ID!): Comment!
   """
   Hides the project from the default list; nothing is deleted. Needs `project:manage`.
   """
@@ -1234,7 +1234,7 @@ type Mutation {
   sprint is not planned), `sprints.errors.wrong-project` (the sprint, or a
   `nextSprintId` of another project).
   """
-  closeSprint(id: ID!, input: CloseSprintInput!, projectId: ID): Sprint!
+  closeSprint(id: ID!, input: CloseSprintInput!, projectId: ID!): Sprint!
   """
   Proves the signed-in account's e-mail from a verification link's token,
   posted by the page it opens (never on GET: mail scanners follow links), and
@@ -1282,10 +1282,10 @@ type Mutation {
   creation's own refusals; 409 `intake.errors.report-decided`
   (declined or closed), 409 `issues.errors.project-archived`; 404
   `intake.errors.not-found`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  createIssuesFromClientReport(id: ID!, issues: [NewIssueFromReportInput!]! @constraint(minItems: 1, maxItems: 10), projectId: ID): ClientReport!
+  createIssuesFromClientReport(id: ID!, issues: [NewIssueFromReportInput!]! @constraint(minItems: 1, maxItems: 10), projectId: ID!): ClientReport!
   """Needs `project:manage`. 409 `projects.errors.label-name-taken`."""
   createLabel(input: CreateLabelInput!): Label!
   """
@@ -1327,53 +1327,53 @@ type Mutation {
   (`declineReasonPublic` is true), so write it for them. Its files stay
   quarantined until the purge (7 days after the decision). Needs
   `issue:write`. 409 `intake.errors.report-decided`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  declineClientReport(id: ID!, projectId: ID, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
+  declineClientReport(id: ID!, projectId: ID!, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
   """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
-  `attachments.errors.not-found`. The optional `projectId` is the project the
+  `attachments.errors.not-found`. The `projectId` is the project the
   caller works in: a file on an issue of another one is refused with 409
   `attachments.errors.wrong-project`. Uploading is not a mutation: `PUT
   /media/attachments?ownerType=&ownerId=&fileName=` with the raw body (see
   CONTEXT.md).
   """
-  deleteAttachment(id: ID!, projectId: ID): ID!
+  deleteAttachment(id: ID!, projectId: ID!): ID!
   """
-  Deletes a comment; answers its id. Same rules as `editComment`. The optional
+  Deletes a comment; answers its id. Same rules as `editComment`. The required
   `projectId` is the project the caller works in: a comment on an issue of
   another one is refused with 409 `comments.errors.wrong-project`. A comment
   whose issue no longer exists is a 404 `issues.errors.not-found`.
   """
-  deleteComment(id: ID!, projectId: ID): ID!
+  deleteComment(id: ID!, projectId: ID!): ID!
   """
   Deletes an issue; its children lose their parent. Answers its id. Needs
-  `issue:delete` (admin, owner). The optional `projectId` is the project the
+  `issue:delete` (admin, owner). The `projectId` is the project the
   caller works in: an issue of another one is refused with 409
   `issues.errors.wrong-project`.
   """
-  deleteIssue(id: ID!, projectId: ID): ID!
+  deleteIssue(id: ID!, projectId: ID!): ID!
   """
   Deletes a label. Answers its id. Needs `project:manage`.
-  The optional `projectId` is the project the caller works in: a target of
+  The `projectId` is the project the caller works in: a target of
   another one is refused with 409 `projects.errors.wrong-project`.
   """
-  deleteLabel(id: ID!, projectId: ID): ID!
+  deleteLabel(id: ID!, projectId: ID!): ID!
   """
   Deletes a planned sprint; its issues go back to the backlog. Answers its id.
   Needs `sprint:write`. 404 `sprints.errors.not-found`; 409
   `sprints.errors.not-planned`, `sprints.errors.wrong-project`.
   """
-  deleteSprint(id: ID!, projectId: ID): ID!
+  deleteSprint(id: ID!, projectId: ID!): ID!
   """
   Deletes a status and closes the gap in the order. Refused while issues use it
   (409 `projects.errors.status-in-use`). Answers its id. Needs `project:manage`.
-  The optional `projectId` is the project the caller works in: a target of
+  The `projectId` is the project the caller works in: a target of
   another one is refused with 409 `projects.errors.wrong-project`.
   """
-  deleteStatus(id: ID!, projectId: ID): ID!
+  deleteStatus(id: ID!, projectId: ID!): ID!
   """
   Removes the second factor and its recovery codes. Needs a recent proof of
   identity (403 `auth.errors.step-up-required`).
@@ -1384,11 +1384,11 @@ type Mutation {
   Needs `comment:write`, and being the author or an admin: 403
   `comments.errors.not-yours` otherwise. Only the author sets or changes
   `public`: 403 `comments.errors.public-author-only` for an admin. 404
-  `comments.errors.not-found`. The optional `projectId` is the project the
+  `comments.errors.not-found`. The `projectId` is the project the
   caller works in: a comment on an issue of another one is refused with 409
   `comments.errors.wrong-project`.
   """
-  editComment(id: ID!, input: EditCommentInput!, projectId: ID): Comment!
+  editComment(id: ID!, input: EditCommentInput!, projectId: ID!): Comment!
   """
   Starts setting up a second factor for the signed-in account: a new secret
   replaces a waiting one. 409 `auth.errors.second-factor-active` when one is
@@ -1402,10 +1402,10 @@ type Mutation {
   sealed. The previous secret stops working at once: tokens signed with it are
   refused. Needs `intake:manage` and a recent proof of identity (403
   `auth.errors.step-up-required`); 404 `intake.errors.key-not-found`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  generateWidgetIdentitySecret(keyId: ID!, projectId: ID): WidgetIdentitySecret!
+  generateWidgetIdentitySecret(keyId: ID!, projectId: ID!): WidgetIdentitySecret!
   """
   Invites an e-mail address to the request's organisation with a role, and
   mails the link (in the request's language). Inviting an address again
@@ -1433,20 +1433,20 @@ type Mutation {
   closed), 409 `intake.errors.link-exists`, 409
   `intake.errors.issue-other-project`, 409 `issues.errors.project-archived`;
   404 `intake.errors.not-found` (report) or `issues.errors.not-found` (issue).
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  linkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
+  linkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
   Logs time by hand on the issue. Needs `time:write`. 403
   `time.errors.email-unverified`; 409
   `time.errors.not-linked` or `time.errors.period-locked`; 422
   `time.errors.project-not-mapped`; 403 `time.errors.forbidden`; 429
   `time.errors.rate-limited`; 503 `time.errors.unavailable`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
-  logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID): LoggedTime!
+  logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID!): LoggedTime!
   """
   Marks the given notifications of the viewer as read (an unknown or foreign
   id is ignored; at most 200), or every unread one when `ids` is left out.
@@ -1461,7 +1461,7 @@ type Mutation {
   are not in order, `issues.errors.wrong-project` (the issue is in another
   project than `projectId`). Needs `issue:write`.
   """
-  moveIssue(afterId: ID, beforeId: ID, id: ID!, projectId: ID, statusId: ID!): Issue!
+  moveIssue(afterId: ID, beforeId: ID, id: ID!, projectId: ID!, statusId: ID!): Issue!
   """
   Puts issues in a sprint (`sprintId` null: the backlog), after `afterId` and
   before `beforeId` (either or both left out; the end of the sprint with
@@ -1473,7 +1473,7 @@ type Mutation {
   `sprints.errors.wrong-project` (a target sprint or issues of another
   project).
   """
-  planIssues(afterId: ID, beforeId: ID, ids: [ID!]! @constraint(minItems: 1, maxItems: 100), projectId: ID, sprintId: ID): [Issue!]!
+  planIssues(afterId: ID, beforeId: ID, ids: [ID!]! @constraint(minItems: 1, maxItems: 100), projectId: ID!, sprintId: ID): [Issue!]!
   """
   Opens the session with a recovery code instead of the app's code; the code is
   spent. Same refusals as `confirmSecondFactor`.
@@ -1499,10 +1499,10 @@ type Mutation {
   `issue:write`. 404 `intake.errors.not-found`; 409
   `intake.errors.request-declined` for a declined request; 400
   `validation.errors.invalid-input` (empty or over 5000 characters).
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  replyToClientReport(id: ID!, input: ReplyToClientReportInput!, projectId: ID): ClientReport!
+  replyToClientReport(id: ID!, input: ReplyToClientReportInput!, projectId: ID!): ClientReport!
   """
   Sends the signed-in account a verification link (`/auth/verify-email`). True
   once accepted, whether or not the e-mail is proved already (then nothing is
@@ -1551,17 +1551,17 @@ type Mutation {
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
   Needs `intake:manage`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  revokeWidgetKey(id: ID!, projectId: ID): ID!
+  revokeWidgetKey(id: ID!, projectId: ID!): ID!
   """
   Gives the key a new value; the old one stops working at once. Needs
   `intake:manage` and a recent proof of identity.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  rotateWidgetKey(id: ID!, projectId: ID): WidgetKey!
+  rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
   """
   Turns the second-factor requirement of the request's organisation on or off.
   Needs `organisation:manage` (admin, owner) and a recent proof of identity (403
@@ -1595,17 +1595,17 @@ type Mutation {
   `time.errors.invalid-key` (chronix refused the stored key); 429
   `time.errors.rate-limited`; 404 `issues.errors.not-found` (`issueId` unknown);
   503 `time.errors.unavailable`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
-  startIssueTimer(issueId: ID!, projectId: ID): IssueTimer!
+  startIssueTimer(issueId: ID!, projectId: ID!): IssueTimer!
   """
   Starts a planned sprint and snapshots its scope as `committedPoints`. Needs
   `sprint:write`. 404 `sprints.errors.not-found`; 409
   `sprints.errors.not-planned`, `sprints.errors.active-exists` (one active
   sprint per project), `sprints.errors.disabled`, `sprints.errors.wrong-project`.
   """
-  startSprint(id: ID!, input: StartSprintInput!, projectId: ID): Sprint!
+  startSprint(id: ID!, input: StartSprintInput!, projectId: ID!): Sprint!
   """
   Stops the viewer's running timer when it runs on this issue and returns the
   entry chronix saved; null when none runs or it runs on another issue (it
@@ -1615,10 +1615,10 @@ type Mutation {
   `time.errors.not-linked`, 403 `time.errors.forbidden`, 400
   `time.errors.invalid-key`, 429 `time.errors.rate-limited`, 404
   `issues.errors.not-found`, 503 `time.errors.unavailable`).
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
-  stopIssueTimer(issueId: ID!, projectId: ID): LoggedTime
+  stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
   """
@@ -1629,18 +1629,18 @@ type Mutation {
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
   `intake.errors.not-found` (report, or an issue it is not linked to). The
-  optional `projectId` is the project the caller works in: a report of another
+  required `projectId` is the project the caller works in: a report of another
   one is refused with 409 `intake.errors.wrong-project`.
   """
-  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
+  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
   Removes the viewer from the watchers; repeatable. Needs `issue:write`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   """
-  unwatchIssue(id: ID!, projectId: ID): Issue!
+  unwatchIssue(id: ID!, projectId: ID!): Issue!
   """
-  Changes the given fields. Needs `issue:write`. The optional `projectId` (here
+  Changes the given fields. Needs `issue:write`. The `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
@@ -1649,7 +1649,7 @@ type Mutation {
   `parentId` that is an issue of another project is refused whatever
   `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """
-  updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID): Issue!
+  updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID!): Issue!
   """
   Applies one patch to 1 to 100 issues, each as `updateIssue` (and
   `moveIssue` for the status) would: same checks, its own activity entry and
@@ -1657,18 +1657,18 @@ type Mutation {
   `message`), the others are written: a partial success is not an error. An
   issue is written field by field and then moved, so a move that fails after
   the write (a lost conflict) is listed in `failures` with its fields kept.
-  Needs `issue:write`. The optional `projectId` is the project the caller works
+  Needs `issue:write`. The `projectId` is the project the caller works
   in: an issue of another one is listed in `failures` with
   `issues.errors.wrong-project`. 400 `validation.errors.invalid-input` (`ids`,
   an empty patch, `statusId`, `estimateHours`, `projectId`).
   """
-  updateIssues(ids: [ID!]! @constraint(minItems: 1, maxItems: 100), input: BulkUpdateIssueInput!, projectId: ID): BulkUpdateIssuesResult!
+  updateIssues(ids: [ID!]! @constraint(minItems: 1, maxItems: 100), input: BulkUpdateIssueInput!, projectId: ID!): BulkUpdateIssuesResult!
   """
   Needs `project:manage`. 409 `projects.errors.label-name-taken`.
-  The optional `projectId` is the project the caller works in: a target of
+  The `projectId` is the project the caller works in: a target of
   another one is refused with 409 `projects.errors.wrong-project`.
   """
-  updateLabel(id: ID!, input: UpdateLabelInput!, projectId: ID): Label!
+  updateLabel(id: ID!, input: UpdateLabelInput!, projectId: ID!): Label!
   """
   Changes the name or the time zone of the request's organisation. Needs
   `organisation:manage` (admin, owner): 403 `auth.errors.forbidden` otherwise.
@@ -1678,18 +1678,18 @@ type Mutation {
   updateProject(id: ID!, input: UpdateProjectInput!): Project!
   """
   Changes a planned or active sprint. Like `deleteSprint`, `startSprint`,
-  `closeSprint` and `planIssues`, it takes an optional `projectId`, the project
+  `closeSprint` and `planIssues`, it takes a required `projectId`, the project
   the caller works in: a sprint, issue, target or `nextSprintId` of another
   project is refused with 409 `sprints.errors.wrong-project`. Needs `sprint:write`. 404
   `sprints.errors.not-found`; 409 `sprints.errors.closed`.
   """
-  updateSprint(id: ID!, input: UpdateSprintInput!, projectId: ID): Sprint!
+  updateSprint(id: ID!, input: UpdateSprintInput!, projectId: ID!): Sprint!
   """
   Needs `project:manage`. 409 `projects.errors.status-name-taken`.
-  The optional `projectId` is the project the caller works in: a target of
+  The `projectId` is the project the caller works in: a target of
   another one is refused with 409 `projects.errors.wrong-project`.
   """
-  updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID): Status!
+  updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID!): Status!
   """
   Updates the signed-in account's own name and preferred language; nothing else
   (not the e-mail, not the roles). Fields left out are kept. 401
@@ -1698,16 +1698,16 @@ type Mutation {
   updateViewer(input: UpdateViewerInput!): Viewer!
   """
   Needs `intake:manage`. 404 `intake.errors.key-not-found`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID): WidgetKey!
+  updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID!): WidgetKey!
   """
   Adds the viewer to the watchers; repeatable. Needs `issue:write`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   """
-  watchIssue(id: ID!, projectId: ID): Issue!
+  watchIssue(id: ID!, projectId: ID!): Issue!
 }
 
 """An organisation the viewer is a member of, with their role there."""

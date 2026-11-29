@@ -33,8 +33,8 @@ export class TimeTracking {
     return client.as(this.actorEmail);
   }
 
-  // The issue, which must be in `projectId` when the caller names one.
-  private async issue(issueId: string, projectId?: string | null) {
+  // The issue, which must be in `projectId`.
+  private async issue(issueId: string, projectId: string) {
     const issue = await this.mongo.db.issues.findById(
       idOrInvalid(issueId, "issueId"),
     );
@@ -45,7 +45,7 @@ export class TimeTracking {
 
   // Starts and logs are refused on an archived project; a stop is not, so a
   // timer started before the archive can still be stopped.
-  private async activeIssue(issueId: string, projectId?: string | null) {
+  private async activeIssue(issueId: string, projectId: string) {
     const issue = await this.issue(issueId, projectId);
     if (await isProjectArchived(this.mongo, issue.projectId)) {
       throw pulsarixProjectArchived();
@@ -54,7 +54,7 @@ export class TimeTracking {
   }
 
   // The project's id is its chronix `partnerProjectId` (mapped in chronix).
-  async startTimer(issueId: string, projectId?: string | null) {
+  async startTimer(issueId: string, projectId: string) {
     const issue = await this.activeIssue(issueId, projectId);
     const me = await this.actor();
     try {
@@ -75,7 +75,7 @@ export class TimeTracking {
   // issue A must not stop the timer started on issue B. The saved entry, null
   // when no timer runs or it runs elsewhere. The timer can change between the
   // two chronix calls: accepted.
-  async stopTimer(issueId: string, projectId?: string | null) {
+  async stopTimer(issueId: string, projectId: string) {
     const issue = await this.issue(issueId, projectId);
     const me = await this.actor();
     try {
@@ -103,7 +103,7 @@ export class TimeTracking {
       description?: string | null | undefined;
       billable?: boolean | null | undefined;
     },
-    projectId?: string | null,
+    projectId: string,
   ) {
     const issue = await this.activeIssue(issueId, projectId);
     const me = await this.actor();

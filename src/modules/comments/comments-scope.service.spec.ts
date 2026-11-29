@@ -4,13 +4,13 @@ import { CreateProject, comment, List, type Listing, setup } from "~/comments";
 import { codeOf } from "~/http";
 
 const kit = authApp();
-const Add = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID) {
+const Add = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
   addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-const Edit = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID) {
+const Edit = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
   editComment(id: $id, input: $input, projectId: $projectId) { id body }
 }`;
-const Del = `mutation($id: ID!, $projectId: ID) {
+const Del = `mutation($id: ID!, $projectId: ID!) {
   deleteComment(id: $id, projectId: $projectId)
 }`;
 
@@ -42,11 +42,6 @@ describe("the project of a comment write", () => {
       projectId: project,
     });
     expect(codeOf(own)).toBeUndefined();
-    const bare = await t.asOwner.attempt(Add, {
-      issueId: t.issue.id,
-      input: { body: "Hi" },
-    });
-    expect(codeOf(bare)).toBeUndefined();
     const empty = await t.asOwner.attempt(Add, {
       issueId: t.issue.id,
       input: { body: "Hi" },

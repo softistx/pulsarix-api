@@ -7,18 +7,18 @@ export const Statuses = `query($key: String!) {
 export const CreateStatus = `mutation($input: CreateStatusInput!) {
   createStatus(input: $input) { id name category publicState }
 }`;
-export const UpdateStatus = `mutation($id: ID!, $input: UpdateStatusInput!) {
-  updateStatus(id: $id, input: $input) { id category publicState }
+export const UpdateStatus = `mutation($id: ID!, $input: UpdateStatusInput!, $projectId: ID!) {
+  updateStatus(id: $id, input: $input, projectId: $projectId) { id category publicState }
 }`;
 export const CreateLabel = `mutation($input: CreateLabelInput!) {
   createLabel(input: $input) { id name }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id state issueId publicState } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id state declineReasonPublic publicState }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id state issueId publicState } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id state declineReasonPublic publicState }
 }`;
-export const Link = `mutation($id: ID!, $issueId: ID!) {
-  linkClientReport(id: $id, issueId: $issueId) { id state issueId linkedAt publicState }
+export const Link = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
+  linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id state issueId linkedAt publicState }
 }`;
 export const Report = `query($projectId: ID!) {
   clientReports(projectId: $projectId) {
@@ -28,12 +28,12 @@ export const Report = `query($projectId: ID!) {
 export const IssueOf = `query($id: ID!) {
   issues(projectId: $id) { nodes { id key type statusId priority priorityOrigin labelIds } }
 }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-export const Move = `mutation($id: ID!, $statusId: ID!) { moveIssue(id: $id, statusId: $statusId) { id } }`;
-export const Update = `mutation($id: ID!, $input: UpdateIssueInput!) {
-  updateIssue(id: $id, input: $input) { id priority priorityOrigin }
+export const Move = `mutation($id: ID!, $statusId: ID!, $projectId: ID!) { moveIssue(id: $id, statusId: $statusId, projectId: $projectId) { id } }`;
+export const Update = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
+  updateIssue(id: $id, input: $input, projectId: $projectId) { id priority priorityOrigin }
 }`;
 
 export interface StatusOut {

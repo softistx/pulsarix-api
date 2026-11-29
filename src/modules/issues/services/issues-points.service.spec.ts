@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { codeOf } from "~/http";
 import { ByKey, Create, type Issue, Update, withProject } from "~/issues";
 
-const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!) {
-  updateIssues(ids: $ids, input: $input) {
+const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID!) {
+  updateIssues(ids: $ids, input: $input, projectId: $projectId) {
     updated { id points }
     failures { id code }
   }

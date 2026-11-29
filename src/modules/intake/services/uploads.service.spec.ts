@@ -100,7 +100,7 @@ describe("a report with files hands out one ticket per file", () => {
       attachments: true,
     });
     const off = await kit.asOwner.call(
-      `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { id } }`,
+      `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id } }`,
       { id: kit.key.id, input: { attachmentsEnabled: false } },
     );
     expect(off).toBeTruthy();
@@ -144,7 +144,7 @@ describe("a file stored while its report is being accepted", () => {
     const { ticket } = await report(kit);
     const claims = claimsOf(ticket);
     await kit.asOwner.call(
-      `mutation($id: ID!) { acceptClientReport(id: $id) { id } }`,
+      `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id } }`,
       { id: claims["reportId"] },
     );
     const real = (await tenancy.databaseOf(kit.organisation.id)) as never as {
@@ -203,12 +203,18 @@ describe("a file stored after its issue was deleted", () => {
     const claims = claimsOf(ticket);
     const accepted = await kit.asOwner.call<{
       acceptClientReport: { issueId: string };
-    }>(`mutation($id: ID!) { acceptClientReport(id: $id) { issueId } }`, {
-      id: claims["reportId"],
-    });
-    await kit.asOwner.call(`mutation($id: ID!) { deleteIssue(id: $id) }`, {
-      id: accepted.acceptClientReport.issueId,
-    });
+    }>(
+      `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { issueId } }`,
+      {
+        id: claims["reportId"],
+      },
+    );
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`,
+      {
+        id: accepted.acceptClientReport.issueId,
+      },
+    );
     expect((await send(kit, ticket)).status).toBe(200);
     const [file] = await (await slots(kit)).findMany({});
     expect(file?.["state"]).toBe("released");

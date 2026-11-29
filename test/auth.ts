@@ -82,6 +82,7 @@ export function authApp(
       clientOptions: {
         organisation?: string;
         language?: string;
+        fillProject?: boolean;
         headers?: Record<string, string>;
       } = {},
     ) => http({ app }, token ?? null, clientOptions),

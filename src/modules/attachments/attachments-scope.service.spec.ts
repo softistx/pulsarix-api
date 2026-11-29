@@ -12,7 +12,7 @@ import { pdf } from "~/media";
 beforeAll(startStore, 300_000);
 afterAll(stopStore, 60_000);
 
-const Del = `mutation($id: ID!, $projectId: ID) {
+const Del = `mutation($id: ID!, $projectId: ID!) {
   deleteAttachment(id: $id, projectId: $projectId)
 }`;
 

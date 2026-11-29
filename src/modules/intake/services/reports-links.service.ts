@@ -1,7 +1,7 @@
 import { ConflictError } from "@softistx/mongo";
 import type { ObjectId } from "mongodb";
 import { exhausted, invalid } from "../../../core/shared/errors";
-import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
+import { idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
   assertProjectWritable,
@@ -15,7 +15,6 @@ import {
   linkExists,
   reportDecided,
   reportNotFound,
-  reportWrongProject,
 } from "../intake.errors";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument } from "../models";
@@ -36,7 +35,8 @@ export interface NewIssueInput {
 
 // What the links service takes from the inbox's service.
 export interface LinksHost {
-  byId(id: string, projectId?: string | null): Promise<ClientReportDocument>;
+  byId(id: string, projectId: string): Promise<ClientReportDocument>;
+  reload(id: string): Promise<ClientReportDocument>;
   told(report: ClientReportDocument): Promise<ClientReportDocument>;
   release(report: ClientReportDocument, what: string): Promise<void>;
 }
@@ -59,7 +59,7 @@ export class ReportLinks {
   async createIssues(
     id: string,
     inputs: NewIssueInput[],
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     if (inputs.length < 1 || inputs.length > MAX_NEW_ISSUES) {
       throw invalid([
@@ -94,7 +94,7 @@ export class ReportLinks {
     );
     // The files go to the issues in place; the first link releases them.
     await this.host.release(report, "an accepted report");
-    return this.host.told(await this.host.byId(id));
+    return this.host.told(await this.host.reload(id));
   }
 
   // Links the request to an issue that already exists (a duplicate): a new
@@ -102,10 +102,9 @@ export class ReportLinks {
   async link(
     id: string,
     issueId: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
-    const report = await this.host.byId(id);
-    assertInProject(report.projectId, projectId, reportWrongProject);
+    const report = await this.host.byId(id, projectId);
     const issue = await this.mongo.db.issues.findById(
       idOrInvalid(issueId, "issueId"),
     );
@@ -121,7 +120,7 @@ export class ReportLinks {
       await refreshIssueWaiting(this.mongo, issue._id);
     }
     await this.host.release(report, "a linked report");
-    return this.host.told(await this.host.byId(id));
+    return this.host.told(await this.host.reload(id));
   }
 
   // Removes one link; the request keeps at least one. `issueId` follows the
@@ -129,10 +128,9 @@ export class ReportLinks {
   async unlink(
     id: string,
     issueId: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
-    const first = await this.host.byId(id);
-    assertInProject(first.projectId, projectId, reportWrongProject);
+    const first = await this.host.byId(id, projectId);
     await assertProjectWritable(this.mongo, first.projectId);
     const issue = idOrInvalid(issueId, "issueId");
     await retryWriteConflicts(
@@ -169,7 +167,7 @@ export class ReportLinks {
         }),
       exhausted,
     );
-    return this.host.told(await this.host.byId(id));
+    return this.host.told(await this.host.reload(id));
   }
 
   // The link and, on a new request, its acceptance: together, so a refused

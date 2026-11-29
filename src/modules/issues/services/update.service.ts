@@ -1,7 +1,7 @@
 import type { AfterCommit } from "../../../core/shared/after-commit";
 import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
-import { idOrInvalid, wantedProject } from "../../../core/shared/ids";
+import { idOrInvalid } from "../../../core/shared/ids";
 import { issueNotFound, pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes, typeOf } from "../issues.model";
 import { sprintLeft } from "../issues.registry";
@@ -37,7 +37,7 @@ export class IssueUpdates {
   async update(
     id: string,
     input: UpdateIssueInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<IssueDocument> {
     const refused = updateIssues(input);
     if (refused.length > 0) throw invalid(refused);
@@ -139,13 +139,13 @@ export class IssueUpdates {
   async bulkUpdate(
     ids: string[],
     patch: BulkUpdateIssueInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<BulkUpdateResult> {
     const refused = bulkIssues(patch);
     if (refused.length > 0) throw invalid(refused);
     // A malformed `projectId` refuses the call; an issue of another project
     // is listed in `failures` like any other refused issue.
-    wantedProject(projectId);
+    idOrInvalid(projectId, "projectId");
     const { add, remove } = labelChanges(patch);
     const statusId = optionalId(patch.statusId, "statusId");
     const result: BulkUpdateResult = { updated: [], failures: [] };
@@ -173,7 +173,7 @@ export class IssueUpdates {
       add: ReturnType<typeof labelChanges>["add"];
       remove: Set<string>;
       statusId: ReturnType<typeof optionalId>;
-      projectId: string | null | undefined;
+      projectId: string;
     },
   ): Promise<IssueDocument> {
     const { add, remove, statusId } = parts;
@@ -186,9 +186,16 @@ export class IssueUpdates {
       }
     }
     const input = patchInput(patch, issue, add, remove);
-    if (Object.keys(input).length > 0) issue = await this.update(id, input);
+    if (Object.keys(input).length > 0)
+      issue = await this.update(id, input, parts.projectId);
     if (statusId && !issue.statusId.equals(statusId)) {
-      issue = await this.moves.move(id, statusId.toHexString());
+      issue = await this.moves.move(
+        id,
+        statusId.toHexString(),
+        undefined,
+        undefined,
+        parts.projectId,
+      );
     }
     return issue;
   }

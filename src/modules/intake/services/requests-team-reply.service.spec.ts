@@ -54,9 +54,9 @@ describe("a team reply", () => {
   });
 
   test("is checked: a body, an unknown or a declined request", async () => {
-    const { w, ada, cy } = await setup();
-    const reply = (id: string, body: string) =>
-      w.kit.asOwner.attempt(Reply, { id, input: { body } });
+    const { w, ada, cy, other } = await setup();
+    const reply = (id: string, body: string, projectId?: string) =>
+      w.kit.asOwner.attempt(Reply, { id, input: { body }, projectId });
     expect(codeOf(await reply(ada, "   "))).toBe(
       "validation.errors.invalid-input",
     );
@@ -66,8 +66,12 @@ describe("a team reply", () => {
     expect(codeOf(await reply("0".repeat(24), "Hello"))).toBe(
       "intake.errors.not-found",
     );
-    await w.kit.asOwner.call(Decline, { id: cy, reason: "No" });
-    expect(codeOf(await reply(cy, "Hello"))).toBe(
+    await w.kit.asOwner.call(Decline, {
+      id: cy,
+      reason: "No",
+      projectId: other.id,
+    });
+    expect(codeOf(await reply(cy, "Hello", other.id))).toBe(
       "intake.errors.request-declined",
     );
   });

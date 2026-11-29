@@ -193,7 +193,7 @@ describe("the key counts its file traffic", () => {
   test("a key with files off counts the refusal", async () => {
     const w = await setup();
     await w.kit.asOwner.call(
-      `mutation($id: ID!) { updateWidgetKey(id: $id, input: { attachmentsEnabled: false }) { id } }`,
+      `mutation($id: ID!, $projectId: ID!) { updateWidgetKey(id: $id, input: { attachmentsEnabled: false }, projectId: $projectId) { id } }`,
       { id: w.kit.key.id },
     );
     const sent = await w.kit.submit(

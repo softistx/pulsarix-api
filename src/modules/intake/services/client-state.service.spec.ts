@@ -5,11 +5,11 @@ import { Move, world } from "~/notify";
 import { named, type StatusOut, send, statusesOf } from "~/public-state";
 import { Accept as AcceptReport, world as threadWorld } from "~/thread";
 
-const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!) {
-  createIssuesFromClientReport(id: $id, issues: $issues) { id issueIds }
+const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!, $projectId: ID!) {
+  createIssuesFromClientReport(id: $id, issues: $issues, projectId: $projectId) { id issueIds }
 }`;
-const Link = `mutation($id: ID!, $issueId: ID!) {
-  linkClientReport(id: $id, issueId: $issueId) { id issueIds }
+const Link = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
+  linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id issueIds }
 }`;
 const State = `query($id: ID!) {
   clientReports(projectId: $id) { nodes { id state publicState } }
@@ -17,7 +17,7 @@ const State = `query($id: ID!) {
 const IssueReports = `query($id: ID!) {
   issues(projectId: $id) { nodes { id waitingClients clientReports { id title publicState clientWaiting } } }
 }`;
-const Delete = `mutation($id: ID!) { deleteIssue(id: $id) }`;
+const Delete = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
 
 type World = Awaited<ReturnType<typeof world>>;
 

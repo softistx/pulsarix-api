@@ -69,10 +69,10 @@ describe("creating issues", () => {
   });
 
   test("a deleted issue's number is not given again", async () => {
-    const { asOwner, make } = await withProject();
+    const { asOwner, make, project } = await withProject();
     await make("One");
     const two = await make("Two");
-    await asOwner.call(Delete, { id: two.id });
+    await asOwner.call(Delete, { projectId: project.id, id: two.id });
     expect((await make("Three")).key).toBe("ABC-3");
   });
 

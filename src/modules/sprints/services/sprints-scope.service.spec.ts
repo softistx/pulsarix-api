@@ -64,7 +64,7 @@ describe("the project of a sprint mutation", () => {
     ]);
   });
 
-  test("the own project passes, and so does no project at all", async () => {
+  test("the own project passes", async () => {
     const { t } = await twoProjects();
     const sprint = await t.sprint();
     const named = await t.asOwner.attempt(UpdateSprint, {
@@ -73,11 +73,6 @@ describe("the project of a sprint mutation", () => {
       projectId: t.project.id,
     });
     expect(codeOf(named)).toBeUndefined();
-    const bare = await t.asOwner.attempt(UpdateSprint, {
-      id: sprint.id,
-      input: { name: "Bare" },
-    });
-    expect(codeOf(bare)).toBeUndefined();
   });
 
   test("closeSprint refuses another project, and a next sprint of another project", async () => {
@@ -94,6 +89,7 @@ describe("the project of a sprint mutation", () => {
       .make("Open", { type: "task" })
       .then((issue) => t.plan([issue], sprint.id));
     const next = await t.asOwner.attempt(CloseSprint, {
+      projectId: t.project.id,
       id: sprint.id,
       input: { unfinished: "NEXT_SPRINT", nextSprintId: foreignSprint.id },
     });

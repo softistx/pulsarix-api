@@ -3,8 +3,8 @@ import { goodReport, type IntakeKit } from "~/intake";
 import { tenancy } from "../src/config/db";
 import { IDENTITY_HEADER } from "../src/modules/intake/services/identity.service";
 
-export const Generate = `mutation($keyId: ID!) {
-  generateWidgetIdentitySecret(keyId: $keyId) {
+export const Generate = `mutation($keyId: ID!, $projectId: ID!) {
+  generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) {
     secret key { id identitySecretSetAt }
   }
 }`;

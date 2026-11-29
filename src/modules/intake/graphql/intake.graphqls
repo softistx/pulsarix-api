@@ -320,46 +320,49 @@ type Mutation {
   createWidgetKey(input: CreateWidgetKeyInput!): WidgetKey!
   """
   Needs `intake:manage`. 404 `intake.errors.key-not-found`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   updateWidgetKey(
     id: ID!
     input: UpdateWidgetKeyInput!
-    projectId: ID
+    projectId: ID!
   ): WidgetKey!
   """
   Gives the key a new value; the old one stops working at once. Needs
   `intake:manage` and a recent proof of identity.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  rotateWidgetKey(id: ID!, projectId: ID): WidgetKey!
+  rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
   """
   Makes a new identity secret for the key and shows it once; it is stored
   sealed. The previous secret stops working at once: tokens signed with it are
   refused. Needs `intake:manage` and a recent proof of identity (403
   `auth.errors.step-up-required`); 404 `intake.errors.key-not-found`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  generateWidgetIdentitySecret(keyId: ID!, projectId: ID): WidgetIdentitySecret!
+  generateWidgetIdentitySecret(
+    keyId: ID!
+    projectId: ID!
+  ): WidgetIdentitySecret!
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
   Needs `intake:manage`.
-  The optional `projectId` is the project the caller works in: a key of
+  The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  revokeWidgetKey(id: ID!, projectId: ID): ID!
+  revokeWidgetKey(id: ID!, projectId: ID!): ID!
   """
   Accepts a new report: an issue is made from it in the project's Triage
   status, linked both ways, and its files are released to the issue. A shortcut
   for `createIssuesFromClientReport` with one issue. Needs `issue:write`. 409
   `intake.errors.report-decided`; 404 `intake.errors.not-found`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  acceptClientReport(id: ID!, projectId: ID): ClientReport!
+  acceptClientReport(id: ID!, projectId: ID!): ClientReport!
     @deprecated(reason: "Use createIssuesFromClientReport.")
   """
   Accepts a new report (or adds to an accepted one) and makes 1 to 10 issues
@@ -371,12 +374,12 @@ type Mutation {
   creation's own refusals; 409 `intake.errors.report-decided`
   (declined or closed), 409 `issues.errors.project-archived`; 404
   `intake.errors.not-found`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   createIssuesFromClientReport(
     id: ID!
-    projectId: ID
+    projectId: ID!
     issues: [NewIssueFromReportInput!]! @constraint(minItems: 1, maxItems: 10)
   ): ClientReport!
   """
@@ -384,12 +387,12 @@ type Mutation {
   (`declineReasonPublic` is true), so write it for them. Its files stay
   quarantined until the purge (7 days after the decision). Needs
   `issue:write`. 409 `intake.errors.report-decided`.
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   declineClientReport(
     id: ID!
-    projectId: ID
+    projectId: ID!
     reason: String! @constraint(minLength: 1, maxLength: 1000)
   ): ClientReport!
   """
@@ -401,18 +404,18 @@ type Mutation {
   closed), 409 `intake.errors.link-exists`, 409
   `intake.errors.issue-other-project`, 409 `issues.errors.project-archived`;
   404 `intake.errors.not-found` (report) or `issues.errors.not-found` (issue).
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
-  linkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
+  linkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
   `intake.errors.not-found` (report, or an issue it is not linked to). The
-  optional `projectId` is the project the caller works in: a report of another
+  required `projectId` is the project the caller works in: a report of another
   one is refused with 409 `intake.errors.wrong-project`.
   """
-  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
+  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
   Answers one request: the reply is shown to its reporter in their thread and
   e-mailed like a public reply, and the request stops waiting on the team. It
@@ -420,13 +423,13 @@ type Mutation {
   `issue:write`. 404 `intake.errors.not-found`; 409
   `intake.errors.request-declined` for a declined request; 400
   `validation.errors.invalid-input` (empty or over 5000 characters).
-  The optional `projectId` is the project the caller works in: a report of
+  The `projectId` is the project the caller works in: a report of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   replyToClientReport(
     id: ID!
     input: ReplyToClientReportInput!
-    projectId: ID
+    projectId: ID!
   ): ClientReport!
 }
 

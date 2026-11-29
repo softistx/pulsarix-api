@@ -88,7 +88,7 @@ describe("the live stream", () => {
     await ada.next("request.updated");
     await ada.next("unread");
     await w.kit.asOwner.call(
-      `mutation($id: ID!, $input: EditCommentInput!) { editComment(id: $id, input: $input) { id } }`,
+      `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) { editComment(id: $id, input: $input, projectId: $projectId) { id } }`,
       { id: first, input: { public: false } },
     );
     expect(await ada.next("request.updated")).toMatchObject({ id: a });
@@ -96,9 +96,12 @@ describe("the live stream", () => {
     const second = await add("Two");
     await ada.next("request.updated");
     await ada.next("unread");
-    await w.kit.asOwner.call(`mutation($id: ID!) { deleteComment(id: $id) }`, {
-      id: second,
-    });
+    await w.kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { deleteComment(id: $id, projectId: $projectId) }`,
+      {
+        id: second,
+      },
+    );
     expect(await ada.next("request.updated")).toMatchObject({ id: a });
     await ada.close();
   });
@@ -143,7 +146,7 @@ describe("the live stream", () => {
       expect(revoked.response.status).toBe(200);
       await revoked.next("unread");
       await w2.kit.asOwner.call(
-        `mutation($id: ID!) { revokeWidgetKey(id: $id) }`,
+        `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`,
         { id: w2.kit.key.id },
       );
       expect(await revoked.untilEnd(2_000)).toBe(true);

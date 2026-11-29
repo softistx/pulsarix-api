@@ -7,15 +7,15 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const CreateIssue = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id key statusId }
 }`;
-export const UpdateIssue = `mutation($id: ID!, $input: UpdateIssueInput!) {
-  updateIssue(id: $id, input: $input) { id }
+export const UpdateIssue = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
+  updateIssue(id: $id, input: $input, projectId: $projectId) { id }
 }`;
-export const MoveIssue = `mutation($id: ID!, $statusId: ID!, $beforeId: ID, $afterId: ID) {
-  moveIssue(id: $id, statusId: $statusId, beforeId: $beforeId, afterId: $afterId) { id statusId rank }
+export const MoveIssue = `mutation($id: ID!, $statusId: ID!, $beforeId: ID, $afterId: ID, $projectId: ID!) {
+  moveIssue(id: $id, statusId: $statusId, beforeId: $beforeId, afterId: $afterId, projectId: $projectId) { id statusId rank }
 }`;
-export const DeleteIssue = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const DeleteIssue = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
 export const Activity = `query($projectId: ID, $issueId: ID, $first: Int, $after: String) {
   activity(projectId: $projectId, issueId: $issueId, first: $first, after: $after) {

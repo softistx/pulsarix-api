@@ -30,7 +30,7 @@ async function world() {
     await kit.asOwner.call<{
       generateWidgetIdentitySecret: { secret: string };
     }>(
-      `mutation($keyId: ID!) { generateWidgetIdentitySecret(keyId: $keyId) { secret } }`,
+      `mutation($keyId: ID!, $projectId: ID!) { generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret } }`,
       { keyId: kit.key.id },
     )
   ).generateWidgetIdentitySecret.secret;

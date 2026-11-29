@@ -39,8 +39,8 @@ export class LabelsService {
     });
   }
 
-  // The label, which must be in `projectId` when the caller names one.
-  private async byId(id: string, projectId?: string | null) {
+  // The label, which must be in `projectId`.
+  private async byId(id: string, projectId: string) {
     const found = await this.mongo.db.labels.findById(toObjectId(id));
     if (!found) throw labelNotFound();
     assertInProject(found.projectId, projectId, projectWrongProject);
@@ -75,7 +75,7 @@ export class LabelsService {
   async update(
     id: string,
     input: UpdateLabelInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<LabelDocument> {
     const issues: FieldIssue[] = required(input, ["name", "colour"]);
     const name = input.name?.trim();
@@ -99,7 +99,7 @@ export class LabelsService {
 
   // Answers the label's id. The issues that carry it let it go in the same
   // transaction (`registerLabelRemoval`).
-  async delete(id: string, projectId?: string | null): Promise<string> {
+  async delete(id: string, projectId: string): Promise<string> {
     const label = await this.byId(id, projectId);
     await retryWriteConflicts(
       () =>

@@ -60,8 +60,8 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const Create = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id key title estimateHours }
 }`;
-export const Update = `mutation($id: ID!, $input: UpdateIssueInput!) {
-  updateIssue(id: $id, input: $input) { estimateHours }
+export const Update = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
+  updateIssue(id: $id, input: $input, projectId: $projectId) { estimateHours }
 }`;
 export const Link = `mutation($key: String!) { linkChronix(key: $key) { linked organisationName } }`;
 export const ArchiveProject = `mutation($id: ID!) { archiveProject(id: $id) { id archivedAt } }`;
@@ -72,11 +72,11 @@ export const Issue = `query($key: String!) { issue(key: $key) {
   timeSpent { status totalSeconds mySeconds entryCount running } } }`;
 export const List = `query($projectId: ID!) { issues(projectId: $projectId) {
   nodes { key timeSpent { status totalSeconds } } } }`;
-export const Start = `mutation($issueId: ID!) { startIssueTimer(issueId: $issueId) { startedAt stoppedSeconds } }`;
-export const Stop = `mutation($issueId: ID!) { stopIssueTimer(issueId: $issueId) { id durationSeconds billable } }`;
+export const Start = `mutation($issueId: ID!, $projectId: ID!) { startIssueTimer(issueId: $issueId, projectId: $projectId) { startedAt stoppedSeconds } }`;
+export const Stop = `mutation($issueId: ID!, $projectId: ID!) { stopIssueTimer(issueId: $issueId, projectId: $projectId) { id durationSeconds billable } }`;
 export const Mine = `query($key: String!) { issue(key: $key) { timeSpent { status myRunningTimer { startedAt stoppedSeconds } } } }`;
-export const Log = `mutation($issueId: ID!, $input: LogIssueTimeInput!) {
-  logIssueTime(issueId: $issueId, input: $input) { id date durationSeconds billable }
+export const Log = `mutation($issueId: ID!, $input: LogIssueTimeInput!, $projectId: ID!) {
+  logIssueTime(issueId: $issueId, input: $input, projectId: $projectId) { id date durationSeconds billable }
 }`;
 
 export interface TimeSpent {

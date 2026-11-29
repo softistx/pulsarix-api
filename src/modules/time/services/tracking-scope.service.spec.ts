@@ -15,13 +15,13 @@ import { useChronix } from "../chronix.client";
 
 beforeAll(() => useChronix(factory));
 
-const StartIn = `mutation($issueId: ID!, $projectId: ID) {
+const StartIn = `mutation($issueId: ID!, $projectId: ID!) {
   startIssueTimer(issueId: $issueId, projectId: $projectId) { startedAt }
 }`;
-const StopIn = `mutation($issueId: ID!, $projectId: ID) {
+const StopIn = `mutation($issueId: ID!, $projectId: ID!) {
   stopIssueTimer(issueId: $issueId, projectId: $projectId) { id }
 }`;
-const LogIn = `mutation($issueId: ID!, $input: LogIssueTimeInput!, $projectId: ID) {
+const LogIn = `mutation($issueId: ID!, $input: LogIssueTimeInput!, $projectId: ID!) {
   logIssueTime(issueId: $issueId, input: $input, projectId: $projectId) { id durationSeconds }
 }`;
 
@@ -55,7 +55,10 @@ describe("the project of the time writes", () => {
 
   test("stopIssueTimer refuses another project and leaves the timer running", async () => {
     const { t, issue, other } = await twoProjects();
-    await t.asMember.call(Start, { issueId: issue.id });
+    await t.asMember.call(Start, {
+      projectId: t.project.id,
+      issueId: issue.id,
+    });
     resetCalls();
     const refused = await t.asMember.attempt(StopIn, {
       issueId: issue.id,
@@ -69,7 +72,10 @@ describe("the project of the time writes", () => {
     );
     expect(own.stopIssueTimer.id).toBeTruthy();
     // A bare call still works (no projectId named).
-    const bare = await t.asMember.attempt(Stop, { issueId: issue.id });
+    const bare = await t.asMember.attempt(Stop, {
+      projectId: t.project.id,
+      issueId: issue.id,
+    });
     expect(codeOf(bare)).toBeUndefined();
   });
 
@@ -87,7 +93,11 @@ describe("the project of the time writes", () => {
       logIssueTime: { durationSeconds: number };
     }>(LogIn, { issueId: issue.id, input, projectId: t.project.id });
     expect(own.logIssueTime.durationSeconds).toBe(600);
-    const bare = await t.asMember.attempt(Log, { issueId: issue.id, input });
+    const bare = await t.asMember.attempt(Log, {
+      projectId: t.project.id,
+      issueId: issue.id,
+      input,
+    });
     expect(codeOf(bare)).toBeUndefined();
   });
 });

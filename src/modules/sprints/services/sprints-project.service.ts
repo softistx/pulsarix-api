@@ -56,16 +56,22 @@ export class SprintsProject {
     readonly timeZone: string,
   ) {}
 
-  // The sprint, which must be in `projectId` when the caller names one.
-  async byId(id: string, projectId?: string | null): Promise<SprintDocument> {
-    const found = await this.mongo.db.sprints.findById(idOrInvalid(id, "id"));
-    if (!found) throw sprintNotFound();
+  // The sprint of a write, which must be in `projectId`.
+  async byId(id: string, projectId: string): Promise<SprintDocument> {
+    const found = await this.anyById(id);
     this.inScope(found.projectId, projectId);
     return found;
   }
 
-  // Refuses a record of another project than the one the caller named.
-  inScope(actual: ObjectId, projectId?: string | null): void {
+  // The sprint of a read (the burndown), in any project.
+  async anyById(id: string): Promise<SprintDocument> {
+    const found = await this.mongo.db.sprints.findById(idOrInvalid(id, "id"));
+    if (!found) throw sprintNotFound();
+    return found;
+  }
+
+  // Refuses a record of another project than the one the write named.
+  inScope(actual: ObjectId, projectId: string): void {
     assertInProject(actual, projectId, sprintWrongProject);
   }
 

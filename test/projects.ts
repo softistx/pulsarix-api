@@ -15,20 +15,20 @@ export const ByKey = `query($key: String!) { project(key: $key) { ${projectField
 export const CreateStatus = `mutation($input: CreateStatusInput!) {
   createStatus(input: $input) { id name order category }
 }`;
-export const UpdateStatus = `mutation($id: ID!, $input: UpdateStatusInput!) {
-  updateStatus(id: $id, input: $input) { id name category colour }
+export const UpdateStatus = `mutation($id: ID!, $input: UpdateStatusInput!, $projectId: ID!) {
+  updateStatus(id: $id, input: $input, projectId: $projectId) { id name category colour }
 }`;
 export const Reorder = `mutation($projectId: ID!, $ids: [ID!]!) {
   reorderStatuses(projectId: $projectId, ids: $ids) { id name order }
 }`;
-export const DeleteStatus = `mutation($id: ID!) { deleteStatus(id: $id) }`;
+export const DeleteStatus = `mutation($id: ID!, $projectId: ID!) { deleteStatus(id: $id, projectId: $projectId) }`;
 export const CreateLabel = `mutation($input: CreateLabelInput!) {
   createLabel(input: $input) { id name colour }
 }`;
-export const UpdateLabel = `mutation($id: ID!, $input: UpdateLabelInput!) {
-  updateLabel(id: $id, input: $input) { id name colour }
+export const UpdateLabel = `mutation($id: ID!, $input: UpdateLabelInput!, $projectId: ID!) {
+  updateLabel(id: $id, input: $input, projectId: $projectId) { id name colour }
 }`;
-export const DeleteLabel = `mutation($id: ID!) { deleteLabel(id: $id) }`;
+export const DeleteLabel = `mutation($id: ID!, $projectId: ID!) { deleteLabel(id: $id, projectId: $projectId) }`;
 
 export interface Project {
   id: string;

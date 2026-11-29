@@ -48,10 +48,6 @@ export class IssuesService {
     return this.project.byKey(key);
   }
 
-  byId(id: string): Promise<IssueDocument> {
-    return this.project.byId(id);
-  }
-
   create(input: CreateIssueInput): Promise<IssueDocument> {
     return this.creation.create(input);
   }
@@ -68,7 +64,7 @@ export class IssuesService {
   update(
     id: string,
     input: UpdateIssueInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<IssueDocument> {
     return this.updates.update(id, input, projectId);
   }
@@ -76,7 +72,7 @@ export class IssuesService {
   bulkUpdate(
     ids: string[],
     patch: BulkUpdateIssueInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<BulkUpdateResult> {
     return this.updates.bulkUpdate(ids, patch, projectId);
   }
@@ -84,16 +80,16 @@ export class IssuesService {
   move(
     id: string,
     statusId: string,
-    beforeId?: string | null,
-    afterId?: string | null,
-    projectId?: string | null,
+    beforeId: string | null | undefined,
+    afterId: string | null | undefined,
+    projectId: string,
   ): Promise<IssueDocument> {
     return this.moves.move(id, statusId, beforeId, afterId, projectId);
   }
 
   // Answers the issue's id. Its children lose their parent; a Sub-task would
   // be left without one, so it becomes a Task (one activity row each).
-  async delete(id: string, projectId?: string | null): Promise<string> {
+  async delete(id: string, projectId: string): Promise<string> {
     const current = await this.project.byId(id, projectId);
     await this.project.inProject(current.projectId, async (tx, _, changed) => {
       await tx.db.issues.hardDelete(current._id);
@@ -116,7 +112,7 @@ export class IssuesService {
   async setWatching(
     id: string,
     watching: boolean,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<IssueDocument> {
     const current = await this.project.byId(id, projectId);
     return this.project.inProject(

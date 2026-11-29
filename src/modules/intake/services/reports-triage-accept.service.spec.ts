@@ -83,9 +83,12 @@ describe("accept and decline", () => {
     }>(Accept, { id: report?.id });
     const prefix = `organisations/${w.kit.organisation.id}/`;
     expect((await bucketKeys(s3, prefix)).length).toBeGreaterThan(0);
-    await w.kit.asOwner.call(`mutation($id: ID!) { deleteIssue(id: $id) }`, {
-      id: accepted.acceptClientReport.issueId,
-    });
+    await w.kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`,
+      {
+        id: accepted.acceptClientReport.issueId,
+      },
+    );
     const mongo = (await tenancy.databaseOf(
       w.kit.organisation.id,
     )) as unknown as Parameters<typeof purgeReportFiles>[0];

@@ -122,9 +122,14 @@ describe("widget keys", () => {
           }),
         ),
       ).toBe("auth.errors.forbidden");
-      expect(codeOf(await as.attempt(Revoke, { id: kit.key.id }))).toBe(
-        "auth.errors.forbidden",
-      );
+      expect(
+        codeOf(
+          await as.attempt(Revoke, {
+            id: kit.key.id,
+            projectId: kit.project.id,
+          }),
+        ),
+      ).toBe("auth.errors.forbidden");
     }
     expect(
       codeOf(
@@ -148,9 +153,11 @@ describe("widget keys", () => {
         }),
       ),
     ).toBe("auth.errors.step-up-required");
-    expect(codeOf(await as.attempt(Rotate, { id: kit.key.id }))).toBe(
-      "auth.errors.step-up-required",
-    );
+    expect(
+      codeOf(
+        await as.attempt(Rotate, { id: kit.key.id, projectId: kit.project.id }),
+      ),
+    ).toBe("auth.errors.step-up-required");
   });
 
   test("a key needs at least one origin, and a known project", async () => {
@@ -185,9 +192,13 @@ describe("widget keys", () => {
       "projects.errors.not-found",
     );
     for (const attempt of [
-      as.attempt(Update, { id: kit.key.id, input: { active: false } }),
-      as.attempt(Rotate, { id: kit.key.id }),
-      as.attempt(Revoke, { id: kit.key.id }),
+      as.attempt(Update, {
+        id: kit.key.id,
+        input: { active: false },
+        projectId: kit.project.id,
+      }),
+      as.attempt(Rotate, { id: kit.key.id, projectId: kit.project.id }),
+      as.attempt(Revoke, { id: kit.key.id, projectId: kit.project.id }),
     ]) {
       expect(codeOf(await attempt)).toBe("intake.errors.key-not-found");
     }

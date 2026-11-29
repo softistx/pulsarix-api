@@ -13,9 +13,9 @@ const CreateLabel = `mutation($input: CreateLabelInput!) {
 const Create = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id statusId labelIds }
 }`;
-const Delete = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!) {
-  updateIssues(ids: $ids, input: $input) {
+const Delete = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID!) {
+  updateIssues(ids: $ids, input: $input, projectId: $projectId) {
     updated { id priority statusId assigneeId labelIds dueDate estimateHours }
     failures { id code message }
   }
@@ -135,7 +135,7 @@ describe("updating many issues", () => {
   });
 
   test("an issue refused for its status, or its assignee, stays untouched", async () => {
-    const { asOwner, make } = await setup();
+    const { asOwner, make, project } = await setup();
     const other = await asOwner.call<{
       createProject: { statuses: { id: string }[] };
     }>(CreateProject, { input: { key: "OTH", name: "Other" } });
@@ -144,6 +144,7 @@ describe("updating many issues", () => {
     const first = await asOwner.call<Result>(Bulk, {
       ids: [issue.id],
       input: { priority: "high", statusId: foreign },
+      projectId: project.id,
     });
     expect(first.updateIssues.updated).toEqual([]);
     expect(first.updateIssues.failures[0]?.code).toBe(
@@ -153,11 +154,13 @@ describe("updating many issues", () => {
     const second = await asOwner.call<Result>(Bulk, {
       ids: [issue.id],
       input: { priority: "high", assigneeId: stranger.owner.id },
+      projectId: project.id,
     });
     expect(second.updateIssues.failures).toHaveLength(1);
     const after = await asOwner.call<Result>(Bulk, {
       ids: [issue.id],
       input: { estimateHours: 1 },
+      projectId: project.id,
     });
     expect(after.updateIssues.updated[0]?.priority).toBe("none");
     expect(after.updateIssues.updated[0]?.statusId).toBe(issue.statusId);

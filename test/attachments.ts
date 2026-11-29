@@ -25,17 +25,17 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const CreateIssue = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id }
 }`;
-export const DeleteIssue = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const DeleteIssue = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-export const DeleteComment = `mutation($id: ID!) { deleteComment(id: $id) }`;
+export const DeleteComment = `mutation($id: ID!, $projectId: ID!) { deleteComment(id: $id, projectId: $projectId) }`;
 export const List = `query($ownerType: AttachmentOwnerType!, $ownerId: ID!) {
   attachments(ownerType: $ownerType, ownerId: $ownerId) {
     id ownerType ownerId issueId fileName mime size url previewUrl uploadedBy
   }
 }`;
-export const Delete = `mutation($id: ID!) { deleteAttachment(id: $id) }`;
+export const Delete = `mutation($id: ID!, $projectId: ID!) { deleteAttachment(id: $id, projectId: $projectId) }`;
 
 export interface Attachment {
   id: string;

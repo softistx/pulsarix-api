@@ -7,14 +7,14 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const CreateIssue = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id key }
 }`;
-export const DeleteIssue = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-export const Add = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { ${fields} }
+export const DeleteIssue = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+export const Add = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { ${fields} }
 }`;
-export const Edit = `mutation($id: ID!, $input: EditCommentInput!) {
-  editComment(id: $id, input: $input) { ${fields} }
+export const Edit = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
+  editComment(id: $id, input: $input, projectId: $projectId) { ${fields} }
 }`;
-export const Delete = `mutation($id: ID!) { deleteComment(id: $id) }`;
+export const Delete = `mutation($id: ID!, $projectId: ID!) { deleteComment(id: $id, projectId: $projectId) }`;
 export const List = `query($issueId: ID!, $first: Int, $after: String) {
   comments(issueId: $issueId, first: $first, after: $after) {
     nodes { ${fields} } endCursor hasNextPage

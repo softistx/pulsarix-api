@@ -5,16 +5,16 @@ import { coreMongo } from "../../../config/db";
 
 const WRONG = "intake.errors.wrong-project";
 
-const Update = `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID) {
+const Update = `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) {
   updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id label }
 }`;
-const Rotate = `mutation($id: ID!, $projectId: ID) {
+const Rotate = `mutation($id: ID!, $projectId: ID!) {
   rotateWidgetKey(id: $id, projectId: $projectId) { id publicKey }
 }`;
-const Revoke = `mutation($id: ID!, $projectId: ID) {
+const Revoke = `mutation($id: ID!, $projectId: ID!) {
   revokeWidgetKey(id: $id, projectId: $projectId)
 }`;
-const Generate = `mutation($keyId: ID!, $projectId: ID) {
+const Generate = `mutation($keyId: ID!, $projectId: ID!) {
   generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret }
 }`;
 
@@ -93,7 +93,10 @@ describe("the project of the widget key writes", () => {
       projectId: other,
     });
     expect(codeOf(refused)).toBe("intake.errors.key-not-found");
-    await kit.asOwner.call(Revoke, { id: kit.key.id });
+    await kit.asOwner.call(Revoke, {
+      projectId: kit.project.id,
+      id: kit.key.id,
+    });
     for (const projectId of [other, kit.project.id]) {
       const again = await kit.asOwner.attempt(Update, {
         id: kit.key.id,

@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { codeOf } from "~/http";
 import { Create, CreateProject, type Issue, withProject } from "~/issues";
 
-const Watch = `mutation($id: ID!, $projectId: ID) {
+const Watch = `mutation($id: ID!, $projectId: ID!) {
   watchIssue(id: $id, projectId: $projectId) { watching }
 }`;
-const Unwatch = `mutation($id: ID!, $projectId: ID) {
+const Unwatch = `mutation($id: ID!, $projectId: ID!) {
   unwatchIssue(id: $id, projectId: $projectId) { watching }
 }`;
 
@@ -33,7 +33,7 @@ describe("the project of watchIssue and unwatchIssue", () => {
     expect(codeOf(unrefused)).toBe("issues.errors.wrong-project");
     const still = await t.asOwner.call<{ watchIssue: { watching: boolean } }>(
       Watch,
-      { id: mine.id },
+      { id: mine.id, projectId: t.project.id },
     );
     expect(still.watchIssue.watching).toBe(true);
     const off = await t.asOwner.call<{

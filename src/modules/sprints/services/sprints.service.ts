@@ -76,7 +76,7 @@ export class SprintsService {
   async update(
     id: string,
     input: SprintInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<SprintDocument> {
     const current = await this.project.byId(id, projectId);
     const missing = required(input, ["name"]);
@@ -105,7 +105,7 @@ export class SprintsService {
   }
 
   // A planned sprint only; its issues go back to the end of the backlog.
-  async delete(id: string, projectId?: string | null): Promise<string> {
+  async delete(id: string, projectId: string): Promise<string> {
     const current = await this.project.byId(id, projectId);
     await this.project.inProject(
       current.projectId,

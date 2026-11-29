@@ -13,22 +13,20 @@ export function idOrInvalid(given: string, path = "id"): ObjectId {
   return new ObjectId(given);
 }
 
-// The project a caller names, parsed: null when it names none (absent or
-// null), `validation.errors.invalid` on `projectId` when it is not an id.
-export function wantedProject(projectId?: string | null): ObjectId | null {
-  return typeof projectId === "string"
-    ? idOrInvalid(projectId, "projectId")
-    : null;
+// The project a write names, parsed: `validation.errors.invalid` on
+// `projectId` when it is not an id.
+export function wantedProject(projectId: string): ObjectId {
+  return idOrInvalid(projectId, "projectId");
 }
 
-// Throws `refusal()` when the caller names a project and `actual` is another.
+// Throws `refusal()` when `actual` is not the project the write names. The
+// project is required, so a write path cannot skip the check.
 export function assertInProject(
   actual: ObjectId,
-  projectId: string | null | undefined,
+  projectId: string,
   refusal: () => Error,
 ): void {
-  const wanted = wantedProject(projectId);
-  if (wanted && !actual.equals(wanted)) throw refusal();
+  if (!actual.equals(wantedProject(projectId))) throw refusal();
 }
 
 // The rows of each key, in the order of `keys` (a DataLoader batch's answer):

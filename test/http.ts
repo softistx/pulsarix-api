@@ -12,6 +12,16 @@ export interface GraphQLFailure {
   };
 }
 
+// The id of the first project a spec created in each organisation. A
+// mutation that declares `$projectId: ID!` and is called without one is sent
+// this project's id, so the specs that work in one project do not repeat it on
+// every call; a call that names a project (a second one, or null to see the
+// refusal) is left as is. The map is module-global and depends on the order
+// calls run in, so never use `test.concurrent` on one organisation. A spec
+// that proves a refusal for a variable truly left out passes
+// `{ fillProject: false }`.
+const firstProjects = new Map<string, string>();
+
 // A GraphQL client over the real app and a real HTTP-shaped request (headers,
 // body, JSON answer), with raw operation strings: a flow spec reads like what a
 // front end sends. `call` returns the data and throws the errors; `attempt`
@@ -22,6 +32,8 @@ export function http(
   options: {
     organisation?: string;
     language?: string;
+    // false: never fill in `projectId` (default true).
+    fillProject?: boolean;
     headers?: Record<string, string>;
   } = {},
 ) {
@@ -29,6 +41,15 @@ export function http(
     query: string,
     variables?: Record<string, unknown>,
   ) => {
+    const scope = options.organisation ?? "";
+    const firstProject = firstProjects.get(scope);
+    const wanted =
+      options.fillProject !== false &&
+      variables?.["projectId"] === undefined &&
+      firstProject &&
+      /mutation\b[^{]*\$projectId: ID!/.test(query)
+        ? { ...variables, projectId: firstProject }
+        : variables;
     const response = await kit.app.fetch(
       new Request("https://ui.pulsarix.test/graphql", {
         method: "POST",
@@ -42,13 +63,17 @@ export function http(
           ...(options.language && { "accept-language": options.language }),
           ...options.headers,
         },
-        body: JSON.stringify({ query, variables }),
+        body: JSON.stringify({ query, variables: wanted }),
       }),
     );
-    return (await response.json()) as {
+    const answer = (await response.json()) as {
       data?: T | null;
       errors?: GraphQLFailure[];
     };
+    const created = (answer.data as { createProject?: { id?: string } } | null)
+      ?.createProject?.id;
+    if (created && !firstProjects.has(scope)) firstProjects.set(scope, created);
+    return answer;
   };
   const call = async <T = Record<string, never>>(
     query: string,

@@ -8,16 +8,16 @@ import { tenancy } from "../../../config/db";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
 import type { IntakeMongo } from "../intake.types";
 
-const Accept = `mutation($id: ID!, $projectId: ID) {
+const Accept = `mutation($id: ID!, $projectId: ID!) {
   acceptClientReport(id: $id, projectId: $projectId) { id state }
 }`;
-const DeclineIn = `mutation($id: ID!, $reason: String!, $projectId: ID) {
+const DeclineIn = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
   declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id state }
 }`;
-const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!, $projectId: ID) {
+const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!, $projectId: ID!) {
   createIssuesFromClientReport(id: $id, issues: $issues, projectId: $projectId) { id state issueIds }
 }`;
-const ReplyIn = `mutation($id: ID!, $input: ReplyToClientReportInput!, $projectId: ID) {
+const ReplyIn = `mutation($id: ID!, $input: ReplyToClientReportInput!, $projectId: ID!) {
   replyToClientReport(id: $id, input: $input, projectId: $projectId) { id }
 }`;
 const OtherProject = `mutation {
@@ -127,7 +127,11 @@ describe("the project of the report decisions", () => {
       projectId: kit.project.id,
     });
     expect(codeOf(own)).toBeUndefined();
-    const bare = await kit.asOwner.attempt(Reply, { id, input });
+    const bare = await kit.asOwner.attempt(Reply, {
+      projectId: kit.project.id,
+      id,
+      input,
+    });
     expect(codeOf(bare)).toBeUndefined();
   });
 
