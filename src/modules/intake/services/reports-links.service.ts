@@ -1,7 +1,7 @@
 import { ConflictError } from "@softistx/mongo";
 import type { ObjectId } from "mongodb";
 import { exhausted, invalid } from "../../../core/shared/errors";
-import { idOrInvalid } from "../../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
   assertProjectWritable,
@@ -104,13 +104,7 @@ export class ReportLinks {
     projectId?: string | null,
   ): Promise<ClientReportDocument> {
     const report = await this.host.byId(id);
-    if (
-      projectId !== undefined &&
-      projectId !== null &&
-      !report.projectId.equals(idOrInvalid(projectId, "projectId"))
-    ) {
-      throw reportWrongProject();
-    }
+    assertInProject(report.projectId, projectId, reportWrongProject);
     const issue = await this.mongo.db.issues.findById(
       idOrInvalid(issueId, "issueId"),
     );
@@ -131,8 +125,13 @@ export class ReportLinks {
 
   // Removes one link; the request keeps at least one. `issueId` follows the
   // earliest link left.
-  async unlink(id: string, issueId: string): Promise<ClientReportDocument> {
+  async unlink(
+    id: string,
+    issueId: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
     const first = await this.host.byId(id);
+    assertInProject(first.projectId, projectId, reportWrongProject);
     await assertProjectWritable(this.mongo, first.projectId);
     const issue = idOrInvalid(issueId, "issueId");
     await retryWriteConflicts(

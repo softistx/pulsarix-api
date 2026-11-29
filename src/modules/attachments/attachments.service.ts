@@ -4,7 +4,11 @@ import {
   runAfterCommit,
 } from "../../core/shared/after-commit";
 import { exhausted, invalid } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
+import {
+  assertInProject,
+  idOrInvalid,
+  wantedProject,
+} from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import { commentNotFound } from "../comments/public";
 import {
@@ -216,12 +220,10 @@ export class AttachmentsService {
     if (found.uploadedBy !== this.viewerId && !this.moderator) {
       throw attachmentNotFound();
     }
-    if (projectId !== undefined && projectId !== null) {
-      const wanted = idOrInvalid(projectId, "projectId");
+    if (wantedProject(projectId)) {
       const issue = await this.mongo.db.issues.findById(found.issueId);
-      if (issue && !issue.projectId.equals(wanted)) {
-        throw attachmentWrongProject();
-      }
+      if (!issue) throw attachmentNotFound();
+      assertInProject(issue.projectId, projectId, attachmentWrongProject);
     }
     await this.journalled(
       found.issueId.toHexString(),

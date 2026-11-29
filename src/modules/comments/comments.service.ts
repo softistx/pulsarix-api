@@ -5,7 +5,7 @@ import {
   runAfterCommit,
 } from "../../core/shared/after-commit";
 import { exhausted, invalid } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import { assertProjectWritable, issueNotFound } from "../issues/public";
 import {
@@ -18,7 +18,7 @@ import {
 import type { CommentDocument } from "./comments.model";
 import { type CommentEntry, mergedEntries } from "./comments.sources";
 import { type CommentChange, commentChanged } from "./comments.usage";
-import { mentionedIds, wantedProject } from "./comments.utils";
+import { mentionedIds } from "./comments.utils";
 
 export type CommentsMongo = ModuleMongo<"comments">;
 
@@ -108,10 +108,9 @@ export class CommentsService {
     projectId?: string | null,
   ): Promise<ObjectId> {
     const id = idOrInvalid(issueId, "issueId");
-    const wanted = wantedProject(projectId);
     const found = await this.mongo.db.issues.findById(id);
     if (!found) throw issueNotFound();
-    if (wanted && !found.projectId.equals(wanted)) throw commentWrongProject();
+    assertInProject(found.projectId, projectId, commentWrongProject);
     return id;
   }
 
@@ -192,7 +191,11 @@ export class CommentsService {
   }
 
   // A field left out stays as it is. A changed body is checked again.
-  async edit(id: string, input: EditCommentInput): Promise<CommentDocument> {
+  async edit(
+    id: string,
+    input: EditCommentInput,
+    projectId?: string | null,
+  ): Promise<CommentDocument> {
     if (
       (input.body === undefined || input.body === null) &&
       (input.public === undefined || input.public === null)
@@ -200,6 +203,7 @@ export class CommentsService {
       throw invalid([{ path: "body", code: "validation.errors.required" }]);
     }
     const current = await this.changeable(id);
+    await this.issue(current.issueId.toHexString(), projectId);
     if (
       input.public !== undefined &&
       input.public !== null &&
@@ -233,12 +237,8 @@ export class CommentsService {
 
   // Answers the comment's id.
   async delete(id: string, projectId?: string | null): Promise<string> {
-    const wanted = wantedProject(projectId);
     const current = await this.changeable(id);
-    if (wanted) {
-      const issue = await this.mongo.db.issues.findById(current.issueId);
-      if (issue && !issue.projectId.equals(wanted)) throw commentWrongProject();
-    }
+    await this.issue(current.issueId.toHexString(), projectId);
     await this.write(async (tx, changed) => {
       await this.writable(tx, current.issueId);
       await tx.db.comments.hardDelete(current._id);

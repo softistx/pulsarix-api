@@ -1371,9 +1371,11 @@ type Mutation {
   Needs `comment:write`, and being the author or an admin: 403
   `comments.errors.not-yours` otherwise. Only the author sets or changes
   `public`: 403 `comments.errors.public-author-only` for an admin. 404
-  `comments.errors.not-found`.
+  `comments.errors.not-found`. The optional `projectId` is the project the
+  caller works in: a comment on an issue of another one is refused with 409
+  `comments.errors.wrong-project`.
   """
-  editComment(id: ID!, input: EditCommentInput!): Comment!
+  editComment(id: ID!, input: EditCommentInput!, projectId: ID): Comment!
   """
   Starts setting up a second factor for the signed-in account: a new secret
   replaces a waiting one. 409 `auth.errors.second-factor-active` when one is
@@ -1599,9 +1601,11 @@ type Mutation {
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
-  `intake.errors.not-found` (report, or an issue it is not linked to).
+  `intake.errors.not-found` (report, or an issue it is not linked to). The
+  optional `projectId` is the project the caller works in: a report of another
+  one is refused with 409 `intake.errors.wrong-project`.
   """
-  unlinkClientReport(id: ID!, issueId: ID!): ClientReport!
+  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
   """Removes the viewer from the watchers; repeatable. Needs `issue:write`."""
   unwatchIssue(id: ID!): Issue!
   """

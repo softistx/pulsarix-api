@@ -10,8 +10,8 @@ export const commentsResolvers: Resolvers = {
   Mutation: {
     addComment: async (_, { issueId, input, projectId }, ctx) =>
       (await scoped(ctx, "comment:write")).add(issueId, input, projectId),
-    editComment: async (_, { id, input }, ctx) =>
-      (await scoped(ctx, "comment:write")).edit(id, input),
+    editComment: async (_, { id, input, projectId }, ctx) =>
+      (await scoped(ctx, "comment:write")).edit(id, input, projectId),
     deleteComment: async (_, { id, projectId }, ctx) =>
       (await scoped(ctx, "comment:write")).delete(id, projectId),
   },

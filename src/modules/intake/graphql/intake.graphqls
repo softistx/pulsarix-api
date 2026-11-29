@@ -386,9 +386,11 @@ type Mutation {
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
-  `intake.errors.not-found` (report, or an issue it is not linked to).
+  `intake.errors.not-found` (report, or an issue it is not linked to). The
+  optional `projectId` is the project the caller works in: a report of another
+  one is refused with 409 `intake.errors.wrong-project`.
   """
-  unlinkClientReport(id: ID!, issueId: ID!): ClientReport!
+  unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
   """
   Answers one request: the reply is shown to its reporter in their thread and
   e-mailed like a public reply, and the request stops waiting on the team. It

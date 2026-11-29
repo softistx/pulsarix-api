@@ -76,9 +76,11 @@ type Mutation {
   Needs `comment:write`, and being the author or an admin: 403
   `comments.errors.not-yours` otherwise. Only the author sets or changes
   `public`: 403 `comments.errors.public-author-only` for an admin. 404
-  `comments.errors.not-found`.
+  `comments.errors.not-found`. The optional `projectId` is the project the
+  caller works in: a comment on an issue of another one is refused with 409
+  `comments.errors.wrong-project`.
   """
-  editComment(id: ID!, input: EditCommentInput!): Comment!
+  editComment(id: ID!, input: EditCommentInput!, projectId: ID): Comment!
   """
   Deletes a comment; answers its id. Same rules as `editComment`. The optional
   `projectId` is the project the caller works in: a comment on an issue of

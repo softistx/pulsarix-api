@@ -7,6 +7,9 @@ const kit = authApp();
 const Add = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID) {
   addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
+const Edit = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID) {
+  editComment(id: $id, input: $input, projectId: $projectId) { id body }
+}`;
 const Del = `mutation($id: ID!, $projectId: ID) {
   deleteComment(id: $id, projectId: $projectId)
 }`;
@@ -62,5 +65,22 @@ describe("the project of a comment write", () => {
     expect(codeOf(refused)).toBe("comments.errors.wrong-project");
     const gone = await t.asOwner.attempt(Del, { id: c.id, projectId: project });
     expect(codeOf(gone)).toBeUndefined();
+  });
+
+  test("editComment refuses a comment of another project and leaves its body", async () => {
+    const { t, other, project } = await twoProjects();
+    const c = await comment(t.asOwner, t.issue.id, "Before");
+    const refused = await t.asOwner.attempt(Edit, {
+      id: c.id,
+      input: { body: "After" },
+      projectId: other,
+    });
+    expect(codeOf(refused)).toBe("comments.errors.wrong-project");
+    const own = await t.asOwner.call<{ editComment: { body: string } }>(Edit, {
+      id: c.id,
+      input: { body: "Own" },
+      projectId: project,
+    });
+    expect(own.editComment.body).toBe("Own");
   });
 });

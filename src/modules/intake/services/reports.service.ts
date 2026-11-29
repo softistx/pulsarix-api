@@ -146,8 +146,8 @@ export class ReportsService {
     return this.links.link(id, issueId, projectId);
   }
 
-  unlink(id: string, issueId: string) {
-    return this.links.unlink(id, issueId);
+  unlink(id: string, issueId: string, projectId?: string | null) {
+    return this.links.unlink(id, issueId, projectId);
   }
 
   // The report's files go to its issue; a release that fails is logged, never
