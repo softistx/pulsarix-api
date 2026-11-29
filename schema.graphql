@@ -1355,8 +1355,12 @@ type Mutation {
   `issues.errors.wrong-project`.
   """
   deleteIssue(id: ID!, projectId: ID): ID!
-  """Deletes a label. Answers its id. Needs `project:manage`."""
-  deleteLabel(id: ID!): ID!
+  """
+  Deletes a label. Answers its id. Needs `project:manage`.
+  The optional `projectId` is the project the caller works in: a target of
+  another one is refused with 409 `projects.errors.wrong-project`.
+  """
+  deleteLabel(id: ID!, projectId: ID): ID!
   """
   Deletes a planned sprint; its issues go back to the backlog. Answers its id.
   Needs `sprint:write`. 404 `sprints.errors.not-found`; 409
@@ -1366,8 +1370,10 @@ type Mutation {
   """
   Deletes a status and closes the gap in the order. Refused while issues use it
   (409 `projects.errors.status-in-use`). Answers its id. Needs `project:manage`.
+  The optional `projectId` is the project the caller works in: a target of
+  another one is refused with 409 `projects.errors.wrong-project`.
   """
-  deleteStatus(id: ID!): ID!
+  deleteStatus(id: ID!, projectId: ID): ID!
   """
   Removes the second factor and its recovery codes. Needs a recent proof of
   identity (403 `auth.errors.step-up-required`).
@@ -1396,8 +1402,10 @@ type Mutation {
   sealed. The previous secret stops working at once: tokens signed with it are
   refused. Needs `intake:manage` and a recent proof of identity (403
   `auth.errors.step-up-required`); 404 `intake.errors.key-not-found`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  generateWidgetIdentitySecret(keyId: ID!): WidgetIdentitySecret!
+  generateWidgetIdentitySecret(keyId: ID!, projectId: ID): WidgetIdentitySecret!
   """
   Invites an e-mail address to the request's organisation with a role, and
   mails the link (in the request's language). Inviting an address again
@@ -1543,13 +1551,17 @@ type Mutation {
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
   Needs `intake:manage`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  revokeWidgetKey(id: ID!): ID!
+  revokeWidgetKey(id: ID!, projectId: ID): ID!
   """
   Gives the key a new value; the old one stops working at once. Needs
   `intake:manage` and a recent proof of identity.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  rotateWidgetKey(id: ID!): WidgetKey!
+  rotateWidgetKey(id: ID!, projectId: ID): WidgetKey!
   """
   Turns the second-factor requirement of the request's organisation on or off.
   Needs `organisation:manage` (admin, owner) and a recent proof of identity (403
@@ -1651,8 +1663,12 @@ type Mutation {
   an empty patch, `statusId`, `estimateHours`, `projectId`).
   """
   updateIssues(ids: [ID!]! @constraint(minItems: 1, maxItems: 100), input: BulkUpdateIssueInput!, projectId: ID): BulkUpdateIssuesResult!
-  """Needs `project:manage`. 409 `projects.errors.label-name-taken`."""
-  updateLabel(id: ID!, input: UpdateLabelInput!): Label!
+  """
+  Needs `project:manage`. 409 `projects.errors.label-name-taken`.
+  The optional `projectId` is the project the caller works in: a target of
+  another one is refused with 409 `projects.errors.wrong-project`.
+  """
+  updateLabel(id: ID!, input: UpdateLabelInput!, projectId: ID): Label!
   """
   Changes the name or the time zone of the request's organisation. Needs
   `organisation:manage` (admin, owner): 403 `auth.errors.forbidden` otherwise.
@@ -1668,16 +1684,24 @@ type Mutation {
   `sprints.errors.not-found`; 409 `sprints.errors.closed`.
   """
   updateSprint(id: ID!, input: UpdateSprintInput!, projectId: ID): Sprint!
-  """Needs `project:manage`. 409 `projects.errors.status-name-taken`."""
-  updateStatus(id: ID!, input: UpdateStatusInput!): Status!
+  """
+  Needs `project:manage`. 409 `projects.errors.status-name-taken`.
+  The optional `projectId` is the project the caller works in: a target of
+  another one is refused with 409 `projects.errors.wrong-project`.
+  """
+  updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID): Status!
   """
   Updates the signed-in account's own name and preferred language; nothing else
   (not the e-mail, not the roles). Fields left out are kept. 401
   `auth.errors.unauthenticated`; 400 `validation.errors.invalid-input`.
   """
   updateViewer(input: UpdateViewerInput!): Viewer!
-  """Needs `intake:manage`. 404 `intake.errors.key-not-found`."""
-  updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!): WidgetKey!
+  """
+  Needs `intake:manage`. 404 `intake.errors.key-not-found`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
+  """
+  updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID): WidgetKey!
   """
   Adds the viewer to the watchers; repeatable. Needs `issue:write`.
   The optional `projectId` is the project the caller works in: an issue of

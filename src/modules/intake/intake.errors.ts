@@ -162,3 +162,6 @@ export const requestDeclined = () =>
 // A report sent with a `projectId` that is not its project's.
 export const reportWrongProject = () =>
   fail("intake.errors.wrong-project", { status: 409, field: "projectId" });
+
+// A widget key sent with a `projectId` that is not its project's.
+export const keyWrongProject = reportWrongProject;

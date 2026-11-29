@@ -32,13 +32,14 @@ export const intakeResolvers: Resolvers = {
   Mutation: {
     createWidgetKey: async (_, { input }, ctx) =>
       (await keysOf(ctx, true)).create(input),
-    updateWidgetKey: async (_, { id, input }, ctx) =>
-      (await keysOf(ctx)).update(id, input),
-    rotateWidgetKey: async (_, { id }, ctx) =>
-      (await keysOf(ctx, true)).rotate(id),
-    generateWidgetIdentitySecret: async (_, { keyId }, ctx) =>
-      (await keysOf(ctx, true)).generateIdentitySecret(keyId),
-    revokeWidgetKey: async (_, { id }, ctx) => (await keysOf(ctx)).revoke(id),
+    updateWidgetKey: async (_, { id, input, projectId }, ctx) =>
+      (await keysOf(ctx)).update(id, input, projectId),
+    rotateWidgetKey: async (_, { id, projectId }, ctx) =>
+      (await keysOf(ctx, true)).rotate(id, projectId),
+    generateWidgetIdentitySecret: async (_, { keyId, projectId }, ctx) =>
+      (await keysOf(ctx, true)).generateIdentitySecret(keyId, projectId),
+    revokeWidgetKey: async (_, { id, projectId }, ctx) =>
+      (await keysOf(ctx)).revoke(id, projectId),
     acceptClientReport: async (_, { id, projectId }, ctx) =>
       (await reportsOf(ctx)).accept(id, projectId),
     declineClientReport: async (_, { id, reason, projectId }, ctx) =>

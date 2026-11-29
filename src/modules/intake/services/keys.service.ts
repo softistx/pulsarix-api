@@ -2,9 +2,9 @@ import { OptimisticLockError } from "@softistx/mongo";
 import type { ObjectId } from "mongodb";
 import type { CoreMongo, ModuleMongo } from "../../../config/db";
 import { exhausted, invalid } from "../../../core/shared/errors";
-import { idOrInvalid } from "../../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { projectNotFound } from "../../projects/public";
-import { keyNotFound } from "../intake.errors";
+import { keyNotFound, keyWrongProject } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
 import { allowListOf } from "../rules/origins.rules";
 import { newPublicKey } from "../utils/token.utils";
@@ -42,13 +42,18 @@ export class WidgetKeysService {
     return idOrInvalid(this.organisationId, "organisationId");
   }
 
-  private async own(id: string): Promise<WidgetKeyDocument> {
+  // The key, which must be in `projectId` when the caller names one.
+  private async own(
+    id: string,
+    projectId?: string | null,
+  ): Promise<WidgetKeyDocument> {
     const found = await this.core.db.widgetKeys.findFirst({
       _id: idOrInvalid(id, "id"),
       organisationId: this.organisation,
       revokedAt: null,
     });
     if (!found) throw keyNotFound();
+    assertInProject(found.projectId, projectId, keyWrongProject);
     return found;
   }
 
@@ -92,6 +97,7 @@ export class WidgetKeysService {
   async update(
     id: string,
     input: UpdateWidgetKeyInput,
+    projectId?: string | null,
   ): Promise<WidgetKeyDocument> {
     for (const field of [
       "label",
@@ -107,7 +113,7 @@ export class WidgetKeysService {
     if (label === "") {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
     }
-    const current = await this.own(id);
+    const current = await this.own(id, projectId);
     try {
       return await this.core.db.widgetKeys.update(current._id, {
         ...(label && { label }),
@@ -129,8 +135,11 @@ export class WidgetKeysService {
   }
 
   // A new value for the same key: the old one is unknown from then on.
-  async rotate(id: string): Promise<WidgetKeyDocument> {
-    const current = await this.own(id);
+  async rotate(
+    id: string,
+    projectId?: string | null,
+  ): Promise<WidgetKeyDocument> {
+    const current = await this.own(id, projectId);
     try {
       return await this.core.db.widgetKeys.update(current._id, {
         publicKey: newPublicKey(),
@@ -147,8 +156,9 @@ export class WidgetKeysService {
   // every token signed with it is refused at once.
   async generateIdentitySecret(
     id: string,
+    projectId?: string | null,
   ): Promise<{ key: WidgetKeyDocument; secret: string }> {
-    const current = await this.own(id);
+    const current = await this.own(id, projectId);
     const secret = newIdentitySecret();
     try {
       const key = await this.core.db.widgetKeys.update(current._id, {
@@ -163,8 +173,8 @@ export class WidgetKeysService {
     }
   }
 
-  async revoke(id: string): Promise<string> {
-    const current = await this.own(id);
+  async revoke(id: string, projectId?: string | null): Promise<string> {
+    const current = await this.own(id, projectId);
     await this.core.db.widgetKeys.update(current._id, {
       revokedAt: new Date(),
       active: false,

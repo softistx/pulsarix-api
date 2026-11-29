@@ -26,5 +26,6 @@ export const projectsModule = defineModule({
     "status-in-use",
     "label-not-found",
     "label-name-taken",
+    "wrong-project",
   ]),
 });
