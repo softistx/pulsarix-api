@@ -84,6 +84,7 @@ export const texts: Record<Locale, Record<string, string>> = {
       "This chronix project does not exist.",
     "time.errors.rate-limited":
       "Too many time entries: try again in {retryAfter} seconds.",
+    "time.errors.wrong-project": "This issue belongs to another project.",
     "comments.errors.not-found": "This comment does not exist.",
     "comments.errors.wrong-project": "This issue belongs to another project.",
     "comments.errors.not-yours":
@@ -202,6 +203,7 @@ export const texts: Record<Locale, Record<string, string>> = {
       "Ce projet chronix n'existe pas.",
     "time.errors.rate-limited":
       "Trop de saisies de temps : réessayez dans {retryAfter} secondes.",
+    "time.errors.wrong-project": "Ce ticket appartient à un autre projet.",
     "comments.errors.not-found": "Ce commentaire n'existe pas.",
     "comments.errors.wrong-project": "Ce ticket appartient à un autre projet.",
     "comments.errors.not-yours":

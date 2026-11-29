@@ -1,8 +1,8 @@
 import { runAfterCommit } from "../../../core/shared/after-commit";
 import { invalid } from "../../../core/shared/errors";
-import { idOrInvalid } from "../../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import type { IssuesService } from "../../issues/public";
-import { reportNotFound } from "../intake.errors";
+import { reportNotFound, reportWrongProject } from "../intake.errors";
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument } from "../models";
@@ -32,7 +32,7 @@ export class ReportsService {
     } = {},
   ) {
     this.links = new ReportLinks(mongo, issues, viewerId, {
-      byId: (id) => this.byId(id),
+      byId: (id, projectId) => this.byId(id, projectId),
       told: (report) => this.told(report),
       release: (report, what) => this.release(report, what),
     });
@@ -54,11 +54,16 @@ export class ReportsService {
     return report;
   }
 
-  private async byId(id: string): Promise<ClientReportDocument> {
+  // The report, which must be in `projectId` when the caller names one.
+  private async byId(
+    id: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
     const found = await this.mongo.db.clientReports.findById(
       idOrInvalid(id, "id"),
     );
     if (!found) throw reportNotFound();
+    assertInProject(found.projectId, projectId, reportWrongProject);
     return found;
   }
 
@@ -74,12 +79,18 @@ export class ReportsService {
   // status if the project has none left) carrying the report's id, and the
   // report pointing back at it. If the issue cannot be made, the report is
   // new again.
-  async accept(id: string): Promise<ClientReportDocument> {
-    return this.told(await this.acceptReport(id));
+  async accept(
+    id: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
+    return this.told(await this.acceptReport(id, projectId));
   }
 
-  private async acceptReport(id: string): Promise<ClientReportDocument> {
-    const report = await this.byId(id);
+  private async acceptReport(
+    id: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
+    const report = await this.byId(id, projectId);
     const claimed = await this.claim(report, "accepted");
     let created = false;
     try {
@@ -117,20 +128,25 @@ export class ReportsService {
     }
   }
 
-  async decline(id: string, reason: string): Promise<ClientReportDocument> {
-    return this.told(await this.declineReport(id, reason));
+  async decline(
+    id: string,
+    reason: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
+    return this.told(await this.declineReport(id, reason, projectId));
   }
 
   private async declineReport(
     id: string,
     reason: string,
+    projectId?: string | null,
   ): Promise<ClientReportDocument> {
     const text = reason.trim();
     if (!text) {
       throw invalid([{ path: "reason", code: "validation.errors.required" }]);
     }
     // The reason is shown to the reporter (plan §19); the dialog says so.
-    return this.claim(await this.byId(id), "declined", {
+    return this.claim(await this.byId(id, projectId), "declined", {
       declineReason: text,
       declineReasonPublic: true,
     });
@@ -138,8 +154,8 @@ export class ReportsService {
 
   // The links between a request and the issues of the team
   // (services/reports-links.service.ts).
-  createIssues(id: string, issues: NewIssueInput[]) {
-    return this.links.createIssues(id, issues);
+  createIssues(id: string, issues: NewIssueInput[], projectId?: string | null) {
+    return this.links.createIssues(id, issues, projectId);
   }
 
   link(id: string, issueId: string, projectId?: string | null) {

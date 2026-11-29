@@ -90,3 +90,7 @@ export function chronixFailure(error: unknown): unknown {
       return unavailable();
   }
 }
+
+// An issue sent with a `projectId` that is not its project's.
+export const timeWrongProject = () =>
+  fail("time.errors.wrong-project", { status: 409, field: "projectId" });

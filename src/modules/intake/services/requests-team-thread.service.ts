@@ -1,10 +1,14 @@
 import type { ModuleMongo } from "../../../config/db";
 import { runAfterCommit } from "../../../core/shared/after-commit";
 import { exhausted } from "../../../core/shared/errors";
-import { idOrInvalid } from "../../../core/shared/ids";
+import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import { withoutMarkers } from "../../comments/public";
-import { reportNotFound, requestDeclined } from "../intake.errors";
+import {
+  reportNotFound,
+  reportWrongProject,
+  requestDeclined,
+} from "../intake.errors";
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument, ClientReportFileDocument } from "../models";
@@ -104,9 +108,11 @@ export async function replyToClientRequest(
   who: { viewerId: string; organisationId: string },
   id: string,
   given: string,
+  projectId?: string | null,
 ): Promise<ClientReportDocument> {
   const body = messageBody(given);
   const found = await requestById(mongo, id);
+  assertInProject(found.projectId, projectId, reportWrongProject);
   if (found.erasedAt) throw reportNotFound();
   if (found.state === "declined") throw requestDeclined();
   const report = await retryWriteConflicts(
