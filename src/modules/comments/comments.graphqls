@@ -84,7 +84,8 @@ type Mutation {
   """
   Deletes a comment; answers its id. Same rules as `editComment`. The optional
   `projectId` is the project the caller works in: a comment on an issue of
-  another one is refused with 409 `comments.errors.wrong-project`.
+  another one is refused with 409 `comments.errors.wrong-project`. A comment
+  whose issue no longer exists is a 404 `issues.errors.not-found`.
   """
   deleteComment(id: ID!, projectId: ID): ID!
 }

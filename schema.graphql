@@ -1177,8 +1177,10 @@ type Mutation {
   status, linked both ways, and its files are released to the issue. A shortcut
   for `createIssuesFromClientReport` with one issue. Needs `issue:write`. 409
   `intake.errors.report-decided`; 404 `intake.errors.not-found`.
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  acceptClientReport(id: ID!): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
+  acceptClientReport(id: ID!, projectId: ID): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
   """
   Accepts an invitation with the token of its link (`/invitations/accept`):
   makes or finds the account of the invitation's e-mail, gives it the
@@ -1280,8 +1282,10 @@ type Mutation {
   creation's own refusals; 409 `intake.errors.report-decided`
   (declined or closed), 409 `issues.errors.project-archived`; 404
   `intake.errors.not-found`.
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  createIssuesFromClientReport(id: ID!, issues: [NewIssueFromReportInput!]! @constraint(minItems: 1, maxItems: 10)): ClientReport!
+  createIssuesFromClientReport(id: ID!, issues: [NewIssueFromReportInput!]! @constraint(minItems: 1, maxItems: 10), projectId: ID): ClientReport!
   """Needs `project:manage`. 409 `projects.errors.label-name-taken`."""
   createLabel(input: CreateLabelInput!): Label!
   """
@@ -1323,8 +1327,10 @@ type Mutation {
   (`declineReasonPublic` is true), so write it for them. Its files stay
   quarantined until the purge (7 days after the decision). Needs
   `issue:write`. 409 `intake.errors.report-decided`.
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  declineClientReport(id: ID!, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
+  declineClientReport(id: ID!, projectId: ID, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
   """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
@@ -1338,7 +1344,8 @@ type Mutation {
   """
   Deletes a comment; answers its id. Same rules as `editComment`. The optional
   `projectId` is the project the caller works in: a comment on an issue of
-  another one is refused with 409 `comments.errors.wrong-project`.
+  another one is refused with 409 `comments.errors.wrong-project`. A comment
+  whose issue no longer exists is a 404 `issues.errors.not-found`.
   """
   deleteComment(id: ID!, projectId: ID): ID!
   """
@@ -1428,8 +1435,10 @@ type Mutation {
   `time.errors.not-linked` or `time.errors.period-locked`; 422
   `time.errors.project-not-mapped`; 403 `time.errors.forbidden`; 429
   `time.errors.rate-limited`; 503 `time.errors.unavailable`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `time.errors.wrong-project`.
   """
-  logIssueTime(input: LogIssueTimeInput!, issueId: ID!): LoggedTime!
+  logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID): LoggedTime!
   """
   Marks the given notifications of the viewer as read (an unknown or foreign
   id is ignored; at most 200), or every unread one when `ids` is left out.
@@ -1482,8 +1491,10 @@ type Mutation {
   `issue:write`. 404 `intake.errors.not-found`; 409
   `intake.errors.request-declined` for a declined request; 400
   `validation.errors.invalid-input` (empty or over 5000 characters).
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  replyToClientReport(id: ID!, input: ReplyToClientReportInput!): ClientReport!
+  replyToClientReport(id: ID!, input: ReplyToClientReportInput!, projectId: ID): ClientReport!
   """
   Sends the signed-in account a verification link (`/auth/verify-email`). True
   once accepted, whether or not the e-mail is proved already (then nothing is
@@ -1572,8 +1583,10 @@ type Mutation {
   `time.errors.invalid-key` (chronix refused the stored key); 429
   `time.errors.rate-limited`; 404 `issues.errors.not-found` (`issueId` unknown);
   503 `time.errors.unavailable`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `time.errors.wrong-project`.
   """
-  startIssueTimer(issueId: ID!): IssueTimer!
+  startIssueTimer(issueId: ID!, projectId: ID): IssueTimer!
   """
   Starts a planned sprint and snapshots its scope as `committedPoints`. Needs
   `sprint:write`. 404 `sprints.errors.not-found`; 409
@@ -1590,8 +1603,10 @@ type Mutation {
   `time.errors.not-linked`, 403 `time.errors.forbidden`, 400
   `time.errors.invalid-key`, 429 `time.errors.rate-limited`, 404
   `issues.errors.not-found`, 503 `time.errors.unavailable`).
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `time.errors.wrong-project`.
   """
-  stopIssueTimer(issueId: ID!): LoggedTime
+  stopIssueTimer(issueId: ID!, projectId: ID): LoggedTime
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
   """
@@ -1606,8 +1621,12 @@ type Mutation {
   one is refused with 409 `intake.errors.wrong-project`.
   """
   unlinkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
-  """Removes the viewer from the watchers; repeatable. Needs `issue:write`."""
-  unwatchIssue(id: ID!): Issue!
+  """
+  Removes the viewer from the watchers; repeatable. Needs `issue:write`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `issues.errors.wrong-project`.
+  """
+  unwatchIssue(id: ID!, projectId: ID): Issue!
   """
   Changes the given fields. Needs `issue:write`. The optional `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
@@ -1659,8 +1678,12 @@ type Mutation {
   updateViewer(input: UpdateViewerInput!): Viewer!
   """Needs `intake:manage`. 404 `intake.errors.key-not-found`."""
   updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!): WidgetKey!
-  """Adds the viewer to the watchers; repeatable. Needs `issue:write`."""
-  watchIssue(id: ID!): Issue!
+  """
+  Adds the viewer to the watchers; repeatable. Needs `issue:write`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `issues.errors.wrong-project`.
+  """
+  watchIssue(id: ID!, projectId: ID): Issue!
 }
 
 """An organisation the viewer is a member of, with their role there."""

@@ -35,5 +35,6 @@ export const timeModule = defineModule({
     "archived",
     "catalogue-project-not-found",
     "rate-limited",
+    "wrong-project",
   ]),
 });

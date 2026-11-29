@@ -363,8 +363,16 @@ type Mutation {
   `issues.errors.wrong-project`.
   """
   deleteIssue(id: ID!, projectId: ID): ID!
-  "Adds the viewer to the watchers; repeatable. Needs `issue:write`."
-  watchIssue(id: ID!): Issue!
-  "Removes the viewer from the watchers; repeatable. Needs `issue:write`."
-  unwatchIssue(id: ID!): Issue!
+  """
+  Adds the viewer to the watchers; repeatable. Needs `issue:write`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `issues.errors.wrong-project`.
+  """
+  watchIssue(id: ID!, projectId: ID): Issue!
+  """
+  Removes the viewer from the watchers; repeatable. Needs `issue:write`.
+  The optional `projectId` is the project the caller works in: an issue of
+  another one is refused with 409 `issues.errors.wrong-project`.
+  """
+  unwatchIssue(id: ID!, projectId: ID): Issue!
 }

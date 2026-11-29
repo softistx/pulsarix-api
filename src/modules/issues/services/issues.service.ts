@@ -113,8 +113,12 @@ export class IssuesService {
   }
 
   // Repeatable, and so is its reverse.
-  async setWatching(id: string, watching: boolean): Promise<IssueDocument> {
-    const current = await this.project.byId(id);
+  async setWatching(
+    id: string,
+    watching: boolean,
+    projectId?: string | null,
+  ): Promise<IssueDocument> {
+    const current = await this.project.byId(id, projectId);
     return this.project.inProject(
       current.projectId,
       async (tx) => {

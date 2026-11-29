@@ -36,7 +36,7 @@ export interface NewIssueInput {
 
 // What the links service takes from the inbox's service.
 export interface LinksHost {
-  byId(id: string): Promise<ClientReportDocument>;
+  byId(id: string, projectId?: string | null): Promise<ClientReportDocument>;
   told(report: ClientReportDocument): Promise<ClientReportDocument>;
   release(report: ClientReportDocument, what: string): Promise<void>;
 }
@@ -59,13 +59,14 @@ export class ReportLinks {
   async createIssues(
     id: string,
     inputs: NewIssueInput[],
+    projectId?: string | null,
   ): Promise<ClientReportDocument> {
     if (inputs.length < 1 || inputs.length > MAX_NEW_ISSUES) {
       throw invalid([
         { path: "issues", code: "validation.errors.out-of-range" },
       ]);
     }
-    const report = await this.host.byId(id);
+    const report = await this.host.byId(id, projectId);
     if (report.state !== "new" && report.state !== "accepted") {
       throw reportDecided();
     }

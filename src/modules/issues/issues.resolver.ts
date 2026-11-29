@@ -37,10 +37,18 @@ export const issuesResolvers: Resolvers = {
       ),
     deleteIssue: async (_, { id, projectId }, ctx) =>
       (await scoped(ctx, "issue:delete")).issues.delete(id, projectId),
-    watchIssue: async (_, { id }, ctx) =>
-      (await scoped(ctx, "issue:write")).issues.setWatching(id, true),
-    unwatchIssue: async (_, { id }, ctx) =>
-      (await scoped(ctx, "issue:write")).issues.setWatching(id, false),
+    watchIssue: async (_, { id, projectId }, ctx) =>
+      (await scoped(ctx, "issue:write")).issues.setWatching(
+        id,
+        true,
+        projectId,
+      ),
+    unwatchIssue: async (_, { id, projectId }, ctx) =>
+      (await scoped(ctx, "issue:write")).issues.setWatching(
+        id,
+        false,
+        projectId,
+      ),
   },
   Issue: {
     id: (issue) => issue.id,

@@ -22,12 +22,16 @@ export const timeResolvers: Resolvers = {
       ctx.services.requireFresh(requireViewer(ctx));
       return link.unlink();
     },
-    startIssueTimer: async (_, { issueId }, ctx) =>
-      (await scoped(ctx, "time:write")).tracking.startTimer(issueId),
-    stopIssueTimer: async (_, { issueId }, ctx) =>
-      (await scoped(ctx, "time:write")).tracking.stopTimer(issueId),
-    logIssueTime: async (_, { issueId, input }, ctx) =>
-      (await scoped(ctx, "time:write")).tracking.logTime(issueId, input),
+    startIssueTimer: async (_, { issueId, projectId }, ctx) =>
+      (await scoped(ctx, "time:write")).tracking.startTimer(issueId, projectId),
+    stopIssueTimer: async (_, { issueId, projectId }, ctx) =>
+      (await scoped(ctx, "time:write")).tracking.stopTimer(issueId, projectId),
+    logIssueTime: async (_, { issueId, input, projectId }, ctx) =>
+      (await scoped(ctx, "time:write")).tracking.logTime(
+        issueId,
+        input,
+        projectId,
+      ),
   },
   TimeSpent: {
     myRunningTimer: async (parent, _, ctx) => {

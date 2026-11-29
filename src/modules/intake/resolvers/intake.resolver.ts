@@ -39,23 +39,24 @@ export const intakeResolvers: Resolvers = {
     generateWidgetIdentitySecret: async (_, { keyId }, ctx) =>
       (await keysOf(ctx, true)).generateIdentitySecret(keyId),
     revokeWidgetKey: async (_, { id }, ctx) => (await keysOf(ctx)).revoke(id),
-    acceptClientReport: async (_, { id }, ctx) =>
-      (await reportsOf(ctx)).accept(id),
-    declineClientReport: async (_, { id, reason }, ctx) =>
-      (await reportsOf(ctx)).decline(id, reason),
-    createIssuesFromClientReport: async (_, { id, issues }, ctx) =>
-      (await reportsOf(ctx)).createIssues(id, issues),
+    acceptClientReport: async (_, { id, projectId }, ctx) =>
+      (await reportsOf(ctx)).accept(id, projectId),
+    declineClientReport: async (_, { id, reason, projectId }, ctx) =>
+      (await reportsOf(ctx)).decline(id, reason, projectId),
+    createIssuesFromClientReport: async (_, { id, issues, projectId }, ctx) =>
+      (await reportsOf(ctx)).createIssues(id, issues, projectId),
     unlinkClientReport: async (_, { id, issueId, projectId }, ctx) =>
       (await reportsOf(ctx)).unlink(id, issueId, projectId),
     linkClientReport: async (_, { id, issueId, projectId }, ctx) =>
       (await reportsOf(ctx)).link(id, issueId, projectId),
-    replyToClientReport: async (_, { id, input }, ctx) => {
+    replyToClientReport: async (_, { id, input, projectId }, ctx) => {
       const { mongo, viewerId, organisationId } = await triageOf(ctx);
       return replyToClientRequest(
         mongo,
         { viewerId, organisationId },
         id,
         input.body,
+        projectId,
       );
     },
   },

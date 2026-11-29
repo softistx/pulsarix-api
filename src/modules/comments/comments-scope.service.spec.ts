@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { authApp } from "~/auth";
-import { CreateProject, comment, setup } from "~/comments";
+import { CreateProject, comment, List, type Listing, setup } from "~/comments";
 import { codeOf } from "~/http";
 
 const kit = authApp();
@@ -76,11 +76,17 @@ describe("the project of a comment write", () => {
       projectId: other,
     });
     expect(codeOf(refused)).toBe("comments.errors.wrong-project");
+    const read = async () =>
+      (
+        await t.asOwner.call<Listing>(List, { issueId: t.issue.id })
+      ).comments.nodes.find((node) => node.id === c.id)?.body;
+    expect(await read()).toBe("Before");
     const own = await t.asOwner.call<{ editComment: { body: string } }>(Edit, {
       id: c.id,
       input: { body: "Own" },
       projectId: project,
     });
     expect(own.editComment.body).toBe("Own");
+    expect(await read()).toBe("Own");
   });
 });
