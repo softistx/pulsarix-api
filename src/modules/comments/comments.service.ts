@@ -18,7 +18,7 @@ import {
 import type { CommentDocument } from "./comments.model";
 import { type CommentEntry, mergedEntries } from "./comments.sources";
 import { type CommentChange, commentChanged } from "./comments.usage";
-import { mentionedIds } from "./comments.utils";
+import { mentionedIds, wantedProject } from "./comments.utils";
 
 export type CommentsMongo = ModuleMongo<"comments">;
 
@@ -108,16 +108,11 @@ export class CommentsService {
     projectId?: string | null,
   ): Promise<ObjectId> {
     const id = idOrInvalid(issueId, "issueId");
-    const wanted = this.projectOf(projectId);
+    const wanted = wantedProject(projectId);
     const found = await this.mongo.db.issues.findById(id);
     if (!found) throw issueNotFound();
     if (wanted && !found.projectId.equals(wanted)) throw commentWrongProject();
     return id;
-  }
-
-  private projectOf(projectId?: string | null): ObjectId | null {
-    if (projectId === undefined || projectId === null) return null;
-    return idOrInvalid(projectId, "projectId");
   }
 
   // A comment's body, trimmed, and the members its markers name; refuses a
@@ -238,7 +233,7 @@ export class CommentsService {
 
   // Answers the comment's id.
   async delete(id: string, projectId?: string | null): Promise<string> {
-    const wanted = this.projectOf(projectId);
+    const wanted = wantedProject(projectId);
     const current = await this.changeable(id);
     if (wanted) {
       const issue = await this.mongo.db.issues.findById(current.issueId);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mentionedIds } from "./comments.utils";
+import { mentionedIds, wantedProject } from "./comments.utils";
 
 describe("mention markers", () => {
   test("distinct ids in order of appearance", () => {
@@ -11,5 +11,16 @@ describe("mention markers", () => {
     expect(
       mentionedIds("mail me @ada, @[x] (y), @[x]() and @[a](b c)"),
     ).toEqual([]);
+  });
+});
+
+describe("wantedProject", () => {
+  test("none for an absent project, its id for a valid one, a refusal for a malformed one", () => {
+    expect(wantedProject()).toBeNull();
+    expect(wantedProject(null)).toBeNull();
+    expect(wantedProject("0123456789abcdef01234567")?.toHexString()).toBe(
+      "0123456789abcdef01234567",
+    );
+    expect(() => wantedProject("")).toThrow();
   });
 });
