@@ -66,7 +66,7 @@ export class IssuesProject {
     return found;
   }
 
-  // The issue of a read (Query `issue`), in any project.
+  // The issue by id, in any project: the lookup `byId` checks the project on.
   async anyById(id: string): Promise<IssueDocument> {
     const found = await this.mongo.db.issues.findById(idOrInvalid(id, "id"));
     if (!found) throw issueNotFound();

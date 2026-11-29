@@ -72,9 +72,16 @@ describe("the project of the remaining issue writes", () => {
       organisation: t.organisation.id,
       fillProject: false,
     });
-    const left = await bare.attempt(Del, { id: mine.id });
+    // The document itself leaves the argument out, so the schema must refuse it.
+    const left = await bare.attempt(
+      "mutation($id: ID!) { deleteIssue(id: $id) }",
+      { id: mine.id },
+    );
     expect(left.errors).toBeDefined();
-    expect(codeOf(left)).toBe("validation.errors.invalid-input");
+    expect(left.errors?.[0]?.extensions?.code).toBe(
+      "GRAPHQL_VALIDATION_FAILED",
+    );
+    expect(left.errors?.[0]?.message).toContain("projectId");
     expect(await t.titles()).toContain("Mine");
   });
 

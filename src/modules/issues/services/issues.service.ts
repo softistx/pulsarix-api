@@ -48,10 +48,6 @@ export class IssuesService {
     return this.project.byKey(key);
   }
 
-  byId(id: string): Promise<IssueDocument> {
-    return this.project.anyById(id);
-  }
-
   create(input: CreateIssueInput): Promise<IssueDocument> {
     return this.creation.create(input);
   }
