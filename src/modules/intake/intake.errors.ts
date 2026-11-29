@@ -158,3 +158,7 @@ export const reopenExpired = () =>
 // 409: the request was declined: it is read only, nothing can be added to it.
 export const requestDeclined = () =>
   fail("intake.errors.request-declined", { status: 409 });
+
+// A report sent with a `projectId` that is not its project's.
+export const reportWrongProject = () =>
+  fail("intake.errors.wrong-project", { status: 409, field: "projectId" });

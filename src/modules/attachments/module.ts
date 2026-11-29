@@ -44,6 +44,7 @@ export const attachmentsModule = defineModule({
   },
   codes: defineCodes("attachments", [
     "not-found",
+    "wrong-project",
     "too-many",
     "too-large",
     "unsupported-type",

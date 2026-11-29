@@ -15,6 +15,7 @@ import {
   linkExists,
   reportDecided,
   reportNotFound,
+  reportWrongProject,
 } from "../intake.errors";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument } from "../models";
@@ -97,8 +98,19 @@ export class ReportLinks {
 
   // Links the request to an issue that already exists (a duplicate): a new
   // request is accepted by it, an accepted one only gains a link.
-  async link(id: string, issueId: string): Promise<ClientReportDocument> {
+  async link(
+    id: string,
+    issueId: string,
+    projectId?: string | null,
+  ): Promise<ClientReportDocument> {
     const report = await this.host.byId(id);
+    if (
+      projectId !== undefined &&
+      projectId !== null &&
+      !report.projectId.equals(idOrInvalid(projectId, "projectId"))
+    ) {
+      throw reportWrongProject();
+    }
     const issue = await this.mongo.db.issues.findById(
       idOrInvalid(issueId, "issueId"),
     );

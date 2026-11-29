@@ -11,6 +11,7 @@ import { assertProjectWritable, issueNotFound } from "../issues/public";
 import {
   commentNotFound,
   commentNotYours,
+  commentWrongProject,
   mentionNotMember,
   publicAuthorOnly,
 } from "./comments.errors";
@@ -100,12 +101,23 @@ export class CommentsService {
       await assertProjectWritable(tx as never, issue.projectId, { lock: true });
   }
 
-  private async issue(issueId: string): Promise<ObjectId> {
+  // The issue's id, which must exist and, when the caller names a project,
+  // be in it.
+  private async issue(
+    issueId: string,
+    projectId?: string | null,
+  ): Promise<ObjectId> {
     const id = idOrInvalid(issueId, "issueId");
-    if (!(await this.mongo.db.issues.exists({ _id: id }))) {
-      throw issueNotFound();
-    }
+    const wanted = this.projectOf(projectId);
+    const found = await this.mongo.db.issues.findById(id);
+    if (!found) throw issueNotFound();
+    if (wanted && !found.projectId.equals(wanted)) throw commentWrongProject();
     return id;
+  }
+
+  private projectOf(projectId?: string | null): ObjectId | null {
+    if (projectId === undefined || projectId === null) return null;
+    return idOrInvalid(projectId, "projectId");
   }
 
   // A comment's body, trimmed, and the members its markers name; refuses a
@@ -154,8 +166,12 @@ export class CommentsService {
     };
   }
 
-  async add(issueId: string, input: CommentInput): Promise<CommentDocument> {
-    const issue = await this.issue(issueId);
+  async add(
+    issueId: string,
+    input: CommentInput,
+    projectId?: string | null,
+  ): Promise<CommentDocument> {
+    const issue = await this.issue(issueId, projectId);
     const resolved = await this.resolve(input.body);
     return this.write(async (tx, changed) => {
       await this.writable(tx, issue);
@@ -221,8 +237,13 @@ export class CommentsService {
   }
 
   // Answers the comment's id.
-  async delete(id: string): Promise<string> {
+  async delete(id: string, projectId?: string | null): Promise<string> {
+    const wanted = this.projectOf(projectId);
     const current = await this.changeable(id);
+    if (wanted) {
+      const issue = await this.mongo.db.issues.findById(current.issueId);
+      if (issue && !issue.projectId.equals(wanted)) throw commentWrongProject();
+    }
     await this.write(async (tx, changed) => {
       await this.writable(tx, current.issueId);
       await tx.db.comments.hardDelete(current._id);

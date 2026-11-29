@@ -67,9 +67,10 @@ type Mutation {
   Comments on an issue as the viewer. Needs `comment:write`. 404
   `issues.errors.not-found`; 400 `comments.errors.mention-not-member` (on
   `body`) when a mention marker names someone who is no member of the
-  organisation.
+  organisation. The optional `projectId` is the project the caller works in: an
+  issue of another one is refused with 409 `comments.errors.wrong-project`.
   """
-  addComment(issueId: ID!, input: AddCommentInput!): Comment!
+  addComment(issueId: ID!, input: AddCommentInput!, projectId: ID): Comment!
   """
   Changes the body or the `public` flag; the body's mentions are checked again.
   Needs `comment:write`, and being the author or an admin: 403
@@ -78,6 +79,10 @@ type Mutation {
   `comments.errors.not-found`.
   """
   editComment(id: ID!, input: EditCommentInput!): Comment!
-  "Deletes a comment; answers its id. Same rules as `editComment`."
-  deleteComment(id: ID!): ID!
+  """
+  Deletes a comment; answers its id. Same rules as `editComment`. The optional
+  `projectId` is the project the caller works in: a comment on an issue of
+  another one is refused with 409 `comments.errors.wrong-project`.
+  """
+  deleteComment(id: ID!, projectId: ID): ID!
 }

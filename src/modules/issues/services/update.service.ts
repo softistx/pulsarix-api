@@ -139,16 +139,27 @@ export class IssueUpdates {
   async bulkUpdate(
     ids: string[],
     patch: BulkUpdateIssueInput,
+    projectId?: string | null,
   ): Promise<BulkUpdateResult> {
     const refused = bulkIssues(patch);
     if (refused.length > 0) throw invalid(refused);
+    // A malformed `projectId` refuses the call; an issue of another project
+    // is listed in `failures` like any other refused issue.
+    if (projectId !== undefined && projectId !== null) {
+      idOrInvalid(projectId, "projectId");
+    }
     const { add, remove } = labelChanges(patch);
     const statusId = optionalId(patch.statusId, "statusId");
     const result: BulkUpdateResult = { updated: [], failures: [] };
     for (const id of new Set(ids)) {
       try {
         result.updated.push(
-          await this.applyPatch(id, patch, { add, remove, statusId }),
+          await this.applyPatch(id, patch, {
+            add,
+            remove,
+            statusId,
+            projectId,
+          }),
         );
       } catch (error) {
         result.failures.push(failureOf(id, error));
@@ -164,10 +175,11 @@ export class IssueUpdates {
       add: ReturnType<typeof labelChanges>["add"];
       remove: Set<string>;
       statusId: ReturnType<typeof optionalId>;
+      projectId: string | null | undefined;
     },
   ): Promise<IssueDocument> {
     const { add, remove, statusId } = parts;
-    let issue = await this.project.byId(id);
+    let issue = await this.project.byId(id, parts.projectId);
     if (statusId) {
       // Refused before any write, so a refused status leaves the issue as is.
       const status = await this.project.mongo.db.statuses.findById(statusId);

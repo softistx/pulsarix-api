@@ -142,8 +142,8 @@ export class ReportsService {
     return this.links.createIssues(id, issues);
   }
 
-  link(id: string, issueId: string) {
-    return this.links.link(id, issueId);
+  link(id: string, issueId: string, projectId?: string | null) {
+    return this.links.link(id, issueId, projectId);
   }
 
   unlink(id: string, issueId: string) {

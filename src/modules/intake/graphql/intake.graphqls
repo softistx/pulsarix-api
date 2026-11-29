@@ -379,8 +379,10 @@ type Mutation {
   closed), 409 `intake.errors.link-exists`, 409
   `intake.errors.issue-other-project`, 409 `issues.errors.project-archived`;
   404 `intake.errors.not-found` (report) or `issues.errors.not-found` (issue).
+  The optional `projectId` is the project the caller works in: a report of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  linkClientReport(id: ID!, issueId: ID!): ClientReport!
+  linkClientReport(id: ID!, issueId: ID!, projectId: ID): ClientReport!
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404

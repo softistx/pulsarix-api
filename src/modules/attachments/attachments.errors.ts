@@ -69,3 +69,7 @@ export function refusalFailure(
       return undefined;
   }
 }
+
+// An attachment sent with a `projectId` that is not its issue's project.
+export const attachmentWrongProject = () =>
+  fail("attachments.errors.wrong-project", { status: 409, field: "projectId" });

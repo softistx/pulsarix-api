@@ -319,7 +319,9 @@ type Mutation {
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
   `parent-type-invalid` or `parent-required` (the type and parent it would
-  leave the issue with); 409 `issues.errors.type-breaks-children`.
+  leave the issue with); 409 `issues.errors.type-breaks-children`. A
+  `parentId` that is an issue of another project is refused whatever
+  `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """
   updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID): Issue!
   """
@@ -329,12 +331,15 @@ type Mutation {
   `message`), the others are written: a partial success is not an error. An
   issue is written field by field and then moved, so a move that fails after
   the write (a lost conflict) is listed in `failures` with its fields kept.
-  Needs `issue:write`. 400 `validation.errors.invalid-input` (`ids`, an empty
-  patch, `statusId`, `estimateHours`).
+  Needs `issue:write`. The optional `projectId` is the project the caller works
+  in: an issue of another one is listed in `failures` with
+  `issues.errors.wrong-project`. 400 `validation.errors.invalid-input` (`ids`,
+  an empty patch, `statusId`, `estimateHours`, `projectId`).
   """
   updateIssues(
     ids: [ID!]! @constraint(minItems: 1, maxItems: 100)
     input: BulkUpdateIssueInput!
+    projectId: ID
   ): BulkUpdateIssuesResult!
   """
   Puts the issue in a status, right after `beforeId` and right before
@@ -351,8 +356,13 @@ type Mutation {
     afterId: ID
     projectId: ID
   ): Issue!
-  "Deletes an issue; its children lose their parent. Answers its id. Needs `issue:delete` (admin, owner)."
-  deleteIssue(id: ID!): ID!
+  """
+  Deletes an issue; its children lose their parent. Answers its id. Needs
+  `issue:delete` (admin, owner). The optional `projectId` is the project the
+  caller works in: an issue of another one is refused with 409
+  `issues.errors.wrong-project`.
+  """
+  deleteIssue(id: ID!, projectId: ID): ID!
   "Adds the viewer to the watchers; repeatable. Needs `issue:write`."
   watchIssue(id: ID!): Issue!
   "Removes the viewer from the watchers; repeatable. Needs `issue:write`."
