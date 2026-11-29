@@ -112,8 +112,8 @@ export async function replyToClientRequest(
 ): Promise<ClientReportDocument> {
   const body = messageBody(given);
   const found = await requestById(mongo, id);
-  assertInProject(found.projectId, projectId, reportWrongProject);
   if (found.erasedAt) throw reportNotFound();
+  assertInProject(found.projectId, projectId, reportWrongProject);
   if (found.state === "declined") throw requestDeclined();
   const report = await retryWriteConflicts(
     () =>
