@@ -25,7 +25,8 @@ export const intakeTexts: Record<Locale, Record<string, string>> = {
       "A decided report keeps at least one linked issue.",
     "intake.errors.issue-other-project":
       "That issue belongs to another project than the report.",
-    "intake.errors.wrong-project": "This report belongs to another project.",
+    "intake.errors.wrong-project":
+      "This report or key belongs to another project.",
     "intake.errors.invalid-origin":
       '"{origin}" is not an origin: use https://host[:port], with no path.',
     "intake.errors.file-unsupported-type":
@@ -81,7 +82,7 @@ export const intakeTexts: Record<Locale, Record<string, string>> = {
     "intake.errors.issue-other-project":
       "Cette tâche appartient à un autre projet que le signalement.",
     "intake.errors.wrong-project":
-      "Ce signalement appartient à un autre projet.",
+      "Ce signalement ou cette clé appartient à un autre projet.",
     "intake.errors.invalid-origin":
       "« {origin} » n'est pas une origine : utilisez https://hôte[:port], sans chemin.",
     "intake.errors.file-unsupported-type":

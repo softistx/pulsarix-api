@@ -5,11 +5,13 @@ import {
   invalid,
   required,
 } from "../../../core/shared/errors";
+import { assertInProject } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
   labelNameTaken,
   labelNotFound,
   projectNotFound,
+  projectWrongProject,
 } from "../projects.errors";
 import { colour, type LabelDocument } from "../projects.model";
 import { labelRemoved, type ProjectsMongo } from "../projects.usage";
@@ -37,9 +39,11 @@ export class LabelsService {
     });
   }
 
-  private async byId(id: string) {
+  // The label, which must be in `projectId` when the caller names one.
+  private async byId(id: string, projectId?: string | null) {
     const found = await this.mongo.db.labels.findById(toObjectId(id));
     if (!found) throw labelNotFound();
+    assertInProject(found.projectId, projectId, projectWrongProject);
     return found;
   }
 
@@ -68,7 +72,11 @@ export class LabelsService {
     }
   }
 
-  async update(id: string, input: UpdateLabelInput): Promise<LabelDocument> {
+  async update(
+    id: string,
+    input: UpdateLabelInput,
+    projectId?: string | null,
+  ): Promise<LabelDocument> {
     const issues: FieldIssue[] = required(input, ["name", "colour"]);
     const name = input.name?.trim();
     if (name === "")
@@ -77,7 +85,7 @@ export class LabelsService {
       issues.push({ path: "colour", code: "validation.errors.invalid" });
     }
     if (issues.length > 0) throw invalid(issues);
-    const label = await this.byId(id);
+    const label = await this.byId(id, projectId);
     try {
       return await this.mongo.db.labels.update(label._id, {
         ...(name && { name }),
@@ -91,8 +99,8 @@ export class LabelsService {
 
   // Answers the label's id. The issues that carry it let it go in the same
   // transaction (`registerLabelRemoval`).
-  async delete(id: string): Promise<string> {
-    const label = await this.byId(id);
+  async delete(id: string, projectId?: string | null): Promise<string> {
+    const label = await this.byId(id, projectId);
     await retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {

@@ -20,18 +20,18 @@ export const projectsResolvers: Resolvers = {
       (await manager(ctx)).projects.setArchived(id, false),
     createStatus: async (_, { input }, ctx) =>
       (await manager(ctx)).statuses.create(input),
-    updateStatus: async (_, { id, input }, ctx) =>
-      (await manager(ctx)).statuses.update(id, input),
+    updateStatus: async (_, { id, input, projectId }, ctx) =>
+      (await manager(ctx)).statuses.update(id, input, projectId),
     reorderStatuses: async (_, { projectId, ids }, ctx) =>
       (await manager(ctx)).statuses.reorder(projectId, ids),
-    deleteStatus: async (_, { id }, ctx) =>
-      (await manager(ctx)).statuses.delete(id),
+    deleteStatus: async (_, { id, projectId }, ctx) =>
+      (await manager(ctx)).statuses.delete(id, projectId),
     createLabel: async (_, { input }, ctx) =>
       (await manager(ctx)).labels.create(input),
-    updateLabel: async (_, { id, input }, ctx) =>
-      (await manager(ctx)).labels.update(id, input),
-    deleteLabel: async (_, { id }, ctx) =>
-      (await manager(ctx)).labels.delete(id),
+    updateLabel: async (_, { id, input, projectId }, ctx) =>
+      (await manager(ctx)).labels.update(id, input, projectId),
+    deleteLabel: async (_, { id, projectId }, ctx) =>
+      (await manager(ctx)).labels.delete(id, projectId),
   },
   Project: {
     id: (project) => project.id,

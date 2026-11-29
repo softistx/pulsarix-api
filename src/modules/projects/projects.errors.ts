@@ -33,3 +33,7 @@ export const labelNameTaken = (name: string) =>
     status: 409,
     field: "name",
   });
+
+// A status or label sent with a `projectId` that is not its project's.
+export const projectWrongProject = () =>
+  fail("projects.errors.wrong-project", { status: 409, field: "projectId" });

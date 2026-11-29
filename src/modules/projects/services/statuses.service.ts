@@ -5,8 +5,10 @@ import {
   invalid,
   required,
 } from "../../../core/shared/errors";
+import { assertInProject } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
+  projectWrongProject,
   statusInUse,
   statusNameTaken,
   statusNotFound,
@@ -52,9 +54,11 @@ export class StatusesService {
     });
   }
 
-  private async byId(id: string) {
+  // The status, which must be in `projectId` when the caller names one.
+  private async byId(id: string, projectId?: string | null) {
     const found = await this.mongo.db.statuses.findById(toObjectId(id));
     if (!found) throw statusNotFound();
+    assertInProject(found.projectId, projectId, projectWrongProject);
     return found;
   }
 
@@ -96,7 +100,11 @@ export class StatusesService {
     }
   }
 
-  async update(id: string, input: UpdateStatusInput): Promise<StatusDocument> {
+  async update(
+    id: string,
+    input: UpdateStatusInput,
+    projectId?: string | null,
+  ): Promise<StatusDocument> {
     const issues: FieldIssue[] = required(input, [
       "name",
       "category",
@@ -110,7 +118,7 @@ export class StatusesService {
       issues.push({ path: "colour", code: "validation.errors.invalid" });
     }
     if (issues.length > 0) throw invalid(issues);
-    const status = await this.byId(id);
+    const status = await this.byId(id, projectId);
     try {
       return await this.mongo.db.statuses.update(status._id, {
         ...(name && { name }),
@@ -176,8 +184,8 @@ export class StatusesService {
 
   // Refused (409 `projects.errors.status-in-use`) while anything stands on the
   // status; answers its id.
-  async delete(id: string): Promise<string> {
-    const status = await this.byId(id);
+  async delete(id: string, projectId?: string | null): Promise<string> {
+    const status = await this.byId(id, projectId);
     await retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {

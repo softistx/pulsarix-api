@@ -318,25 +318,39 @@ type Mutation {
   `projects.errors.not-found`.
   """
   createWidgetKey(input: CreateWidgetKeyInput!): WidgetKey!
-  "Needs `intake:manage`. 404 `intake.errors.key-not-found`."
-  updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!): WidgetKey!
+  """
+  Needs `intake:manage`. 404 `intake.errors.key-not-found`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
+  """
+  updateWidgetKey(
+    id: ID!
+    input: UpdateWidgetKeyInput!
+    projectId: ID
+  ): WidgetKey!
   """
   Gives the key a new value; the old one stops working at once. Needs
   `intake:manage` and a recent proof of identity.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  rotateWidgetKey(id: ID!): WidgetKey!
+  rotateWidgetKey(id: ID!, projectId: ID): WidgetKey!
   """
   Makes a new identity secret for the key and shows it once; it is stored
   sealed. The previous secret stops working at once: tokens signed with it are
   refused. Needs `intake:manage` and a recent proof of identity (403
   `auth.errors.step-up-required`); 404 `intake.errors.key-not-found`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  generateWidgetIdentitySecret(keyId: ID!): WidgetIdentitySecret!
+  generateWidgetIdentitySecret(keyId: ID!, projectId: ID): WidgetIdentitySecret!
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
   Needs `intake:manage`.
+  The optional `projectId` is the project the caller works in: a key of
+  another one is refused with 409 `intake.errors.wrong-project`.
   """
-  revokeWidgetKey(id: ID!): ID!
+  revokeWidgetKey(id: ID!, projectId: ID): ID!
   """
   Accepts a new report: an issue is made from it in the project's Triage
   status, linked both ways, and its files are released to the issue. A shortcut
