@@ -86,12 +86,21 @@ describe("the project of the widget key writes", () => {
     expect((await stored())?.revokedAt).toBeInstanceOf(Date);
   });
 
-  test("a revoked or unknown key is 404 whatever projectId is named", async () => {
+  test("an unknown or revoked key is 404 whatever projectId is named", async () => {
     const { kit, other } = await withOtherProject();
     const refused = await kit.asOwner.attempt(Revoke, {
       id: "0".repeat(24),
       projectId: other,
     });
     expect(codeOf(refused)).toBe("intake.errors.key-not-found");
+    await kit.asOwner.call(Revoke, { id: kit.key.id });
+    for (const projectId of [other, kit.project.id]) {
+      const again = await kit.asOwner.attempt(Update, {
+        id: kit.key.id,
+        input: { label: "x" },
+        projectId,
+      });
+      expect(codeOf(again)).toBe("intake.errors.key-not-found");
+    }
   });
 });

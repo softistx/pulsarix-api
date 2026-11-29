@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { CreateIssue } from "~/activity";
 import { authApp } from "~/auth";
 import { codeOf } from "~/http";
 import type { Project } from "~/projects";
@@ -47,10 +48,22 @@ async function twoProjects() {
   }>(CreateLabel, {
     input: { projectId: project.id, name: "bug", colour: "#ff0000" },
   });
+  const { createIssue: issue } = await asOwner.call<{
+    createIssue: { key: string };
+  }>(CreateIssue, {
+    input: { projectId: project.id, title: "Tagged", labelIds: [label.id] },
+  });
+  const labelIdsOfIssue = async () =>
+    (
+      await asOwner.call<{ issue: { labelIds: string[] } }>(
+        `query($key: String!) { issue(key: $key) { labelIds } }`,
+        { key: issue.key },
+      )
+    ).issue.labelIds;
   const read = async () =>
     (await asOwner.call<{ project: Project }>(ByKey, { key: project.key }))
       .project;
-  return { asOwner, project, other, status, label, read };
+  return { asOwner, project, other, status, label, read, labelIdsOfIssue };
 }
 
 describe("the project of the status and label writes", () => {
@@ -111,6 +124,7 @@ describe("the project of the status and label writes", () => {
     });
     expect(codeOf(refused)).toBe(WRONG);
     expect((await t.read()).labels).toHaveLength(1);
+    expect(await t.labelIdsOfIssue()).toEqual([t.label.id]);
     await t.asOwner.call(DeleteLabelIn, {
       id: t.label.id,
       projectId: t.project.id,
@@ -122,6 +136,16 @@ describe("the project of the status and label writes", () => {
     const t = await twoProjects();
     const missing = "0".repeat(24);
     for (const [doc, vars, code] of [
+      [
+        UpdateStatusIn,
+        { input: { name: "x" } },
+        "projects.errors.status-not-found",
+      ],
+      [
+        UpdateLabelIn,
+        { input: { name: "x" } },
+        "projects.errors.label-not-found",
+      ],
       [DeleteStatusIn, {}, "projects.errors.status-not-found"],
       [DeleteLabelIn, {}, "projects.errors.label-not-found"],
     ] as const) {
