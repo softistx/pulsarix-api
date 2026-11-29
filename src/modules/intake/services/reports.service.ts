@@ -79,16 +79,13 @@ export class ReportsService {
   // status if the project has none left) carrying the report's id, and the
   // report pointing back at it. If the issue cannot be made, the report is
   // new again.
-  async accept(
-    id: string,
-    projectId?: string | null,
-  ): Promise<ClientReportDocument> {
+  async accept(id: string, projectId: string): Promise<ClientReportDocument> {
     return this.told(await this.acceptReport(id, projectId));
   }
 
   private async acceptReport(
     id: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     const report = await this.byId(id, projectId);
     const claimed = await this.claim(report, "accepted");
@@ -131,7 +128,7 @@ export class ReportsService {
   async decline(
     id: string,
     reason: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     return this.told(await this.declineReport(id, reason, projectId));
   }
@@ -139,7 +136,7 @@ export class ReportsService {
   private async declineReport(
     id: string,
     reason: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     const text = reason.trim();
     if (!text) {
@@ -154,15 +151,15 @@ export class ReportsService {
 
   // The links between a request and the issues of the team
   // (services/reports-links.service.ts).
-  createIssues(id: string, issues: NewIssueInput[], projectId?: string | null) {
+  createIssues(id: string, issues: NewIssueInput[], projectId: string) {
     return this.links.createIssues(id, issues, projectId);
   }
 
-  link(id: string, issueId: string, projectId?: string | null) {
+  link(id: string, issueId: string, projectId: string) {
     return this.links.link(id, issueId, projectId);
   }
 
-  unlink(id: string, issueId: string, projectId?: string | null) {
+  unlink(id: string, issueId: string, projectId: string) {
     return this.links.unlink(id, issueId, projectId);
   }
 

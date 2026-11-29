@@ -11,20 +11,20 @@ import { sendReporterMail } from "../src/modules/intake/services/reporter-mail.s
 import type { IntakeMongo } from "../src/modules/intake/services/submit.service";
 import { unsubscribeSecret } from "../src/modules/intake/utils/mail.utils";
 
-export const Generate = `mutation($keyId: ID!) {
-  generateWidgetIdentitySecret(keyId: $keyId) { secret }
+export const Generate = `mutation($keyId: ID!, $projectId: ID!) {
+  generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id issueId } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id issueId } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id }
 }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
 export const Statuses = `query($key: String!) {
   project(key: $key) { statuses { id name category } }
 }`;
-export const Move = `mutation($id: ID!, $statusId: ID!) { moveIssue(id: $id, statusId: $statusId) { id } }`;
+export const Move = `mutation($id: ID!, $statusId: ID!, $projectId: ID!) { moveIssue(id: $id, statusId: $statusId, projectId: $projectId) { id } }`;
 
 export const b64 = (value: string | Buffer) =>
   Buffer.from(value).toString("base64url");

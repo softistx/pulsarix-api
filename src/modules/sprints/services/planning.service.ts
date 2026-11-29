@@ -21,7 +21,7 @@ export interface PlanInput {
   sprintId?: string | null | undefined;
   afterId?: string | null | undefined;
   beforeId?: string | null | undefined;
-  projectId?: string | null | undefined;
+  projectId: string;
 }
 
 // Puts issues in a sprint or back in the backlog, at a place among its issues.

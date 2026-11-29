@@ -135,7 +135,8 @@ describe("linkClientReport", () => {
       },
     });
     const service = new ReportsService(mongo, null as never, SYSTEM_ACTOR);
-    const linked = await service.link(dup, issueId);
+    const report = await mongo.db.clientReports.findById(new ObjectId(dup));
+    const linked = await service.link(dup, issueId, String(report?.projectId));
     expect(linked.state).toBe("closed");
   });
 

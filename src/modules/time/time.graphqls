@@ -96,10 +96,10 @@ type Mutation {
   `time.errors.invalid-key` (chronix refused the stored key); 429
   `time.errors.rate-limited`; 404 `issues.errors.not-found` (`issueId` unknown);
   503 `time.errors.unavailable`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
-  startIssueTimer(issueId: ID!, projectId: ID): IssueTimer!
+  startIssueTimer(issueId: ID!, projectId: ID!): IssueTimer!
   """
   Stops the viewer's running timer when it runs on this issue and returns the
   entry chronix saved; null when none runs or it runs on another issue (it
@@ -109,22 +109,22 @@ type Mutation {
   `time.errors.not-linked`, 403 `time.errors.forbidden`, 400
   `time.errors.invalid-key`, 429 `time.errors.rate-limited`, 404
   `issues.errors.not-found`, 503 `time.errors.unavailable`).
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
-  stopIssueTimer(issueId: ID!, projectId: ID): LoggedTime
+  stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
   """
   Logs time by hand on the issue. Needs `time:write`. 403
   `time.errors.email-unverified`; 409
   `time.errors.not-linked` or `time.errors.period-locked`; 422
   `time.errors.project-not-mapped`; 403 `time.errors.forbidden`; 429
   `time.errors.rate-limited`; 503 `time.errors.unavailable`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `time.errors.wrong-project`.
   """
   logIssueTime(
     issueId: ID!
     input: LogIssueTimeInput!
-    projectId: ID
+    projectId: ID!
   ): LoggedTime!
 }

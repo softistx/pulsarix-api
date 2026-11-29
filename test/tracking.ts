@@ -5,9 +5,9 @@ import { png, type startMediaS3 } from "~/media";
 import { clientHeader } from "../src/http/csrf";
 import { TRACKING_HEADER } from "../src/modules/intake/intake.http";
 
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id issueId } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id issueId } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id }
 }`;
 export const shot = png(64, 48);
 export const DAY = 86_400_000;

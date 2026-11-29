@@ -100,12 +100,18 @@ describe("the inbox", () => {
     const as = kit.kit.client(stranger.owner.token, {
       organisation: stranger.organisation.id,
     });
-    expect(codeOf(await as.attempt(Accept, { id }))).toBe(
-      "intake.errors.not-found",
-    );
-    expect(codeOf(await as.attempt(Decline, { id, reason: "no" }))).toBe(
-      "intake.errors.not-found",
-    );
+    expect(
+      codeOf(await as.attempt(Accept, { id, projectId: kit.project.id })),
+    ).toBe("intake.errors.not-found");
+    expect(
+      codeOf(
+        await as.attempt(Decline, {
+          id,
+          reason: "no",
+          projectId: kit.project.id,
+        }),
+      ),
+    ).toBe("intake.errors.not-found");
   });
 
   test("a report follows its issue: done closes it, moving back reopens it", async () => {
@@ -141,9 +147,12 @@ describe("the inbox", () => {
       statusId: todo,
     });
     expect((await mongo.db.clientReports.findById(id))?.state).toBe("accepted");
-    await kit.asOwner.call(`mutation($id: ID!) { deleteIssue(id: $id) }`, {
-      id: acceptClientReport.issueId,
-    });
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`,
+      {
+        id: acceptClientReport.issueId,
+      },
+    );
     expect((await mongo.db.clientReports.findById(id))?.state).toBe("closed");
   });
 });

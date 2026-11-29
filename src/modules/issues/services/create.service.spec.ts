@@ -12,27 +12,27 @@ const Archive = `mutation($id: ID!) { archiveProject(id: $id) { id archivedAt } 
 const Unarchive = `mutation($id: ID!) { unarchiveProject(id: $id) { id archivedAt } }`;
 const CreateLabel = `mutation($input: CreateLabelInput!) { createLabel(input: $input) { id } }`;
 const Create = `mutation($input: CreateIssueInput!) { createIssue(input: $input) { id key } }`;
-const Update = `mutation($id: ID!, $input: UpdateIssueInput!) {
-  updateIssue(id: $id, input: $input) { id title assigneeId labelIds }
+const Update = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
+  updateIssue(id: $id, input: $input, projectId: $projectId) { id title assigneeId labelIds }
 }`;
-const Move = `mutation($id: ID!, $statusId: ID!, $beforeId: ID) {
-  moveIssue(id: $id, statusId: $statusId, beforeId: $beforeId) { id statusId }
+const Move = `mutation($id: ID!, $statusId: ID!, $beforeId: ID, $projectId: ID!) {
+  moveIssue(id: $id, statusId: $statusId, beforeId: $beforeId, projectId: $projectId) { id statusId }
 }`;
-const Delete = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-const Watch = `mutation($id: ID!) { watchIssue(id: $id) { watching } }`;
-const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!) {
-  updateIssues(ids: $ids, input: $input) {
+const Delete = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { watching } }`;
+const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID!) {
+  updateIssues(ids: $ids, input: $input, projectId: $projectId) {
     updated { id }
     failures { id code }
   }
 }`;
-const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id body }
+const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id body }
 }`;
-const EditComment = `mutation($id: ID!, $input: EditCommentInput!) {
-  editComment(id: $id, input: $input) { id body }
+const EditComment = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
+  editComment(id: $id, input: $input, projectId: $projectId) { id body }
 }`;
-const DeleteComment = `mutation($id: ID!) { deleteComment(id: $id) }`;
+const DeleteComment = `mutation($id: ID!, $projectId: ID!) { deleteComment(id: $id, projectId: $projectId) }`;
 const ByKey = `query($key: String!) { issue(key: $key) { id title } }`;
 const List = `query($projectId: ID!) {
   issues(projectId: $projectId) { nodes { id title } }

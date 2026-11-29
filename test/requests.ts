@@ -7,17 +7,17 @@ import { IDENTITY_HEADER } from "../src/modules/intake/services/identity.service
 import type { IntakeMongo } from "../src/modules/intake/services/submit.service";
 import { goodReport, type IntakeKit, intakeKit } from "./intake";
 
-export const Generate = `mutation($keyId: ID!) {
-  generateWidgetIdentitySecret(keyId: $keyId) { secret }
+export const Generate = `mutation($keyId: ID!, $projectId: ID!) {
+  generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id issueId } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id issueId } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id }
 }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-export const Watch = `mutation($id: ID!) { watchIssue(id: $id) { id } }`;
+export const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
 export const Notifications = `query { notifications(first: 20) { nodes { kind issueKey } } }`;
 export const Journal = `query($issueId: ID!) { activity(issueId: $issueId) { nodes { verb } } }`;
 

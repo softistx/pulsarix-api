@@ -11,20 +11,20 @@ import {
   send,
 } from "~/public-state";
 
-const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!) {
-  createIssuesFromClientReport(id: $id, issues: $issues) {
+const CreateIssues = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!, $projectId: ID!) {
+  createIssuesFromClientReport(id: $id, issues: $issues, projectId: $projectId) {
     id state issueId issueIds issues { id type title }
   }
 }`;
 const ArchiveProject = `mutation($id: ID!) { archiveProject(id: $id) { id archivedAt } }`;
-const LinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID) {
+const LinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
   linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id state }
 }`;
-const UnlinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID) {
+const UnlinkIn = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
   unlinkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id issueIds }
 }`;
-const Unlink = `mutation($id: ID!, $issueId: ID!) {
-  unlinkClientReport(id: $id, issueId: $issueId) { id state issueId issueIds }
+const Unlink = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
+  unlinkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id state issueId issueIds }
 }`;
 const OtherProject = `mutation {
   createProject(input: { key: "OTH", name: "Other" }) { id }
@@ -185,9 +185,12 @@ describe("linkClientReport and unlinkClientReport", () => {
       },
     );
     const [one, two] = made.issueIds as [string, string];
-    await kit.asOwner.call(`mutation($id: ID!) { deleteIssue(id: $id) }`, {
-      id: one,
-    });
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`,
+      {
+        id: one,
+      },
+    );
     const after = await kit.asOwner
       .call<{
         unlinkClientReport: {

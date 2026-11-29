@@ -314,7 +314,7 @@ type Mutation {
   """
   createIssue(input: CreateIssueInput!): Issue!
   """
-  Changes the given fields. Needs `issue:write`. The optional `projectId` (here
+  Changes the given fields. Needs `issue:write`. The `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
@@ -323,7 +323,7 @@ type Mutation {
   `parentId` that is an issue of another project is refused whatever
   `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """
-  updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID): Issue!
+  updateIssue(id: ID!, input: UpdateIssueInput!, projectId: ID!): Issue!
   """
   Applies one patch to 1 to 100 issues, each as `updateIssue` (and
   `moveIssue` for the status) would: same checks, its own activity entry and
@@ -331,7 +331,7 @@ type Mutation {
   `message`), the others are written: a partial success is not an error. An
   issue is written field by field and then moved, so a move that fails after
   the write (a lost conflict) is listed in `failures` with its fields kept.
-  Needs `issue:write`. The optional `projectId` is the project the caller works
+  Needs `issue:write`. The `projectId` is the project the caller works
   in: an issue of another one is listed in `failures` with
   `issues.errors.wrong-project`. 400 `validation.errors.invalid-input` (`ids`,
   an empty patch, `statusId`, `estimateHours`, `projectId`).
@@ -339,7 +339,7 @@ type Mutation {
   updateIssues(
     ids: [ID!]! @constraint(minItems: 1, maxItems: 100)
     input: BulkUpdateIssueInput!
-    projectId: ID
+    projectId: ID!
   ): BulkUpdateIssuesResult!
   """
   Puts the issue in a status, right after `beforeId` and right before
@@ -354,25 +354,25 @@ type Mutation {
     statusId: ID!
     beforeId: ID
     afterId: ID
-    projectId: ID
+    projectId: ID!
   ): Issue!
   """
   Deletes an issue; its children lose their parent. Answers its id. Needs
-  `issue:delete` (admin, owner). The optional `projectId` is the project the
+  `issue:delete` (admin, owner). The `projectId` is the project the
   caller works in: an issue of another one is refused with 409
   `issues.errors.wrong-project`.
   """
-  deleteIssue(id: ID!, projectId: ID): ID!
+  deleteIssue(id: ID!, projectId: ID!): ID!
   """
   Adds the viewer to the watchers; repeatable. Needs `issue:write`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   """
-  watchIssue(id: ID!, projectId: ID): Issue!
+  watchIssue(id: ID!, projectId: ID!): Issue!
   """
   Removes the viewer from the watchers; repeatable. Needs `issue:write`.
-  The optional `projectId` is the project the caller works in: an issue of
+  The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   """
-  unwatchIssue(id: ID!, projectId: ID): Issue!
+  unwatchIssue(id: ID!, projectId: ID!): Issue!
 }

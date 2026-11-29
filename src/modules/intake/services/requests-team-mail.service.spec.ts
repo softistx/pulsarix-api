@@ -20,7 +20,7 @@ describe("a team reply's e-mail", () => {
       ).data.submitClientReport.reportId;
       await w.kit.intake.settled();
       await w.kit.asOwner.call(
-        `mutation($id: ID!, $issueId: ID!) { linkClientReport(id: $id, issueId: $issueId) { id } }`,
+        `mutation($id: ID!, $issueId: ID!, $projectId: ID!) { linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id } }`,
         { id: b, issueId: a.issueId },
       );
       w.kit.mailer.clear();

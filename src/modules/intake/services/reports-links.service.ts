@@ -59,7 +59,7 @@ export class ReportLinks {
   async createIssues(
     id: string,
     inputs: NewIssueInput[],
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     if (inputs.length < 1 || inputs.length > MAX_NEW_ISSUES) {
       throw invalid([
@@ -102,7 +102,7 @@ export class ReportLinks {
   async link(
     id: string,
     issueId: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     const report = await this.host.byId(id);
     assertInProject(report.projectId, projectId, reportWrongProject);
@@ -129,7 +129,7 @@ export class ReportLinks {
   async unlink(
     id: string,
     issueId: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<ClientReportDocument> {
     const first = await this.host.byId(id);
     assertInProject(first.projectId, projectId, reportWrongProject);

@@ -37,7 +37,12 @@ describe("generateWidgetIdentitySecret", () => {
     const kit = await intakeKit();
     kit.kit.clock.advance(11 * 60_000);
     expect(
-      codeOf(await kit.asOwner.attempt(Generate, { keyId: kit.key.id })),
+      codeOf(
+        await kit.asOwner.attempt(Generate, {
+          keyId: kit.key.id,
+          projectId: kit.project.id,
+        }),
+      ),
     ).toBe("auth.errors.step-up-required");
   });
 
@@ -61,7 +66,7 @@ describe("generateWidgetIdentitySecret", () => {
     const kit = await intakeKit();
     const anonymous = await kit.kit
       .client()
-      .attempt(Generate, { keyId: kit.key.id });
+      .attempt(Generate, { keyId: kit.key.id, projectId: kit.project.id });
     expect(codeOf(anonymous)).toBe("auth.errors.unauthenticated");
   });
 });

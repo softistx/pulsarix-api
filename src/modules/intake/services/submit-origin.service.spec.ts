@@ -68,14 +68,17 @@ describe("a foreign origin is refused", () => {
     }
     // A switched-off key still passes the preflight, so the widget reads `enabled: false`.
     await kit.asOwner.call(
-      `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { id } }`,
+      `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id } }`,
       { id: kit.key.id, input: { active: false } },
     );
     expect((await preflight(kit.site)).status).toBe(204);
     // A revoked key allows nothing any more.
-    await kit.asOwner.call(`mutation($id: ID!) { revokeWidgetKey(id: $id) }`, {
-      id: kit.key.id,
-    });
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`,
+      {
+        id: kit.key.id,
+      },
+    );
     expect((await preflight(kit.site)).status).toBe(403);
   });
 
@@ -91,7 +94,7 @@ describe("a foreign origin is refused", () => {
       "app.client.test",
     ]) {
       const result = await kit.asOwner.attempt(
-        `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { id } }`,
+        `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id } }`,
         { id: kit.key.id, input: { allowedOrigins: [bad] } },
       );
       expect(result.errors?.[0]?.extensions?.code).toBe(
@@ -101,7 +104,7 @@ describe("a foreign origin is refused", () => {
     const ok = await kit.asOwner.call<{
       updateWidgetKey: { allowedOrigins: string[] };
     }>(
-      `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { allowedOrigins } }`,
+      `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { allowedOrigins } }`,
       {
         id: kit.key.id,
         input: {

@@ -163,7 +163,7 @@ export class CommentsService {
   async add(
     issueId: string,
     input: CommentInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<CommentDocument> {
     const issue = await this.issue(issueId, projectId);
     const resolved = await this.resolve(input.body);
@@ -194,7 +194,7 @@ export class CommentsService {
   async edit(
     id: string,
     input: EditCommentInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<CommentDocument> {
     if (
       (input.body === undefined || input.body === null) &&
@@ -236,7 +236,7 @@ export class CommentsService {
   }
 
   // Answers the comment's id.
-  async delete(id: string, projectId?: string | null): Promise<string> {
+  async delete(id: string, projectId: string): Promise<string> {
     const current = await this.changeable(id);
     await this.issue(current.issueId.toHexString(), projectId);
     await this.write(async (tx, changed) => {

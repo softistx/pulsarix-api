@@ -11,20 +11,20 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const CreateLabel = `mutation($input: CreateLabelInput!) {
   createLabel(input: $input) { id }
 }`;
-export const DeleteLabel = `mutation($id: ID!) { deleteLabel(id: $id) }`;
-export const DeleteStatus = `mutation($id: ID!) { deleteStatus(id: $id) }`;
+export const DeleteLabel = `mutation($id: ID!, $projectId: ID!) { deleteLabel(id: $id, projectId: $projectId) }`;
+export const DeleteStatus = `mutation($id: ID!, $projectId: ID!) { deleteStatus(id: $id, projectId: $projectId) }`;
 export const Create = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { ${fields} }
 }`;
-export const Update = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID) {
+export const Update = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
   updateIssue(id: $id, input: $input, projectId: $projectId) { ${fields} }
 }`;
-export const Move = `mutation($id: ID!, $statusId: ID!, $beforeId: ID, $afterId: ID, $projectId: ID) {
+export const Move = `mutation($id: ID!, $statusId: ID!, $beforeId: ID, $afterId: ID, $projectId: ID!) {
   moveIssue(id: $id, statusId: $statusId, beforeId: $beforeId, afterId: $afterId, projectId: $projectId) { ${fields} }
 }`;
-export const Delete = `mutation($id: ID!) { deleteIssue(id: $id) }`;
-export const Watch = `mutation($id: ID!) { watchIssue(id: $id) { watcherIds watching } }`;
-export const Unwatch = `mutation($id: ID!) { unwatchIssue(id: $id) { watcherIds watching } }`;
+export const Delete = `mutation($id: ID!, $projectId: ID!) { deleteIssue(id: $id, projectId: $projectId) }`;
+export const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { watcherIds watching } }`;
+export const Unwatch = `mutation($id: ID!, $projectId: ID!) { unwatchIssue(id: $id, projectId: $projectId) { watcherIds watching } }`;
 export const ByKey = `query($key: String!) { issue(key: $key) { ${fields} } }`;
 export const List = `query($projectId: ID!, $filter: IssueFilter, $sort: IssueSort, $first: Int, $after: String) {
   issues(projectId: $projectId, filter: $filter, sort: $sort, first: $first, after: $after) {

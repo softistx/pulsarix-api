@@ -3,11 +3,11 @@ import { ObjectId } from "mongodb";
 import { Move, Statuses, world } from "~/notify";
 import { reportOf } from "~/public-state";
 
-const AddIssue = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!) {
-  createIssuesFromClientReport(id: $id, issues: $issues) { issueIds }
+const AddIssue = `mutation($id: ID!, $issues: [NewIssueFromReportInput!]!, $projectId: ID!) {
+  createIssuesFromClientReport(id: $id, issues: $issues, projectId: $projectId) { issueIds }
 }`;
-const Unlink = `mutation($id: ID!, $issueId: ID!) {
-  unlinkClientReport(id: $id, issueId: $issueId) { id state }
+const Unlink = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
+  unlinkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id state }
 }`;
 
 describe("unlinkClientReport settles the request", () => {

@@ -8,13 +8,13 @@ import {
   withProject,
 } from "~/issues";
 
-const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID) {
+const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID!) {
   updateIssues(ids: $ids, input: $input, projectId: $projectId) {
     updated { id priority }
     failures { id code }
   }
 }`;
-const Del = `mutation($id: ID!, $projectId: ID) {
+const Del = `mutation($id: ID!, $projectId: ID!) {
   deleteIssue(id: $id, projectId: $projectId)
 }`;
 
@@ -64,14 +64,15 @@ describe("the project of the remaining issue writes", () => {
     );
   });
 
-  test("updateIssues without a projectId still passes, a malformed one is invalid input", async () => {
+  test("updateIssues requires a projectId, a malformed one is invalid input", async () => {
     const { t, foreign } = await twoProjects();
     const mine = await t.make("Mine");
-    const bare = await t.asOwner.call<BulkOut>(Bulk, {
+    const bare = await t.asOwner.attempt(Bulk, {
       ids: [mine.id, foreign.id],
       input: { priority: "high" },
+      projectId: null,
     });
-    expect(bare.updateIssues.updated).toHaveLength(2);
+    expect(codeOf(bare)).toBe("validation.errors.invalid-input");
     const bad = await t.asOwner.attempt(Bulk, {
       ids: [mine.id],
       input: { priority: "low" },
@@ -96,20 +97,21 @@ describe("the project of the remaining issue writes", () => {
     expect(codeOf(refused)).toBe("issues.errors.wrong-project");
     expect((await t.titles()).includes("Mine")).toBe(true);
     await t.asOwner.call(Del, { id: mine.id, projectId: t.project.id });
-    await t.asOwner.call(Del, { id: foreign.id });
+    await t.asOwner.call(Del, {
+      id: foreign.id,
+      projectId: other,
+    });
     expect(await t.titles()).not.toContain("Mine");
   });
 
-  test("updateIssue refuses a parent of another project, with and without projectId", async () => {
+  test("updateIssue refuses a parent of another project", async () => {
     const { t, foreign } = await twoProjects();
     const mine = await t.make("Mine");
-    for (const projectId of [undefined, t.project.id]) {
-      const refused = await t.asOwner.attempt(Update, {
-        id: mine.id,
-        input: { parentId: foreign.id },
-        projectId,
-      });
-      expect(codeOf(refused)).toBe("validation.errors.invalid-input");
-    }
+    const refused = await t.asOwner.attempt(Update, {
+      id: mine.id,
+      input: { parentId: foreign.id },
+      projectId: t.project.id,
+    });
+    expect(codeOf(refused)).toBe("validation.errors.invalid-input");
   });
 });

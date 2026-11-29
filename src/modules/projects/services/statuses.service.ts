@@ -55,7 +55,7 @@ export class StatusesService {
   }
 
   // The status, which must be in `projectId` when the caller names one.
-  private async byId(id: string, projectId?: string | null) {
+  private async byId(id: string, projectId: string) {
     const found = await this.mongo.db.statuses.findById(toObjectId(id));
     if (!found) throw statusNotFound();
     assertInProject(found.projectId, projectId, projectWrongProject);
@@ -103,7 +103,7 @@ export class StatusesService {
   async update(
     id: string,
     input: UpdateStatusInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<StatusDocument> {
     const issues: FieldIssue[] = required(input, [
       "name",
@@ -184,7 +184,7 @@ export class StatusesService {
 
   // Refused (409 `projects.errors.status-in-use`) while anything stands on the
   // status; answers its id.
-  async delete(id: string, projectId?: string | null): Promise<string> {
+  async delete(id: string, projectId: string): Promise<string> {
     const status = await this.byId(id, projectId);
     await retryWriteConflicts(
       () =>

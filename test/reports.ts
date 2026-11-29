@@ -8,27 +8,27 @@ export const Keys = `query($projectId: ID!) {
 export const Create = `mutation($input: CreateWidgetKeyInput!) {
   createWidgetKey(input: $input) { id publicKey label allowedOrigins active }
 }`;
-export const Update = `mutation($id: ID!, $input: UpdateWidgetKeyInput!) {
-  updateWidgetKey(id: $id, input: $input) { id label active allowedOrigins }
+export const Update = `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) {
+  updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id label active allowedOrigins }
 }`;
-export const Rotate = `mutation($id: ID!) { rotateWidgetKey(id: $id) { id publicKey } }`;
-export const Revoke = `mutation($id: ID!) { revokeWidgetKey(id: $id) }`;
+export const Rotate = `mutation($id: ID!, $projectId: ID!) { rotateWidgetKey(id: $id, projectId: $projectId) { id publicKey } }`;
+export const Revoke = `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`;
 export const Reports = `query($projectId: ID!, $state: ClientReportState, $first: Int, $after: String) {
   clientReports(projectId: $projectId, state: $state, first: $first, after: $after) {
     nodes { id projectId title description email state issueId declineReason pageUrl userAgent locale metadata { key value } decidedBy decidedAt closedAt erasedAt }
     endCursor hasNextPage
   }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id state issueId decidedBy } }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id state declineReason }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id state issueId decidedBy } }`;
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id state declineReason }
 }`;
 export const IssueByKey = `query($key: String!) {
   issue(key: $key) { id key title description statusId reporterId clientReportId }
 }`;
-export const Move = `mutation($id: ID!, $statusId: ID!) { moveIssue(id: $id, statusId: $statusId) { id } }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const Move = `mutation($id: ID!, $statusId: ID!, $projectId: ID!) { moveIssue(id: $id, statusId: $statusId, projectId: $projectId) { id } }`;
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
 
 export interface Report {

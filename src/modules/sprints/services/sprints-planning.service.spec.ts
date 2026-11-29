@@ -55,12 +55,14 @@ describe("planning issues into sprints", () => {
     ];
     await t.plan([a, b], sprint.id);
     const outside = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [c.id],
       sprintId: sprint.id,
       afterId: c.id,
     });
     expect(codeOf(outside)).toBe("issues.errors.bad-placement");
     const reversed = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [c.id],
       sprintId: sprint.id,
       afterId: b.id,
@@ -77,6 +79,7 @@ describe("planning issues into sprints", () => {
     const sub = await t.make("Sub", { type: "subTask", parentId: story.id });
     for (const issue of [epic, sub]) {
       const refused = await t.asOwner.attempt(PlanIssues, {
+        projectId: t.project.id,
         ids: [issue.id],
         sprintId: sprint.id,
       });
@@ -95,11 +98,13 @@ describe("planning issues into sprints", () => {
     await t.start(sprint.id);
     await t.close(sprint.id);
     const into = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [other.id],
       sprintId: sprint.id,
     });
     expect(codeOf(into)).toBe("sprints.errors.closed");
     const out = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [done.id],
       sprintId: next.id,
     });
@@ -111,6 +116,7 @@ describe("planning issues into sprints", () => {
     const other = await withProject("OTH");
     const issue = await t.make("A", { type: "task" });
     const refused = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [issue.id],
       sprintId: other.project.id,
     });
@@ -142,6 +148,7 @@ describe("planning issues into sprints", () => {
     expect((await t.titles()).sort()).toEqual(["A", "B"]);
     const issue = await t.make("C", { type: "task" });
     const refused = await t.asOwner.attempt(PlanIssues, {
+      projectId: t.project.id,
       ids: [issue.id],
       sprintId: null,
     });

@@ -13,16 +13,16 @@ import {
 
 const kit = authApp();
 
-const UpdateStatusIn = `mutation($id: ID!, $input: UpdateStatusInput!, $projectId: ID) {
+const UpdateStatusIn = `mutation($id: ID!, $input: UpdateStatusInput!, $projectId: ID!) {
   updateStatus(id: $id, input: $input, projectId: $projectId) { id name }
 }`;
-const DeleteStatusIn = `mutation($id: ID!, $projectId: ID) {
+const DeleteStatusIn = `mutation($id: ID!, $projectId: ID!) {
   deleteStatus(id: $id, projectId: $projectId)
 }`;
-const UpdateLabelIn = `mutation($id: ID!, $input: UpdateLabelInput!, $projectId: ID) {
+const UpdateLabelIn = `mutation($id: ID!, $input: UpdateLabelInput!, $projectId: ID!) {
   updateLabel(id: $id, input: $input, projectId: $projectId) { id name }
 }`;
-const DeleteLabelIn = `mutation($id: ID!, $projectId: ID) {
+const DeleteLabelIn = `mutation($id: ID!, $projectId: ID!) {
   deleteLabel(id: $id, projectId: $projectId)
 }`;
 

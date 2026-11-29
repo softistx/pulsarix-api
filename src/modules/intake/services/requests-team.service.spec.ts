@@ -71,7 +71,11 @@ describe("the organisation-wide inbox", () => {
 
   test("counts per state, whole or of one project", async () => {
     const { w, other, cy } = await setup();
-    await w.kit.asOwner.call(Decline, { id: cy, reason: "No" });
+    await w.kit.asOwner.call(Decline, {
+      id: cy,
+      reason: "No",
+      projectId: other.id,
+    });
     const counts = async (projectId?: string) =>
       (
         await w.kit.asOwner.call<{ clientReportCounts: object }>(Counts, {

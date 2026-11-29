@@ -59,9 +59,12 @@ describe("the PUT route, hard cases (A12 follow-ups)", () => {
   test("a key revoked after the submit refuses the PUT, and nothing is stored", async () => {
     const kit = await kitWithMedia();
     const { ticket } = await report(kit);
-    await kit.asOwner.call(`mutation($id: ID!) { revokeWidgetKey(id: $id) }`, {
-      id: kit.key.id,
-    });
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`,
+      {
+        id: kit.key.id,
+      },
+    );
     const response = await send(kit, ticket);
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect((await errorOf(response)).extensions["code"]).toBe(

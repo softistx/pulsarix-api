@@ -14,23 +14,23 @@ import {
   readThread,
 } from "../src/modules/intake/services/thread.service";
 
-export const Generate = `mutation($keyId: ID!) {
-  generateWidgetIdentitySecret(keyId: $keyId) { secret }
+export const Generate = `mutation($keyId: ID!, $projectId: ID!) {
+  generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret }
 }`;
-export const Accept = `mutation($id: ID!) { acceptClientReport(id: $id) { id issueId } }`;
-export const Link = `mutation($id: ID!, $issueId: ID!) {
-  linkClientReport(id: $id, issueId: $issueId) { id issueId }
+export const Accept = `mutation($id: ID!, $projectId: ID!) { acceptClientReport(id: $id, projectId: $projectId) { id issueId } }`;
+export const Link = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) {
+  linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id issueId }
 }`;
-export const Decline = `mutation($id: ID!, $reason: String!) {
-  declineClientReport(id: $id, reason: $reason) { id }
+export const Decline = `mutation($id: ID!, $reason: String!, $projectId: ID!) {
+  declineClientReport(id: $id, reason: $reason, projectId: $projectId) { id }
 }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-export const EditComment = `mutation($id: ID!, $input: EditCommentInput!) {
-  editComment(id: $id, input: $input) { id }
+export const EditComment = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
+  editComment(id: $id, input: $input, projectId: $projectId) { id }
 }`;
-export const DeleteComment = `mutation($id: ID!) { deleteComment(id: $id) }`;
+export const DeleteComment = `mutation($id: ID!, $projectId: ID!) { deleteComment(id: $id, projectId: $projectId) }`;
 export const Comments = `query($issueId: ID!) {
   comments(issueId: $issueId) {
     nodes { id body public source reportId reporterName authorId }
@@ -40,7 +40,7 @@ export const IssueFlag = `query($key: String!) { issue(key: $key) { id clientWai
 export const ReportFlag = `query($projectId: ID!) {
   clientReports(projectId: $projectId) { nodes { id clientWaiting } }
 }`;
-export const Watch = `mutation($id: ID!) { watchIssue(id: $id) { id } }`;
+export const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
 export const Notifications = `query { notifications(first: 20) { nodes { kind issueKey } } }`;
 export const Journal = `query($issueId: ID!) { activity(issueId: $issueId) { nodes { verb } } }`;
 

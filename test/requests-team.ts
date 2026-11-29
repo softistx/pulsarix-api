@@ -17,12 +17,12 @@ export const One = `query($id: ID!) {
     thread { id source body authorId issueId }
   }
 }`;
-export const Reply = `mutation($id: ID!, $input: ReplyToClientReportInput!) {
-  replyToClientReport(id: $id, input: $input) { id clientWaiting }
+export const Reply = `mutation($id: ID!, $input: ReplyToClientReportInput!, $projectId: ID!) {
+  replyToClientReport(id: $id, input: $input, projectId: $projectId) { id clientWaiting }
 }`;
-export const Link = `mutation($id: ID!, $issueId: ID!) { linkClientReport(id: $id, issueId: $issueId) { id } }`;
-export const Comment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const Link = `mutation($id: ID!, $issueId: ID!, $projectId: ID!) { linkClientReport(id: $id, issueId: $issueId, projectId: $projectId) { id } }`;
+export const Comment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
 export const Live = `subscription { requestsChanged { reportId projectId kind at } }`;
 

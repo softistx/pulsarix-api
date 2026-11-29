@@ -108,10 +108,14 @@ describe("the burndown of a sprint", () => {
     const b = await t.make("B", { type: "task", points: 3 });
     await t.plan([a, b], sprint.id);
     // 2026-11-20 00:00Z is already the 20th, 14:00, at Kiritimati (UTC+14).
-    await new SprintLifecycle(project).start(sprint.id, {
-      startDate: new Date("2026-11-20T00:00:00Z"),
-      endDate: new Date("2026-12-04T00:00:00Z"),
-    });
+    await new SprintLifecycle(project).start(
+      sprint.id,
+      {
+        startDate: new Date("2026-11-20T00:00:00Z"),
+        endDate: new Date("2026-12-04T00:00:00Z"),
+      },
+      t.project.id,
+    );
     await t.asOwner.call(Move, { id: a.id, statusId: t.done });
 
     // 10:30Z on 11-30 is 00:30 on 12-01 there: the 30th just ended.

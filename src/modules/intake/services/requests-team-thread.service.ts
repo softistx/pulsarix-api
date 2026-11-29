@@ -108,7 +108,7 @@ export async function replyToClientRequest(
   who: { viewerId: string; organisationId: string },
   id: string,
   given: string,
-  projectId?: string | null,
+  projectId: string,
 ): Promise<ClientReportDocument> {
   const body = messageBody(given);
   const found = await requestById(mongo, id);

@@ -95,9 +95,12 @@ describe("a key reads nothing but its own config", () => {
       expect(response.status).toBe(404);
       expect(codeOfBody(body)).toBe("intake.errors.unknown-key");
     }
-    await kit.asOwner.call(`mutation($id: ID!) { revokeWidgetKey(id: $id) }`, {
-      id: kit.key.id,
-    });
+    await kit.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`,
+      {
+        id: kit.key.id,
+      },
+    );
     const { response, body } = await kit.config();
     expect(response.status).toBe(404);
     expect(codeOfBody(body)).toBe("intake.errors.unknown-key");
@@ -106,7 +109,7 @@ describe("a key reads nothing but its own config", () => {
   test("a disabled key says so and names nothing", async () => {
     const kit = await intakeKit();
     await kit.asOwner.call(
-      `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { id } }`,
+      `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id } }`,
       { id: kit.key.id, input: { active: false } },
     );
     const { body } = await kit.config();

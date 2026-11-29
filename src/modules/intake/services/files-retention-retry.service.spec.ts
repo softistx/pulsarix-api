@@ -40,7 +40,11 @@ describe("a release that failed is retried by the retention job", () => {
         log: (message) => failures.push(message),
       },
     );
-    const accepted = await reports.accept(id.toHexString());
+    const stored_report = await mongo.db.clientReports.findById(id);
+    const accepted = await reports.accept(
+      id.toHexString(),
+      String(stored_report?.projectId),
+    );
     expect(accepted.state).toBe("accepted");
     expect(failures).toHaveLength(1);
     expect(await mongo.db.clientReportFiles.findById(stored._id)).toMatchObject(

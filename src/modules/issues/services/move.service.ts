@@ -21,9 +21,9 @@ export class IssueMoves {
   async move(
     id: string,
     statusId: string,
-    beforeId?: string | null,
-    afterId?: string | null,
-    projectId?: string | null,
+    beforeId: string | null | undefined,
+    afterId: string | null | undefined,
+    projectId: string,
   ): Promise<IssueDocument> {
     const target = idOrInvalid(statusId, "statusId");
     const before = optionalId(beforeId, "beforeId");

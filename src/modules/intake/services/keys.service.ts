@@ -43,10 +43,7 @@ export class WidgetKeysService {
   }
 
   // The key, which must be in `projectId` when the caller names one.
-  private async own(
-    id: string,
-    projectId?: string | null,
-  ): Promise<WidgetKeyDocument> {
+  private async own(id: string, projectId: string): Promise<WidgetKeyDocument> {
     const found = await this.core.db.widgetKeys.findFirst({
       _id: idOrInvalid(id, "id"),
       organisationId: this.organisation,
@@ -97,7 +94,7 @@ export class WidgetKeysService {
   async update(
     id: string,
     input: UpdateWidgetKeyInput,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<WidgetKeyDocument> {
     for (const field of [
       "label",
@@ -135,10 +132,7 @@ export class WidgetKeysService {
   }
 
   // A new value for the same key: the old one is unknown from then on.
-  async rotate(
-    id: string,
-    projectId?: string | null,
-  ): Promise<WidgetKeyDocument> {
+  async rotate(id: string, projectId: string): Promise<WidgetKeyDocument> {
     const current = await this.own(id, projectId);
     try {
       return await this.core.db.widgetKeys.update(current._id, {
@@ -156,7 +150,7 @@ export class WidgetKeysService {
   // every token signed with it is refused at once.
   async generateIdentitySecret(
     id: string,
-    projectId?: string | null,
+    projectId: string,
   ): Promise<{ key: WidgetKeyDocument; secret: string }> {
     const current = await this.own(id, projectId);
     const secret = newIdentitySecret();
@@ -173,7 +167,7 @@ export class WidgetKeysService {
     }
   }
 
-  async revoke(id: string, projectId?: string | null): Promise<string> {
+  async revoke(id: string, projectId: string): Promise<string> {
     const current = await this.own(id, projectId);
     await this.core.db.widgetKeys.update(current._id, {
       revokedAt: new Date(),

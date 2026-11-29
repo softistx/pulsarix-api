@@ -92,7 +92,7 @@ describe("the PUT route", () => {
     const kit = await kitWithMedia();
     const { ticket } = await report(kit);
     await kit.asOwner.call(
-      `mutation($id: ID!, $input: UpdateWidgetKeyInput!) { updateWidgetKey(id: $id, input: $input) { id } }`,
+      `mutation($id: ID!, $input: UpdateWidgetKeyInput!, $projectId: ID!) { updateWidgetKey(id: $id, input: $input, projectId: $projectId) { id } }`,
       { id: kit.key.id, input: { attachmentsEnabled: false } },
     );
     const response = await send(kit, ticket);

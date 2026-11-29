@@ -7,15 +7,15 @@ export const CreateProject = `mutation($input: CreateProjectInput!) {
 export const CreateIssue = `mutation($input: CreateIssueInput!) {
   createIssue(input: $input) { id key }
 }`;
-export const UpdateIssue = `mutation($id: ID!, $input: UpdateIssueInput!) {
-  updateIssue(id: $id, input: $input) { id }
+export const UpdateIssue = `mutation($id: ID!, $input: UpdateIssueInput!, $projectId: ID!) {
+  updateIssue(id: $id, input: $input, projectId: $projectId) { id }
 }`;
-export const Watch = `mutation($id: ID!) { watchIssue(id: $id) { id } }`;
-export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!) {
-  addComment(issueId: $issueId, input: $input) { id }
+export const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
+export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $projectId: ID!) {
+  addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
-export const EditComment = `mutation($id: ID!, $input: EditCommentInput!) {
-  editComment(id: $id, input: $input) { id }
+export const EditComment = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
+  editComment(id: $id, input: $input, projectId: $projectId) { id }
 }`;
 export const List = `query($unread: Boolean, $first: Int, $after: String) {
   notifications(unread: $unread, first: $first, after: $after) {

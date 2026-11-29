@@ -45,6 +45,7 @@ describe("labels", () => {
     const renamed = await asOwner.call<{
       updateLabel: { name: string; colour: string };
     }>(UpdateLabel, {
+      projectId: project.id,
       id: bug.createLabel.id,
       input: { name: "defect", colour: "#00ff00" },
     });
@@ -57,9 +58,17 @@ describe("labels", () => {
     });
     expect(read.project.labels.map((l) => l.name)).toEqual(["Area", "defect"]);
 
-    await asOwner.call(DeleteLabel, { id: bug.createLabel.id });
+    await asOwner.call(DeleteLabel, {
+      projectId: project.id,
+      id: bug.createLabel.id,
+    });
     expect(
-      codeOf(await asOwner.attempt(DeleteLabel, { id: bug.createLabel.id })),
+      codeOf(
+        await asOwner.attempt(DeleteLabel, {
+          projectId: project.id,
+          id: bug.createLabel.id,
+        }),
+      ),
     ).toBe("projects.errors.label-not-found");
   });
 });

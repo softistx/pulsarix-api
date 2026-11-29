@@ -33,7 +33,11 @@ describe("an archived project", () => {
     }>(CreateIssue, { input: { projectId: project.id, title: "Archived" } });
     const { addComment: comment } = await w.asOwner.call<{
       addComment: { id: string };
-    }>(AddComment, { issueId: issue.id, input: { body: "with a file" } });
+    }>(AddComment, {
+      projectId: project.id,
+      issueId: issue.id,
+      input: { body: "with a file" },
+    });
     const file = await attach(w, w.owner.token, "issue", issue.id, pdf());
     const prefix = `organisations/${w.organisation.id}/`;
     const stored = await bucketKeys(s3, prefix);
@@ -59,7 +63,10 @@ describe("an archived project", () => {
     // Refused before the file is stored: the bucket did not grow.
     expect(await bucketKeys(s3, prefix)).toEqual(stored);
 
-    const refused = await w.asOwner.attempt(Delete, { id: file.id });
+    const refused = await w.asOwner.attempt(Delete, {
+      projectId: project.id,
+      id: file.id,
+    });
     expect(codeOf(refused)).toBe("issues.errors.project-archived");
 
     // Reading stays allowed.
@@ -73,6 +80,7 @@ describe("an archived project", () => {
     await w.asOwner.call(UnarchiveProject, { id: project.id });
     await attach(w, w.owner.token, "issue", issue.id, pdf());
     const deleted = await w.asOwner.call<{ deleteAttachment: string }>(Delete, {
+      projectId: project.id,
       id: file.id,
     });
     expect(deleted.deleteAttachment).toBe(file.id);

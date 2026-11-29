@@ -24,7 +24,7 @@ const Activity = `query($issueId: ID) {
     nodes { verb actorId changes { field from to } }
   }
 }`;
-const Watch = `mutation($id: ID!) { watchIssue(id: $id) { id } }`;
+const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
 const Inbox = `query { notifications { nodes { kind } } }`;
 
 interface Row {
