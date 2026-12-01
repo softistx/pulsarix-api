@@ -162,4 +162,49 @@ describe("provisionWidget", () => {
     );
     expect(readFileSync(out, "utf8")).toBe("something else\n");
   }, 30_000);
+
+  test("the CLI never prints the secret on stdout or stderr", async () => {
+    const slug = await organisation();
+    const out = outPath();
+    const run = async () => {
+      const proc = Bun.spawn(
+        [
+          "bun",
+          "src/scripts/provision-widget.ts",
+          "--organisation",
+          slug,
+          "--project",
+          "Acme app",
+          "--origin",
+          "https://app.acme.test",
+          "--identity",
+          "--rotate-identity",
+          "--out",
+          out,
+        ],
+        { env: process.env, stdout: "pipe", stderr: "pipe" },
+      );
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { stdout, stderr, code };
+    };
+    const first = await run();
+    expect(first.code).toBe(0);
+    const secret = readFileSync(out, "utf8")
+      .split("\n")
+      .find((l) => l.startsWith("PULSARIX_IDENTITY_SECRET="))
+      ?.split("=")[1];
+    expect(secret?.length).toBeGreaterThan(10);
+    expect(first.stdout).toContain("identity secret written: yes");
+    expect(first.stdout + first.stderr).not.toContain(secret as string);
+    const refused = await run().then(async () => {
+      writeFileSync(out, "FOREIGN=1\n");
+      return run();
+    });
+    expect(refused.code).toBe(1);
+    expect(refused.stdout + refused.stderr).not.toContain(secret as string);
+  }, 60_000);
 });
