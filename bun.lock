@@ -25,9 +25,9 @@
         "@softistx/janus": "^0.89.1",
         "@softistx/janus-mail": "^0.26.33",
         "@softistx/janus-mongo": "^0.35.6",
-        "@softistx/mail": "^1.6.1",
-        "@softistx/mail-bumail": "^1.1.0",
-        "@softistx/mail-smtp": "^1.1.1",
+        "@softistx/mail": "^1.7.0",
+        "@softistx/mail-bumail": "^1.1.1",
+        "@softistx/mail-smtp": "^1.1.2",
         "@softistx/mongo": "^0.31.0",
         "@softistx/redis": "^0.24.1",
         "@softistx/s3": "^0.13.1",
@@ -326,11 +326,11 @@
 
     "@softistx/janus-mongo": ["@softistx/janus-mongo@0.35.6", "", { "peerDependencies": { "@softistx/janus": "^0.89.0", "@softistx/mongo": ">=0.27.0 <1", "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-mjoQu8vdkk9eEASJXuWeuorio9rxs+o6B2Nm2ckRqOx3Lk/iSwsXsdpRqTPgCcSEy5DcdDFx0lzyVyKdKuagWg=="],
 
-    "@softistx/mail": ["@softistx/mail@1.6.1", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-Vqys7bLz6QZpbjiGNezTgpi5VEvPUSCQq4B0ehdrqoCnAxaYXy7ENPZjoUYWu9Lng9AOFDH4qAdJhzujDODPxQ=="],
+    "@softistx/mail": ["@softistx/mail@1.7.0", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-oIuugdWjKxrDbJlEZCPR4uLXbI2/yW5mVDlSX1aRD6KvFXIvpU7ZtIvJfbGGJAfzjMkCgEJTwEyiQMfcIcKJ2A=="],
 
-    "@softistx/mail-bumail": ["@softistx/mail-bumail@1.1.0", "", { "peerDependencies": { "@softistx/mail": "^1.6.1", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-OiHtHVERjXLhooID6BAwL4f39fuUcgNBMT2IpmABSjxFCc9t5TisMVvLx2USz2GQZIRxa6BqHBdajxISzlxTGA=="],
+    "@softistx/mail-bumail": ["@softistx/mail-bumail@1.1.1", "", { "peerDependencies": { "@softistx/mail": "^1.7.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-nmI0TMMKX/R5U9BFIXsfu3foy/67iLWZs9YDwGRop2aGCI2ixMspqIQE4T39qVfeM+/yygDJdTfEs1Cn6eU/Mg=="],
 
-    "@softistx/mail-smtp": ["@softistx/mail-smtp@1.1.1", "", { "peerDependencies": { "@softistx/mail": "^1.6.1", "nodemailer": ">=7.0.0 <11", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-6SNOzfxNGPFzgNLjBldh0gM5wPv1GmWUBfz6qLTjCDJzCKW1R9ZVDoze/vBQaKMDwTzFBy8jhf4wNCLIX6JxSA=="],
+    "@softistx/mail-smtp": ["@softistx/mail-smtp@1.1.2", "", { "peerDependencies": { "@softistx/mail": "^1.7.0", "nodemailer": ">=7.0.0 <11", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-lwkMz2ZMxoSB9yq4SFZGMRbtyYEoHMTTq8m1K5bk2cXTfmr/eC94mmJG7mAkVkpPH3CEsE6Htz2b1vY+20zQ+Q=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.31.0", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-3qGpSDRmIwa/5bpP0RvwumeP/Jm9Sn0bVH/eUvv2zQjiAaVzJBPDQCYmPzhOWfnM9rd7r+2WTFehOL9zuzKuOQ=="],
 
