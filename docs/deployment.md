@@ -240,6 +240,10 @@ alert keeps using `MAIL_URL`.
   not start with `bumail_`. It then sends one probe `sendEmail` from a domain no key may use
   (`invalid.example`): `SEND_DOMAIN_FORBIDDEN` means the key stands, `UNAUTHENTICATED` (a revoked or
   wrong key) stops the boot, an unreachable bumail only warns.
+- **Probe**: `bun run mail:probe <to>` (in the api container: `bun dist/scripts/mail-probe.js <to>`)
+  sends one fixed test mail through the mailer the server builds from its own config
+  (`probeMailer` of `@softistx/mail`) and prints `ok`, `refused: <code>` or `failed: <code>`, never
+  a key; exit 1 on a refusal or an outage, 2 on a usage error. It sends a real mail: use your own mailbox.
 - **Sending** stays in the background (workers and janus's mails); a `MailFailure` is retried with
   backoff under one `idempotencyKey` per mail, a `MailRefused` (a rejected key included) is final.
 - **Switch**: put the key, set `MAIL_TRANSPORT=bumail` in `deploy/.env`, redeploy; watch the Compte's
