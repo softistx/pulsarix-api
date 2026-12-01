@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  bumailKeyChownArgs,
+  bumailKeyExists,
+  bumailKeyPath,
   composeEnv,
+  composeFiles,
   DEPLOY_DIR,
   mongoRootUri,
   parseEnv,
@@ -126,5 +130,61 @@ describe("mongoRootUri", () => {
     expect(mongoRootUri("demo-", "pw")).toBe(
       "mongodb://root:pw@demo-pulsarix-mongo:27017/?replicaSet=rs0&authSource=admin",
     );
+  });
+});
+
+describe("the bumail key override", () => {
+  test("added only when the key file exists, never opened", () => {
+    const seen: string[] = [];
+    const exists = (path: string) => {
+      seen.push(path);
+      return false;
+    };
+    expect(composeFiles({}, exists)).toEqual([
+      "-f",
+      join(DEPLOY_DIR, "docker-compose.yaml"),
+    ]);
+    expect(seen).toEqual([join(DEPLOY_DIR, "secrets/bumail.key")]);
+    expect(composeFiles({}, () => true)).toEqual([
+      "-f",
+      join(DEPLOY_DIR, "docker-compose.yaml"),
+      "-f",
+      join(DEPLOY_DIR, "docker-compose.bumail.yaml"),
+    ]);
+  });
+
+  test("bumailKeyExists only tests the path", () => {
+    expect(bumailKeyExists({}, () => true)).toBe(true);
+    expect(bumailKeyExists({}, () => false)).toBe(false);
+  });
+
+  test("BUMAIL_KEY_FILE moves the host path", () => {
+    expect(bumailKeyPath({ BUMAIL_KEY_FILE: "/srv/k/bumail.key" })).toBe(
+      "/srv/k/bumail.key",
+    );
+  });
+
+  test("the chown one-shot runs as root from the api image, on the key file only", () => {
+    const args = bumailKeyChownArgs(
+      { BUMAIL_KEY_FILE: "/srv/k/bumail.key" },
+      "demo-",
+    );
+    expect(args.slice(0, 3)).toEqual(["run", "--rm", "--user"]);
+    expect(args).toContain("demo-pulsarix-api:local");
+    expect(args).toContain("/srv/k:/s");
+    expect(args).toContain("none");
+    expect(args.at(-1)).toBe("bumail.key");
+    expect(args.join(" ")).not.toContain("sudo");
+  });
+
+  test("the override mounts the secret read-only through BUMAIL_API_KEY_FILE and joins bumail-internal beside proxy", () => {
+    const override = readFileSync(
+      join(DEPLOY_DIR, "docker-compose.bumail.yaml"),
+      "utf8",
+    );
+    expect(override).toContain("BUMAIL_API_KEY_FILE: /run/secrets/bumail_key");
+    expect(override).toMatch(/- proxy\n\s+- bumail-internal/);
+    expect(override).toMatch(/bumail-internal:\n\s+external: true/);
+    expect(override).toContain("./secrets/bumail.key");
   });
 });

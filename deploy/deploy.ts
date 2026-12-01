@@ -59,6 +59,8 @@ import { dirname, join } from "node:path";
 import { $ } from "bun";
 import {
   API_ROOT,
+  bumailKeyChownArgs,
+  bumailKeyExists,
   DEPLOY_DIR,
   ensureReadToken,
   fail,
@@ -199,6 +201,13 @@ step(
 );
 await stack.compose(...profile, "build");
 
+// The key file is read by the image's user, not by the host user: a root
+// one-shot of the built image hands it over (mode 0600).
+if (bumailKeyExists(stack.values)) {
+  step("chown", "the bumail key file to the api image's user, mode 0600");
+  await $`docker ${bumailKeyChownArgs(stack.values, stack.namePrefix)}`;
+}
+
 step("up", "");
 await stack.compose(
   ...profile,
@@ -209,6 +218,24 @@ await stack.compose(
   "--wait-timeout",
   timeout,
 );
+
+// A rotated key replaces the file by rename: the bind mount of a running api
+// still points to the old inode and `up -d` sees no change, so the api is
+// recreated whenever the key file exists. The file is only tested, never read.
+if (bumailKeyExists(stack.values)) {
+  step("recreate", "api, to mount the current bumail key file");
+  await stack.compose(
+    ...profile,
+    "up",
+    "-d",
+    "--force-recreate",
+    "--no-deps",
+    "--wait",
+    "--wait-timeout",
+    timeout,
+    "api",
+  );
+}
 
 await stack.compose(
   ...profile,

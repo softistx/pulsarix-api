@@ -1,0 +1,25 @@
+# Added by deploy.ts (deploy/lib.ts composeFiles) only when the bumail service
+# key file exists: BUMAIL_API_KEY_FILE is then set and the API can mail through
+# bumail's mail API once MAIL_TRANSPORT=bumail. Without the file this one is
+# not read and the API stays on SMTP (MAIL_URL). The key is a file, never a
+# variable or a line of this file: mode 0600, handed to the image's user by the
+# deploy, mounted read-only at /run/secrets/bumail_key (docs/deployment.md,
+# "Mail"). bumail has no public API host: the api joins the external network
+# bumail-internal and reaches http://bumail-app:8090/graphql.
+services:
+  api:
+    environment:
+      BUMAIL_API_KEY_FILE: /run/secrets/bumail_key
+    networks:
+      - proxy
+      - bumail-internal
+    secrets:
+      - bumail_key
+
+networks:
+  bumail-internal:
+    external: true
+
+secrets:
+  bumail_key:
+    file: ${BUMAIL_KEY_FILE:-./secrets/bumail.key}

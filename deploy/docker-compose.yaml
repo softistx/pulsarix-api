@@ -98,6 +98,12 @@ x-api-env: &api-env
   UI_ORIGIN: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
   MAIL_FROM: ${MAIL_FROM:?}
   MAIL_URL: ${MAIL_URL:?}
+  # The mail transport (src/mail/transport.ts): SMTP through MAIL_URL by
+  # default; MAIL_TRANSPORT=bumail switches to bumail's mail API, whose service
+  # key is the read-only secret file of docker-compose.bumail.yaml (added by
+  # deploy.ts when deploy/secrets/bumail.key exists), never a variable.
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-}
+  BUMAIL_API_URL: ${BUMAIL_API_URL:-http://bumail-app:8090/graphql}
   REDIS_URL: redis://:${REDIS_PASSWORD:?}@${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-redis:6379
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
   API_PROXY_SECRET: ${API_PROXY_SECRET:?}
@@ -498,6 +504,13 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # The pulsarix widget's own settings (PULSARIX_PROJECT_KEY,
+    # PULSARIX_IDENTITY_SECRET, PULSARIX_API_BASE), from a file beside this one
+    # that lives on the host only (mode 0600, listed in .gitignore, never in
+    # git). Optional: without it the UI starts with no widget.
+    env_file:
+      - path: pulsarix-widget.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: "3000"

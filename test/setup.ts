@@ -23,6 +23,8 @@ Bun.env["MONGO_URI"] = replSet.getUri();
 // Specs mail through a memory mailer they inject (test/auth.ts), never through
 // an SMTP server of the developer's .env.
 delete Bun.env["MAIL_URL"];
+delete Bun.env["MAIL_TRANSPORT"];
+delete Bun.env["BUMAIL_API_KEY_FILE"];
 
 // Live events run in the one process (local channels), never through the
 // developer's Redis.
