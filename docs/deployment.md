@@ -98,6 +98,15 @@ in the checkout by hand on a running stack: it recreates `dist`, the mount goes 
 folder fails `up` (the mount never creates it empty). Traefik already sends every path but `/public/`
 to the UI, so no router changes.
 
+## The widget settings of the UI
+
+The `ui` service reads `PULSARIX_PROJECT_KEY`, `PULSARIX_IDENTITY_SECRET` and `PULSARIX_API_BASE`
+(what pulsarix-ui's own widget needs) from `deploy/pulsarix-widget.env`, an optional env file
+(`env_file` with `required: false`) beside the compose file. It lives on the host only, mode 0600,
+and is listed in `.gitignore`: never create it in git, never put these values in `deploy/.env` or
+the compose file. Without it the UI starts with no widget. `provision-widget` (below) makes the
+project and its key.
+
 ## Migrations
 
 There is no migration script; the schema is synced in two places, and the data migrations
@@ -202,6 +211,40 @@ sets "Screenshots and files". `--out` gets `PULSARIX_PROJECT_KEY` and, when a se
 `PULSARIX_IDENTITY_SECRET`, as a 0600 file renamed into place; an existing file is rewritten only if it
 holds PULSARIX_* lines alone. A key that already has a secret keeps it (a notice says so) unless
 `--rotate-identity` is given. The secret is never printed.
+
+## Mail
+
+The API mails through one transport, `MAIL_TRANSPORT`: unset or `smtp` (the default) sends over SMTP
+through `MAIL_URL`; `bumail` sends through bumail's Mail API (`@softistx/mail-bumail`, bumail's
+`sendEmail` mutation). `MAIL_FROM` stays `no-reply@softistx.com`; the domain `softistx.com` must be
+verified with DKIM in the bumail console, in the Compte that issued the key. The backup's failure
+alert keeps using `MAIL_URL`.
+
+- **The key** is one `bumail_...` service key (scope `mail:send`, restricted to `softistx.com`,
+  lifetime "Never"), made in bumail's "Mail API" console. It is a file, never a variable:
+  `deploy/secrets/bumail.key` (ignored by git; `BUMAIL_KEY_FILE` in `deploy/.env` moves it). Write it
+  from a prompt, by rename, so a file already handed to the container's user is replaced:
+
+  ```sh
+  (umask 077; read -rs -p 'Service key: ' k && printf '%s' "$k" > deploy/secrets/bumail.key.new && mv -f deploy/secrets/bumail.key.new deploy/secrets/bumail.key; unset k)
+  ```
+
+- **The deploy** adds `docker-compose.bumail.yaml` only when that file exists: it sets
+  `BUMAIL_API_KEY_FILE`, mounts the key read-only at `/run/secrets/bumail_key` and joins the api to
+  the external network `bumail-internal` (bumail has no public API host: `BUMAIL_API_URL` defaults to
+  `http://bumail-app:8090/graphql`). Before `up`, `deploy.ts` hands the file to the image's `bun`
+  user, mode 0600, through a root one-shot of the built image (no sudo), and after `up` it recreates
+  the api so a rotated key's new inode is mounted. Check the file from inside the container, never
+  as the host user.
+- **At start-up** the API refuses to boot with `MAIL_TRANSPORT=bumail` and no key, or a key that does
+  not start with `bumail_`. It then sends one probe `sendEmail` from a domain no key may use
+  (`invalid.example`): `SEND_DOMAIN_FORBIDDEN` means the key stands, `UNAUTHENTICATED` (a revoked or
+  wrong key) stops the boot, an unreachable bumail only warns.
+- **Sending** stays in the background (workers and janus's mails); a `MailFailure` is retried with
+  backoff under one `idempotencyKey` per mail, a `MailRefused` (a rejected key included) is final.
+- **Switch**: put the key, set `MAIL_TRANSPORT=bumail` in `deploy/.env`, redeploy; watch the Compte's
+  "Envois" tab. **Rollback**: unset the variable (or `smtp`) and redeploy; `MAIL_URL` stays required
+  for this one release. Once bumail has proved itself, remove SMTP, `MAIL_URL` and the variable in one PR.
 
 ## Backups
 

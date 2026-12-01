@@ -6,3 +6,5 @@ build
 .env
 .env.local
 generated
+deploy/pulsarix-widget.env
+deploy/secrets/

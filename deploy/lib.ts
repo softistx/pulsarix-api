@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { $ } from "bun";
 
 export const DEPLOY_DIR = dirname(new URL(import.meta.url).pathname);
@@ -119,6 +119,72 @@ export function composeEnv(
   return env;
 }
 
+/**
+ * Where the bumail service key sits on the host: BUMAIL_KEY_FILE of the env
+ * file, else deploy/secrets/bumail.key. The deploy hands it to the container's
+ * user, mode 0600 (bumailKeyChownArgs); the host user's uid is not trusted.
+ * It is only ever tested for existence here, never opened.
+ */
+export function bumailKeyPath(values: Record<string, string>): string {
+  const path = values["BUMAIL_KEY_FILE"];
+  return path ? resolve(DEPLOY_DIR, path) : `${DEPLOY_DIR}/secrets/bumail.key`;
+}
+
+/** Whether the key file exists (tested, never opened). */
+export function bumailKeyExists(
+  values: Record<string, string>,
+  exists: (path: string) => boolean = existsSync,
+): boolean {
+  return exists(bumailKeyPath(values));
+}
+
+/**
+ * The `docker run` arguments of the root one-shot that hands the key file to
+ * the API image's user (its `bun` account, looked up in the image rather than
+ * assumed), mode 0600, run from the built API image: no sudo, no network, only
+ * the key file touched, nothing read.
+ */
+export function bumailKeyChownArgs(
+  values: Record<string, string>,
+  namePrefix: string,
+): string[] {
+  const path = bumailKeyPath(values);
+  const image = `${namePrefix}pulsarix-api:${values["TAG"] || "local"}`;
+  return [
+    "run",
+    "--rm",
+    "--user",
+    "0",
+    "--network",
+    "none",
+    "--entrypoint",
+    "sh",
+    "-v",
+    `${dirname(path)}:/s`,
+    image,
+    "-c",
+    'chown "$(id -u bun):$(id -g bun)" "/s/$1" && chmod 0600 "/s/$1"',
+    "sh",
+    basename(path),
+  ];
+}
+
+/**
+ * The compose files of the stack: the base one, plus the bumail key override
+ * (the secret mounted read-only, BUMAIL_API_KEY_FILE set) only when the key
+ * file exists. Without it the API stays on SMTP; MAIL_TRANSPORT=bumail then
+ * refuses to start.
+ */
+export function composeFiles(
+  values: Record<string, string>,
+  exists: (path: string) => boolean = existsSync,
+): string[] {
+  const files = ["-f", `${DEPLOY_DIR}/docker-compose.yaml`];
+  if (exists(bumailKeyPath(values)))
+    files.push("-f", `${DEPLOY_DIR}/docker-compose.bumail.yaml`);
+  return files;
+}
+
 export type Stack = {
   envFile: string;
   values: Record<string, string>;
@@ -150,7 +216,7 @@ export async function loadStack(args: string[]): Promise<Stack> {
     return fail(error instanceof Error ? error.message : String(error));
   }
   const env = composeEnv(process.env, values, prefix);
-  const files = ["-f", `${DEPLOY_DIR}/docker-compose.yaml`];
+  const files = composeFiles(values);
   return {
     envFile,
     values,

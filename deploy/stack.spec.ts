@@ -26,6 +26,7 @@ const compose = Bun.YAML.parse(composeText) as {
       }[];
       labels?: string[];
       networks?: string[];
+      env_file?: { path: string; required?: boolean }[];
       deploy?: { resources?: { limits?: { cpus?: string; memory?: string } } };
       healthcheck?: {
         test?: string[];
@@ -150,6 +151,33 @@ describe("docker-compose.yaml", () => {
     ]);
     // The API serves no widget file.
     expect(apiEnv["WIDGET_DIST_DIR"]).toBeUndefined();
+  });
+
+  test("the UI reads the widget settings from an optional env file beside the compose file, never committed", () => {
+    expect(compose.services["ui"]?.env_file).toEqual([
+      { path: "pulsarix-widget.env", required: false },
+    ]);
+    // The names never appear as values here: the file holds them.
+    for (const name of [
+      "PULSARIX_PROJECT_KEY",
+      "PULSARIX_IDENTITY_SECRET",
+      "PULSARIX_API_BASE",
+    ])
+      expect(compose.services["ui"]?.environment?.[name]).toBeUndefined();
+    const ignored = readFileSync(join(dir, "..", ".gitignore"), "utf8")
+      .split("\n")
+      .map((line) => line.trim());
+    expect(ignored).toContain("deploy/pulsarix-widget.env");
+    expect(ignored).toContain("deploy/secrets/");
+  });
+
+  test("the API's mail settings are variables, the bumail key only a file in the override", () => {
+    expect(apiEnv["MAIL_TRANSPORT"]).toBe(v("MAIL_TRANSPORT:-"));
+    expect(apiEnv["BUMAIL_API_URL"]).toBe(
+      v("BUMAIL_API_URL:-http://bumail-app:8090/graphql"),
+    );
+    expect(Object.keys(apiEnv)).not.toContain("BUMAIL_API_KEY");
+    expect(Object.keys(apiEnv)).not.toContain("BUMAIL_API_KEY_FILE");
   });
 
   test("no DNS record is part of the stack", () => {
