@@ -5,18 +5,12 @@ import {
   withRetry,
 } from "@softistx/mail";
 
-// What bumail answered, as its error code (`SEND_RATE_LIMITED`,
-// `UNAUTHENTICATED`, ...): the `cause` of an error `@softistx/mail-bumail`
-// throws holds it. Only the code is ever logged: the detail may quote an
-// address, and nothing here ever sees the key.
-export function bumailCodeOf(error: unknown): string | undefined {
-  if (!(error instanceof MailError)) return undefined;
-  const cause: unknown = error.cause;
-  if (typeof cause === "object" && cause !== null && "code" in cause) {
-    const code = (cause as { code: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  return undefined;
+// What the transport answered, as a short non-secret code (bumail's
+// `SEND_RATE_LIMITED`, `UNAUTHENTICATED`, ..., `HTTP_503`, `ETIMEDOUT`): every
+// error `@softistx/mail-bumail` throws carries it (mail 1.8). Only the code is
+// ever logged: the message may quote an address, and nothing here sees the key.
+export function transportCodeOf(error: unknown): string | undefined {
+  return error instanceof MailError ? error.transportCode : undefined;
 }
 
 // The bumail mailer the server sends with: a `MailFailure` (outage, timeout,
@@ -31,58 +25,13 @@ export function reliableBumailMailer(
   return withRetry(mailer, retry);
 }
 
-// The sender domain the probe uses: bumail refuses it for any key.
-export const PROBE_DOMAIN = "invalid.example";
-
-// The codes mail-bumail 1.1.0 counts as a rejected key (its `keyRejected`).
-const KEY_REJECTED = new Set([
-  "UNAUTHENTICATED",
-  "FORBIDDEN",
-  "SEND_SCOPE_REQUIRED",
-]);
-
-// The HTTP status carried by the error's `cause`, when it has one.
-function bumailStatusOf(error: unknown): number | undefined {
-  if (!(error instanceof MailError)) return undefined;
-  const cause: unknown = error.cause;
-  if (typeof cause === "object" && cause !== null && "status" in cause) {
-    const status = (cause as { status: unknown }).status;
-    if (typeof status === "number") return status;
-  }
-  return undefined;
-}
-
-export type KeyProbe = {
-  state: "valid" | "rejected" | "unreachable";
-  // What bumail answered (its code, or `HTTP 401`): never the key.
-  code?: string;
-};
-
-// A send that sends nothing: from a domain the key may not use. A valid key is
-// answered `SEND_DOMAIN_FORBIDDEN`; a revoked or wrong one `UNAUTHENTICATED`
-// (also `FORBIDDEN`, `SEND_SCOPE_REQUIRED` or a bare 401: `rejected`).
-// Anything else (an outage, a timeout) proves nothing: `unreachable`.
-export async function probeBumailKey(mailer: Mailer): Promise<KeyProbe> {
-  try {
-    await mailer.send({
-      from: `probe@${PROBE_DOMAIN}`,
-      to: `probe@${PROBE_DOMAIN}`,
-      subject: "probe",
-      text: "probe",
-      html: "<p>probe</p>",
-    });
-    return { state: "valid" };
-  } catch (error) {
-    const code = bumailCodeOf(error);
-    if (code !== undefined && KEY_REJECTED.has(code)) {
-      return { state: "rejected", code };
-    }
-    if (bumailStatusOf(error) === 401) {
-      return { state: "rejected", code: "HTTP 401" };
-    }
-    if (code === "SEND_DOMAIN_FORBIDDEN") return { state: "valid" };
-    return code === undefined
-      ? { state: "unreachable" }
-      : { state: "unreachable", code };
-  }
+// Logs a failed send as its transport code only (no message, no address, no
+// secret); nothing when the error carries none.
+export function logTransportCode(
+  log: (message: string) => void,
+  what: string,
+  error: unknown,
+): void {
+  const code = transportCodeOf(error);
+  if (code) log(`${what} (${code})`);
 }
