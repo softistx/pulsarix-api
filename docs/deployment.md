@@ -182,6 +182,27 @@ invitation is replaced, so the same line re-sends a lost mail or finishes a run 
 `bootstrapOrganisation` (`src/scripts/bootstrap-organisation.ts`), sharing
 `provisionOrganisation` with the `createOrganisation` service.
 
+## Onboarding a host app (provision-widget)
+
+`dist/scripts/provision-widget.js` finds or makes a project and its widget key in an active
+organisation (stamped `SYSTEM_ACTOR`, through the projects and intake services) and, with
+`--identity`, writes the key's identity secret for the host app.
+
+```sh
+docker compose -f deploy/docker-compose.yaml --env-file deploy/.env exec api \
+  bun --no-install dist/scripts/provision-widget.js \
+  --organisation acme --project "Acme app" [--project-key ACME] \
+  --origin https://app.acme.test [--origin ...] [--files on|off] \
+  --identity [--rotate-identity] --out /tmp/pulsarix-acme.env
+```
+
+Idempotent: the project is found by name or key, the key is the project's enabled one, origins only
+grow (same validation as the key mutations: exact origins, `http` for localhost only) and `--files`
+sets "Screenshots and files". `--out` gets `PULSARIX_PROJECT_KEY` and, when a secret is generated now,
+`PULSARIX_IDENTITY_SECRET`, as a 0600 file renamed into place; an existing file is rewritten only if it
+holds PULSARIX_* lines alone. A key that already has a secret keeps it (a notice says so) unless
+`--rotate-identity` is given. The secret is never printed.
+
 ## Backups
 
 The offsite backup is **opt-in**: the `backup` service is in the compose profile `backup`, so a
