@@ -21,6 +21,7 @@ describe("sign-up, invite, accept, role change", () => {
     await asOwner.call(Invite, {
       input: { email: existing.email, name: "Existing", role: "viewer" },
     });
+    await kit.settled();
     const token = tokenSent(kit, existing.email, "invitation");
     const anonymous = kit.client();
     expect(codeOf(await anonymous.attempt(Accept, { token }))).toBe(
@@ -50,6 +51,7 @@ describe("sign-up, invite, accept, role change", () => {
     await asOther.call(Invite, {
       input: { email: existing.email, name: "Existing", role: "member" },
     });
+    await kit.settled();
     const second = tokenSent(kit, existing.email, "invitation");
     const linked = await anonymous.call<{
       acceptInvitation: { linked: boolean; signIn: unknown };

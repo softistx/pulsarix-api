@@ -32,7 +32,13 @@ export class InvitationsService {
     private readonly core: CoreMongo,
     private readonly auth: Pick<
       Auth,
-      "accounts" | "membership" | "clock" | "mailer" | "from" | "links"
+      | "accounts"
+      | "membership"
+      | "clock"
+      | "mailer"
+      | "from"
+      | "links"
+      | "background"
     >,
     private readonly organisation: Organisation,
     // The role the inviter holds here: only an owner invites an owner.
@@ -81,13 +87,19 @@ export class InvitationsService {
         ),
       exhausted,
     );
-    await sendInvitation(
-      { auth: this.auth },
-      invitation,
-      token,
-      this.organisation.name,
-    );
+    this.mailInBackground(invitation, token);
     return invitation;
+  }
+
+  // The mail is prepared in the request (the invitation and its token are
+  // stored) and sent after it: the answer does not wait for the mail server,
+  // and a failure is logged by `background`, never thrown at the inviter, who
+  // can resend. The send carries a stable idempotency key (sendInvitation).
+  private mailInBackground(invitation: InvitationDocument, token: string) {
+    const organisationName = this.organisation.name;
+    this.auth.background.run("an invitation", () =>
+      sendInvitation({ auth: this.auth }, invitation, token, organisationName),
+    );
   }
 
   // The invitation of this organisation, PENDING; else 404 (none, or another
@@ -131,12 +143,7 @@ export class InvitationsService {
       });
       return { resent: updated, token: fresh.token };
     });
-    await sendInvitation(
-      { auth: this.auth },
-      resent,
-      token,
-      this.organisation.name,
-    );
+    this.mailInBackground(resent, token);
     return resent;
   }
 

@@ -51,6 +51,14 @@ export async function issueInvitation(
   });
 }
 
+// The key of one invitation mail: the invitation and its expiry, which a
+// resend renews with its new token. Every try of one send shares it, so the
+// mail provider never delivers it twice; a resend is another mail, another key.
+// Only ids and a timestamp: no token, no address.
+export function invitationMailKey(invitation: InvitationDocument): string {
+  return `invitation/${invitation._id.toHexString()}/${invitation.expiresAt.getTime()}`;
+}
+
 // The mail, in the invitation's language.
 export async function sendInvitation(
   deps: { auth: Pick<Auth, "mailer" | "from" | "links"> },
@@ -61,6 +69,7 @@ export async function sendInvitation(
   await deps.auth.mailer.send({
     to: { name: invitation.name, address: invitation.email },
     from: deps.auth.from,
+    idempotencyKey: invitationMailKey(invitation),
     ...invitationMail({
       locale: invitation.locale,
       name: invitation.name,

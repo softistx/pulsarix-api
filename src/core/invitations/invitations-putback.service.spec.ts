@@ -62,6 +62,7 @@ describe("a failed grant puts the invitation back", () => {
     await kit
       .client(owner.token, { organisation: organisation.id })
       .call(Invite, { input: { email, name: "Rel", role: "member" } });
+    await kit.settled();
     const token = tokenSent(kit, email, "invitation");
     const { core, membership } = flaky(failures);
     const log = spyOn(console, "error").mockImplementation(() => undefined);

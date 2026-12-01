@@ -34,6 +34,7 @@ export async function invitePerson(kit: AuthApp) {
     inviteMember: { id: string; status: string };
   }>(Invite, { input: { email, name: "Grace Hopper", role: "member" } });
   expect(invited.inviteMember.status).toBe("PENDING");
+  await kit.settled();
   return {
     asOwner,
     email,

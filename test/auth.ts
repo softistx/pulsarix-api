@@ -220,6 +220,7 @@ export async function memberWith(
   await kit.client(ownerToken, { organisation }).call(Invite, {
     input: { email, name: role, role },
   });
+  await kit.settled();
   const accepted = await kit.client().call<{
     acceptInvitation: {
       signIn: { session: { token: string; viewer: { id: string } } };
