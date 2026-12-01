@@ -5,7 +5,11 @@ import {
   type MailMessage,
   MailRefused,
 } from "@softistx/mail";
-import { bumailCodeOf, probeBumailKey, reliableBumailMailer } from "./bumail";
+import {
+  logTransportCode,
+  reliableBumailMailer,
+  transportCodeOf,
+} from "./bumail";
 
 const message: MailMessage = {
   from: "noreply@pulsarix.test",
@@ -32,9 +36,9 @@ const scripted = (...errors: Error[]) => {
   return { mailer, seen };
 };
 const failure = (code: string) =>
-  new MailFailure("down", { cause: { code, detail: "ada@example.com" } });
+  new MailFailure("down", { transportCode: code });
 const refused = (code: string) =>
-  new MailRefused("no", { cause: { code, detail: "ada@example.com" } });
+  new MailRefused("no", { transportCode: code });
 
 test("a MailFailure is retried, one idempotencyKey for every try", async () => {
   const { mailer, seen } = scripted(
@@ -62,7 +66,7 @@ test("a rejected key (UNAUTHENTICATED) is a MailRefused, never retried", async (
     .send(message)
     .catch((e: unknown) => e);
   expect(error).toBeInstanceOf(MailRefused);
-  expect(bumailCodeOf(error)).toBe("UNAUTHENTICATED");
+  expect(transportCodeOf(error)).toBe("UNAUTHENTICATED");
   expect(seen).toHaveLength(1);
 });
 
@@ -75,35 +79,13 @@ test("an idempotencyKey the caller set is kept", async () => {
   expect(seen[0]?.idempotencyKey).toBe("reset/42");
 });
 
-test("the probe: a forbidden domain means the key stands, 401 rejects it, an outage proves nothing", async () => {
-  const probe = async (error: Error) =>
-    (await probeBumailKey(scripted(error).mailer)).state;
-  expect(await probe(refused("SEND_DOMAIN_FORBIDDEN"))).toBe("valid");
-  expect(await probe(refused("UNAUTHENTICATED"))).toBe("rejected");
-  expect(await probe(failure("SEND_UNAVAILABLE"))).toBe("unreachable");
-  expect(await probe(new MailFailure("timeout"))).toBe("unreachable");
-});
-
-test.each(["UNAUTHENTICATED", "FORBIDDEN", "SEND_SCOPE_REQUIRED"])(
-  "the probe rejects the key on %s and returns the code",
-  async (code) => {
-    expect(await probeBumailKey(scripted(refused(code)).mailer)).toEqual({
-      state: "rejected",
-      code,
-    });
-  },
-);
-
-test("the probe rejects the key on a bare 401", async () => {
-  const error = new MailRefused("no", { cause: { status: 401, code: null } });
-  expect(await probeBumailKey(scripted(error).mailer)).toEqual({
-    state: "rejected",
-    code: "HTTP 401",
+test("logTransportCode logs the code only, never the message or the detail", () => {
+  const lines: string[] = [];
+  const log = (m: string) => lines.push(m);
+  const error = new MailFailure("down for ada@example.com", {
+    transportCode: "HTTP_503",
   });
-});
-
-test("the probe sends from invalid.example", async () => {
-  const { mailer, seen } = scripted(refused("SEND_DOMAIN_FORBIDDEN"));
-  await probeBumailKey(mailer);
-  expect(seen[0]?.from).toBe("probe@invalid.example");
+  logTransportCode(log, "mail failed", error);
+  logTransportCode(log, "mail failed", new Error("boom"));
+  expect(lines).toEqual(["mail failed (HTTP_503)"]);
 });

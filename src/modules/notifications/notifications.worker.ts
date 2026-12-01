@@ -3,6 +3,7 @@ import { coreMongo, tenancy } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
+import { logTransportCode } from "../../mail/bumail";
 import type { NotificationsMongo } from "./services";
 import { type DigestDeps, sendDigest } from "./services";
 
@@ -48,7 +49,14 @@ export function startDigestWorker(log = console.warn) {
   }
   const deps = serverDigestDeps();
   const worker = queue.work(
-    ({ data }) => sendDigest(deps, data).then(() => {}),
+    async ({ data }) => {
+      try {
+        await sendDigest(deps, data);
+      } catch (error) {
+        logTransportCode(log, "notification digest failed", error);
+        throw error;
+      }
+    },
     {
       concurrency: 2,
     },
