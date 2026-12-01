@@ -7,6 +7,7 @@ import type { Auth } from "../auth";
 import { invitationMail } from "./invitations.mail";
 import type { invitations } from "./invitations.model";
 import { invitationToken, lifespan } from "./invitations.token";
+import { invitationMailKey } from "./invitations.utils";
 
 export type InvitationDocument = ReadDocumentOf<typeof invitations>;
 
@@ -61,6 +62,7 @@ export async function sendInvitation(
   await deps.auth.mailer.send({
     to: { name: invitation.name, address: invitation.email },
     from: deps.auth.from,
+    idempotencyKey: invitationMailKey(invitation),
     ...invitationMail({
       locale: invitation.locale,
       name: invitation.name,

@@ -100,12 +100,14 @@ describe("sign-up, invite, accept, role change", () => {
     const first = await asOwner.call<{ inviteMember: { id: string } }>(Invite, {
       input: { email, name: "Alan", role: "viewer" },
     });
+    await kit.settled();
     const oldToken = tokenSent(kit, email, "invitation");
 
     // Inviting the address again replaces the pending one: the old link ends.
     await asOwner.call(Invite, {
       input: { email, name: "Alan", role: "member" },
     });
+    await kit.settled();
     const newToken = tokenSent(kit, email, "invitation");
     expect(newToken).not.toBe(oldToken);
     const anonymous = kit.client();

@@ -11,7 +11,12 @@ import type {
 } from "../intake.types";
 import { UNSUBSCRIBE_PATH, unsubscribeToken } from "../intake.unsubscribe";
 import type { ClientReportDocument } from "../models";
-import { clip, hostPageLink, wantsMail } from "../utils/mail.utils";
+import {
+  clip,
+  hostPageLink,
+  reporterMailKey,
+  wantsMail,
+} from "../utils/mail.utils";
 import { openTrackingToken } from "./identity.service";
 import { publicStateOf } from "./public-state.service";
 import { repliesOf } from "./replies.service";
@@ -23,8 +28,9 @@ const MAIL_FETCH = 200;
 // Mails the reporter what changed since the last e-mail and marks it mailed.
 // "skipped": the report is gone, erased, has no address or turned e-mails off;
 // "nothing": no public reply and no state change since the last one. A mail
-// that fails throws, and the queue retries the job; a retry after a failure
-// between the send and the mark may mail twice (at least once, never lost).
+// that fails throws, and the queue retries the job; the retries share one
+// idempotency key (reporterMailKey), so a retry after a failure between the
+// send and the mark does not mail twice on bumail (SMTP ignores the key: it may).
 export async function sendReporterMail(
   deps: ReporterMailDeps,
   job: ReporterMailJob,
@@ -56,9 +62,20 @@ export async function sendReporterMail(
     changed,
     unsubscribe,
   });
+  const through = replies.at(-1)?.createdAt ?? report.mailedThrough;
   await deps.mailer.send({
     from: deps.from,
     to: { name: email, address: email },
+    // Every try of this mail (the queue retries a job) shares one key, so a
+    // retry after the send but before the mark below cannot deliver it twice.
+    // It names the report and what the mail reports: the next mail, once the
+    // mark moved, has another one.
+    idempotencyKey: reporterMailKey(
+      report.id,
+      report.mailedState ?? "received",
+      state,
+      through,
+    ),
     ...mail,
     // RFC 8058 wants an https URL; a development origin over http sends the
     // link in the body only.
@@ -68,7 +85,7 @@ export async function sendReporterMail(
   });
   await mongo.db.clientReports.update(report._id, {
     mailedState: state,
-    mailedThrough: replies.at(-1)?.createdAt ?? report.mailedThrough,
+    mailedThrough: through,
   });
   return "sent";
 }
