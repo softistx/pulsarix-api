@@ -266,6 +266,7 @@ describe("Dockerfile", () => {
     expect(pkg.scripts.build).toContain("--external @napi-rs/canvas");
     expect(pkg.scripts.build).toContain("--external pdfjs-dist");
     expect(pkg.scripts["build:scripts"]).toContain("pdf-preview-check.ts");
+    expect(pkg.scripts["build:scripts"]).toContain("provision-widget.ts");
     expect(pkg.scripts["build:scripts"]).toContain(
       "--external @napi-rs/canvas",
     );
