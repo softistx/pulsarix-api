@@ -7,6 +7,7 @@ import type { Auth } from "../auth";
 import { invitationMail } from "./invitations.mail";
 import type { invitations } from "./invitations.model";
 import { invitationToken, lifespan } from "./invitations.token";
+import { invitationMailKey } from "./invitations.utils";
 
 export type InvitationDocument = ReadDocumentOf<typeof invitations>;
 
@@ -49,14 +50,6 @@ export async function issueInvitation(
     });
     return { invitation, token };
   });
-}
-
-// The key of one invitation mail: the invitation and its expiry, which a
-// resend renews with its new token. Every try of one send shares it, so the
-// mail provider never delivers it twice; a resend is another mail, another key.
-// Only ids and a timestamp: no token, no address.
-export function invitationMailKey(invitation: InvitationDocument): string {
-  return `invitation/${invitation._id.toHexString()}/${invitation.expiresAt.getTime()}`;
 }
 
 // The mail, in the invitation's language.

@@ -11,7 +11,12 @@ import type {
 } from "../intake.types";
 import { UNSUBSCRIBE_PATH, unsubscribeToken } from "../intake.unsubscribe";
 import type { ClientReportDocument } from "../models";
-import { clip, hostPageLink, wantsMail } from "../utils/mail.utils";
+import {
+  clip,
+  hostPageLink,
+  reporterMailKey,
+  wantsMail,
+} from "../utils/mail.utils";
 import { openTrackingToken } from "./identity.service";
 import { publicStateOf } from "./public-state.service";
 import { repliesOf } from "./replies.service";
@@ -19,17 +24,6 @@ import { repliesOf } from "./replies.service";
 // The most replies one e-mail reads out; the rest are counted.
 export const MAIL_LISTED = 5;
 const MAIL_FETCH = 200;
-
-// The idempotency key of one reporter mail: the report, the state it follows, the state it tells
-// and the time of the last reply it lists (ids and numbers only, no address).
-export function reporterMailKey(
-  reportId: string,
-  from: string,
-  state: string,
-  through: Date | null | undefined,
-): string {
-  return `reporter-mail/${reportId}/${from}/${state}/${through?.getTime() ?? 0}`;
-}
 
 // Mails the reporter what changed since the last e-mail and marks it mailed.
 // "skipped": the report is gone, erased, has no address or turned e-mails off;

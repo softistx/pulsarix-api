@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
-import { clip, hostPageLink, unsubscribeSecret, wantsMail } from "./mail.utils";
+import {
+  clip,
+  hostPageLink,
+  reporterMailKey,
+  unsubscribeSecret,
+  wantsMail,
+} from "./mail.utils";
 
 const mailable = {
   id: "r",
@@ -63,5 +69,18 @@ describe("hostPageLink", () => {
     expect(
       await hostPageLink({ pageUrl: "not a url", widgetKeyId }, allowed),
     ).toBeNull();
+  });
+});
+
+describe("reporterMailKey", () => {
+  test("the same inputs give the same key, a new state or reply another", () => {
+    const at = new Date(1000);
+    const key = reporterMailKey("r1", "received", "accepted", at);
+    expect(reporterMailKey("r1", "received", "accepted", at)).toBe(key);
+    expect(reporterMailKey("r1", "accepted", "received", at)).not.toBe(key);
+    expect(
+      reporterMailKey("r1", "received", "accepted", new Date(2000)),
+    ).not.toBe(key);
+    expect(reporterMailKey("r1", "received", "accepted", null)).toEndWith("/0");
   });
 });

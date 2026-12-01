@@ -41,3 +41,14 @@ export async function hostPageLink(
   const allowed = await allowedOrigins(report.widgetKeyId);
   return allowed.includes(origin) ? report.pageUrl : null;
 }
+
+// The idempotency key of one reporter mail: the report, the state it follows, the state it tells
+// and the time of the last reply it lists (ids and numbers only, no address).
+export function reporterMailKey(
+  reportId: string,
+  from: string,
+  state: string,
+  through: Date | null | undefined,
+): string {
+  return `reporter-mail/${reportId}/${from}/${state}/${through?.getTime() ?? 0}`;
+}
