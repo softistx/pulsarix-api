@@ -20,14 +20,15 @@ import { repliesOf } from "./replies.service";
 export const MAIL_LISTED = 5;
 const MAIL_FETCH = 200;
 
-// The idempotency key of one reporter mail: the report, the state it tells and
-// the time of the last reply it lists (ids and numbers only, no address).
+// The idempotency key of one reporter mail: the report, the state it follows, the state it tells
+// and the time of the last reply it lists (ids and numbers only, no address).
 export function reporterMailKey(
   reportId: string,
+  from: string,
   state: string,
   through: Date | null | undefined,
 ): string {
-  return `reporter-mail/${reportId}/${state}/${through?.getTime() ?? 0}`;
+  return `reporter-mail/${reportId}/${from}/${state}/${through?.getTime() ?? 0}`;
 }
 
 // Mails the reporter what changed since the last e-mail and marks it mailed.
@@ -75,7 +76,12 @@ export async function sendReporterMail(
     // retry after the send but before the mark below cannot deliver it twice.
     // It names the report and what the mail reports: the next mail, once the
     // mark moved, has another one.
-    idempotencyKey: reporterMailKey(report.id, state, through),
+    idempotencyKey: reporterMailKey(
+      report.id,
+      report.mailedState ?? "received",
+      state,
+      through,
+    ),
     ...mail,
     // RFC 8058 wants an https URL; a development origin over http sends the
     // link in the body only.
