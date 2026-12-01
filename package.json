@@ -43,7 +43,7 @@
     "@softistx/graxia": "^0.20.1",
     "@softistx/graxia-graphiql": "^0.5.1",
     "@softistx/image": "^0.6.1",
-    "@softistx/janus": "^0.89.0",
+    "@softistx/janus": "^0.89.1",
     "@softistx/janus-mail": "^0.26.33",
     "@softistx/janus-mongo": "^0.35.6",
     "@softistx/mail": "^1.6.1",

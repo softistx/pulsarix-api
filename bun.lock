@@ -22,7 +22,7 @@
         "@softistx/graxia": "^0.20.1",
         "@softistx/graxia-graphiql": "^0.5.1",
         "@softistx/image": "^0.6.1",
-        "@softistx/janus": "^0.89.0",
+        "@softistx/janus": "^0.89.1",
         "@softistx/janus-mail": "^0.26.33",
         "@softistx/janus-mongo": "^0.35.6",
         "@softistx/mail": "^1.6.1",
@@ -320,7 +320,7 @@
 
     "@softistx/image": ["@softistx/image@0.6.1", "", { "peerDependencies": { "@napi-rs/canvas": "^1.1.0", "@softistx/s3": "^0.13.1", "pdfjs-dist": "^6.5.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@napi-rs/canvas", "@softistx/s3", "pdfjs-dist"] }, "sha512-FdNKEs6mlSU22b+ux+ImMyYwARZ0norTbY7ttlCN1YjXEENENyXQ+II7+dnuDhmR6XegRTCsNYAI4+z0E3f5DA=="],
 
-    "@softistx/janus": ["@softistx/janus@0.89.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-7KY0ASUDxbPJ6dvreQRW2XvJe6Em5VrfL1bizlbGREM61w0Ie4uHwkctMkn9lU3tfLA0ysi6EvzrIDaksTWJXQ=="],
+    "@softistx/janus": ["@softistx/janus@0.89.1", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-WWpWbumIoc0h11u56umn7WN7726jZkNecrobtG7nS2iaQo1R6Dqs+rraPV+ky5G3OwJxeh9tC4b53ZXgCYyByQ=="],
 
     "@softistx/janus-mail": ["@softistx/janus-mail@0.26.33", "", { "peerDependencies": { "@softistx/janus": "^0.89.0", "@softistx/mail": ">=1.5.0 <2", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-mLPgzzs0Xc9FtQ9kkWQ1Jtq6RWuuG+MRxi4FGcbCB8H5L+7BGSXD9rKX2ppZHSNCyYLH1DYRy22m2Wyc0SbRFQ=="],
 
