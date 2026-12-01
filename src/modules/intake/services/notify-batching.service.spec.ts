@@ -32,6 +32,8 @@ describe("the reporter's e-mails", () => {
       expect(mail?.text).not.toContain("First reply");
       expect(mail?.text).toMatch(/https:\/\/ui\.pulsarix\.test\/track\/\S+/);
       expect(mail?.text).toContain("/public/unsubscribe/");
+      // One stable key per mail: the queue's retries share it.
+      expect(mail?.idempotencyKey).toStartWith(`reporter-mail/${reportId}/`);
       expect(mail?.headers?.["List-Unsubscribe"]).toContain(
         "/public/unsubscribe/",
       );
@@ -45,6 +47,9 @@ describe("the reporter's e-mails", () => {
       await w.comment(issueId, "Fourth reply", true);
       expect(await w.run(reportId)).toBe("sent");
       expect(w.kit.mailer.sent).toHaveLength(2);
+      expect(w.kit.mailer.sent[1]?.idempotencyKey).not.toBe(
+        mail?.idempotencyKey,
+      );
     } finally {
       w.restore();
     }
