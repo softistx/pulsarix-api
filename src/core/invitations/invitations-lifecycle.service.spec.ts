@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  authApp,
-  ownerWithOrganisation,
-  specPassword,
-  tokenSent,
-  uniqueEmail,
-} from "~/auth";
+import { authApp, ownerWithOrganisation, tokenSent, uniqueEmail } from "~/auth";
 import { codeOf } from "~/http";
 import {
   Accept,
@@ -14,12 +8,13 @@ import {
   Invite,
   invitePerson,
   Members,
+  verifiedAccount,
 } from "~/invitations";
 
 const kit = authApp();
 
 describe("sign-up, invite, accept, role change", () => {
-  test("an invited person accepts once and is signed in", async () => {
+  test("an invited person accepts once, signed in", async () => {
     const { asOwner, email, token } = await invitePerson(kit);
 
     // The mail is in English by default and carries the organisation's name.
@@ -28,27 +23,17 @@ describe("sign-up, invite, accept, role change", () => {
     );
     expect(mail?.subject).toBe("Invitation to join North Star on pulsarix");
 
-    // Accepting needs a password for a new account, then signs it in.
-    const anonymous = kit.client();
-    const noPassword = await anonymous.attempt(Accept, { token });
-    expect(codeOf(noPassword)).toBe("validation.errors.invalid-input");
-    const accepted = await anonymous.call<{
-      acceptInvitation: {
-        linked: boolean;
-        signIn: { session: { viewer: { name: string } } };
-      };
-    }>(Accept, { token, password: specPassword });
-    expect(accepted.acceptInvitation.linked).toBe(false);
-    expect(accepted.acceptInvitation.signIn.session.viewer.name).toBe(
-      "Grace Hopper",
-    );
+    const grace = await verifiedAccount(kit, "Grace Hopper", email);
+    const asGrace = kit.client(grace.token);
+    const accepted = await asGrace.call<{
+      acceptInvitation: { linked: boolean };
+    }>(Accept, { token });
+    expect(accepted.acceptInvitation).toEqual({ linked: true });
 
     // The token is spent.
-    expect(
-      codeOf(
-        await anonymous.attempt(Accept, { token, password: specPassword }),
-      ),
-    ).toBe("invitations.errors.invalid");
+    expect(codeOf(await asGrace.attempt(Accept, { token }))).toBe(
+      "invitations.errors.invalid",
+    );
     expect(
       (await asOwner.call<{ members: unknown[] }>(Members)).members,
     ).toHaveLength(2);
@@ -110,15 +95,11 @@ describe("sign-up, invite, accept, role change", () => {
     await kit.settled();
     const newToken = tokenSent(kit, email, "invitation");
     expect(newToken).not.toBe(oldToken);
-    const anonymous = kit.client();
-    expect(
-      codeOf(
-        await anonymous.attempt(Accept, {
-          token: oldToken,
-          password: specPassword,
-        }),
-      ),
-    ).toBe("invitations.errors.invalid");
+    const alan = await verifiedAccount(kit, "Alan", email);
+    const anonymous = kit.client(alan.token);
+    expect(codeOf(await anonymous.attempt(Accept, { token: oldToken }))).toBe(
+      "invitations.errors.invalid",
+    );
     const listed = await asOwner.call<{
       invitations: { status: string; role: string }[];
     }>(`{ invitations { status role } }`);
@@ -144,13 +125,8 @@ describe("sign-up, invite, accept, role change", () => {
       `mutation($id: ID!) { revokeInvitation(id: $id) { id } }`,
       { id: pending?.id },
     );
-    expect(
-      codeOf(
-        await anonymous.attempt(Accept, {
-          token: newToken,
-          password: specPassword,
-        }),
-      ),
-    ).toBe("invitations.errors.invalid");
+    expect(codeOf(await anonymous.attempt(Accept, { token: newToken }))).toBe(
+      "invitations.errors.invalid",
+    );
   });
 });

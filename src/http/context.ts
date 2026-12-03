@@ -1,4 +1,5 @@
 import { alxia, defineMiddleware } from "@softistx/alxia";
+import type { ClavixResource } from "@softistx/alxia-clavix";
 import type { GraphQLContext } from "@softistx/alxia-graphql";
 import type { ViewerMemberships } from "@softistx/alxia-tenancy";
 import { StoreFailure } from "@softistx/janus";
@@ -60,13 +61,20 @@ export function createBase(options: BaseOptions = {}) {
         }),
       })
     : alxia();
-  return base.decorate({ env }).use(i18n).use(requestIdOf).use(viewerOf);
+  // With a Clavix resource, the viewer is its verified token's account (on
+  // /graphql and /media only: the other routes stay anonymous).
+  const viewerStep = options.clavix ? options.clavix.viewer : viewerOf;
+  return base.decorate({ env }).use(i18n).use(requestIdOf).use(viewerStep);
 }
 
 export interface BaseOptions {
-  // Who the request is from: src/app.ts wires janus's (janusViewer); without
-  // it, anonymous. A spec gives its own.
+  // Who the request is from, for a spec that has no Clavix resource (the
+  // domain specs give janus's session, `janusViewer`); without it nor
+  // `clavix`, anonymous.
   resolveViewer?: ResolveViewer;
+  // The Clavix resource that reads the viewer of /graphql and /media
+  // (src/config/clavix.ts); takes the place of `resolveViewer`.
+  clavix?: ClavixResource<Viewer>;
 }
 
 export type Base = ReturnType<typeof createBase>;
@@ -92,6 +100,9 @@ export type Context = Readonly<
       access: Access;
       memberships: ViewerMemberships<Role>;
       scope: () => Promise<ScopedRequestScope>;
+      // The viewer of the request's token read again, null once it no longer
+      // authenticates (a stream's check, src/modules/activity).
+      stillSignedIn: () => Promise<Viewer | null>;
     }
   >
 >;

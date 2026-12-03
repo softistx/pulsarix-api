@@ -125,13 +125,12 @@ directive @stream(
 ) on FIELD
 
 """
-What accepting an invitation answers: the new session, or `linked` (no
-session) when the account already signs in with a password. A session is
-SECOND_FACTOR_REQUIRED for an account with a second factor.
+What accepting an invitation answers: `linked`, always true (the signed-in
+viewer joined the organisation).
 """
 type AcceptInvitationPayload {
   linked: Boolean!
-  signIn: SignInPayload
+  signIn: SignInPayload @deprecated(reason: "Always null: the sign-in is Clavix's, the viewer is signed in already.")
 }
 
 """
@@ -1182,16 +1181,15 @@ type Mutation {
   """
   acceptClientReport(id: ID!, projectId: ID!): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
   """
-  Accepts an invitation with the token of its link (`/invitations/accept`):
-  makes or finds the account of the invitation's e-mail, gives it the
-  invitation's role in the organisation, and signs it in (`signIn`), or answers
-  `linked` for an account that already signs in with a password (sign in as
-  usual). A new account, and an account whose e-mail was never proved, needs
-  `password`. Anonymous. 400 `invitations.errors.invalid` for a token unknown,
-  spent, revoked or expired; 400 `validation.errors.invalid-input` (a
-  `required` issue on `password`); 409 `invitations.errors.already-member`.
+  Accepts an invitation with the token of its link (`/invitations/accept`),
+  as the signed-in viewer: its verified e-mail must be the invitation's (a new
+  invitee signs up at Clavix first). Gives the viewer the invitation's role in
+  the organisation. 401 `auth.errors.unauthenticated`; 403
+  `auth.errors.email-unverified`; 400 `invitations.errors.invalid` for a token
+  unknown, spent, revoked or expired, or an invitation sent to another address;
+  409 `invitations.errors.already-member`.
   """
-  acceptInvitation(password: String @constraint(maxLength: 1024), token: String! @constraint(maxLength: 200)): AcceptInvitationPayload!
+  acceptInvitation(token: String! @constraint(maxLength: 200)): AcceptInvitationPayload!
   """
   Activates the factor with the first code the app shows, and answers the
   recovery codes, once. 400 `auth.errors.invalid-code`; 409
@@ -2648,6 +2646,11 @@ type Viewer {
   `Organisation.viewerPermissions`.
   """
   permissions: [String!]!
+  """
+  Whether the account holds a second factor that this sign-in did not prove:
+  it re-enrols at Clavix (the UI shows a notice). False for any other account.
+  """
+  secondFactorToRenew: Boolean!
   """
   When the request's session ends: the BFF sets its cookie's expiry to it.
   """

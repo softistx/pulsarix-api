@@ -56,13 +56,9 @@ describe("the per-address limits of the anonymous mutations", () => {
           .attempt(SignUp, { input: { ...input, email: uniqueEmail("l2") } }),
       ),
     ).toBe("auth.errors.too-many-attempts");
-    expect(
-      codeOf(
-        await limited
-          .client()
-          .attempt(Accept, { token: "x", password: specPassword }),
-      ),
-    ).toBe("auth.errors.too-many-attempts");
+    expect(codeOf(await limited.client().attempt(Accept, { token: "x" }))).toBe(
+      "auth.errors.too-many-attempts",
+    );
     expect(acceptKeys).toEqual([addressKey(undefined)]);
   });
 
@@ -91,11 +87,7 @@ describe("the per-address limits of the anonymous mutations", () => {
         );
       expect(codeOf(refused)).toBe("auth.errors.unavailable");
       expect(
-        codeOf(
-          await broken
-            .client()
-            .attempt(Accept, { token: "x", password: specPassword }),
-        ),
+        codeOf(await broken.client().attempt(Accept, { token: "x" })),
       ).toBe("auth.errors.unavailable");
       expect(warn).toHaveBeenCalledTimes(2);
     } finally {

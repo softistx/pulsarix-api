@@ -6,6 +6,7 @@ import {
   requirePermission,
   requireViewer,
 } from "../../core/access";
+import { fail } from "../../core/shared/errors";
 import { idOrInvalid } from "../../core/shared/ids";
 import type { Context } from "../../http/context";
 import { issueNotFound } from "../issues/public";
@@ -32,6 +33,12 @@ async function open(ctx: Context, permission: Permission | null) {
   const viewerId = viewer.id;
   const organisationId = scope.tenant._id.toHexString();
   const holds = async () => {
+    // The Clavix token of the stream's request, checked again: expired, its
+    // account deactivated or the key set gone ends the stream (the relay
+    // reconnects with a refreshed token).
+    if ((await ctx.stillSignedIn()) === null) {
+      throw fail("auth.errors.unauthenticated", { status: 401 });
+    }
     const role = await ctx.services.roleOf(organisationId, viewerId);
     if (
       role === null ||

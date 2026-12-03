@@ -1,4 +1,5 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
+import { requireViewer } from "../access";
 import { idOrInvalid } from "../shared/ids";
 import { throttleIp } from "../shared/throttle";
 import { managerServices, readerServices } from "./invitations.utils";
@@ -15,9 +16,10 @@ export const invitationsResolvers: Resolvers = {
       (await managerServices(ctx)).resend(idOrInvalid(id).toHexString()),
     revokeInvitation: async (_, { id }, ctx) =>
       (await managerServices(ctx)).revoke(idOrInvalid(id).toHexString()),
-    acceptInvitation: async (_, { token, password }, ctx) => {
+    acceptInvitation: async (_, { token }, ctx) => {
       await throttleIp(ctx.services.limits?.acceptInvitationIp, ctx.ip);
-      return ctx.services.acceptance.accept(token, password);
+      const viewer = requireViewer(ctx);
+      return ctx.services.acceptance.accept(token, viewer);
     },
   },
   Invitation: {

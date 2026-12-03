@@ -8,7 +8,7 @@ import {
 } from "@softistx/mail";
 import { createApp } from "../src/app";
 import { coreMongo } from "../src/config/db";
-import { createAuth } from "../src/core/auth";
+import { createAuth, janusViewer } from "../src/core/auth";
 import type { KernelLimits } from "../src/core/shared/limits";
 import type { Media } from "../src/modules/attachments/attachments.store";
 import type { PublicIntake } from "../src/modules/intake/services";
@@ -65,6 +65,9 @@ export function authApp(
   });
   const app = createApp({
     auth,
+    // The spec accounts sign in with janus's sessions; production takes only
+    // Clavix's tokens (src/config/clavix.ts).
+    resolveViewer: janusViewer(auth),
     ...("media" in options && { media: options.media }),
     ...(options.intake && { intake: options.intake }),
     ...("limits" in options && { limits: options.limits }),
@@ -172,8 +175,12 @@ export const signUpMutation = `mutation($input: SignUpInput!) {
 }`;
 
 // A new account through the API, signed in: its session token.
-export async function signedUp(kit: AuthApp, name = "Ada Lovelace") {
-  const email = uniqueEmail();
+export async function signedUp(
+  kit: AuthApp,
+  name = "Ada Lovelace",
+  address?: string,
+) {
+  const email = address ?? uniqueEmail();
   const data = await kit.client().call<{
     signUp: { session: { token: string; viewer: { id: string } } };
   }>(signUpMutation, { input: { email, password: specPassword, name } });
@@ -204,12 +211,16 @@ export async function ownerWithOrganisation(kit: AuthApp, name = "North Star") {
 }
 
 const Invite = `mutation($input: InviteMemberInput!) { inviteMember(input: $input) { id } }`;
-const Accept = `mutation($token: String!, $password: String) {
-  acceptInvitation(token: $token, password: $password) { signIn { session { token viewer { id } } } }
+const Accept = `mutation($token: String!) {
+  acceptInvitation(token: $token) { linked }
+}`;
+const ConfirmEmail = `mutation($t: String!) {
+  confirmEmailVerification(token: $t) { id }
 }`;
 
-// A member of the organisation with `role`, invited by the owner and accepted
-// through the API: their id and session token.
+// A member of the organisation with `role`, invited by the owner: the invitee
+// signs up, proves the address and accepts as the signed-in viewer. Their id
+// and session token.
 export async function memberWith(
   kit: AuthApp,
   organisation: string,
@@ -221,16 +232,15 @@ export async function memberWith(
     input: { email, name: role, role },
   });
   await kit.settled();
-  const accepted = await kit.client().call<{
-    acceptInvitation: {
-      signIn: { session: { token: string; viewer: { id: string } } };
-    };
-  }>(Accept, {
-    token: tokenSent(kit, email, "invitation"),
-    password: specPassword,
+  const account = await signedUp(kit, role, email);
+  const asAccount = kit.client(account.token);
+  await asAccount.call(`mutation { requestEmailVerification }`);
+  await kit.settled();
+  await asAccount.call(ConfirmEmail, {
+    t: tokenSent(kit, email, "verifyEmail"),
   });
-  const { token, viewer } = accepted.acceptInvitation.signIn.session;
-  return { id: viewer.id, token, email };
+  await asAccount.call(Accept, { token: tokenSent(kit, email, "invitation") });
+  return { id: account.id, token: account.token, email };
 }
 
 // Proves an account's e-mail the way a mailed link does, server side: a second

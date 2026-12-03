@@ -1,5 +1,6 @@
 import { JanusError } from "@softistx/janus";
 import type { Locale } from "../../../i18n/locale";
+import { requireJanusSession } from "../../access/guards";
 import type { Auth } from "../../auth";
 import { requireFresh } from "../../auth/fresh";
 import { type Viewer, viewerOf } from "../../auth/viewer";
@@ -39,11 +40,12 @@ export class ViewerService {
     }
     if (Object.keys(patch).length === 0) return this.viewer;
     const user = await authCall(() => this.users.update(this.viewer.id, patch));
+    // The request's own proofs stay (a Clavix viewer's second factor and
+    // e-mail come from its token): only the name and the language change.
     return {
-      ...viewerOf(user),
-      sessionExpiresAt: this.viewer.sessionExpiresAt,
-      authenticatedAt: this.viewer.authenticatedAt,
-      sessionId: this.viewer.sessionId,
+      ...this.viewer,
+      name: user.name,
+      locale: user.locale ?? null,
     };
   }
 
@@ -56,6 +58,7 @@ export class ViewerService {
     currentPassword: string;
     newPassword: string;
   }) {
+    requireJanusSession(this.viewer);
     await authCall(async () => {
       try {
         await this.users.changePassword(this.viewer.id, {
@@ -102,6 +105,7 @@ export class ViewerService {
   // the state. The mail is written in the account's language, else the
   // request's.
   async requestEmailVerification() {
+    requireJanusSession(this.viewer);
     const locale = this.viewer.locale ?? this.locale;
     const prepared = await authCall(() =>
       this.users.verifyEmail.prepare(this.viewer.email),
@@ -125,6 +129,7 @@ export class ViewerService {
   // owner can still use it. No first proof: the link only marks the address,
   // and the password and second factor stay.
   confirmEmailVerification(token: string) {
+    requireJanusSession(this.viewer);
     return authCall(async () => {
       const user = await this.users.verifyEmail.confirm(token, {
         user: this.viewer.id,
@@ -143,6 +148,7 @@ export class ViewerService {
   // refused (disable it first). 403 `auth.errors.email-unverified` while the
   // e-mail is not proved (janus's EMAIL_UNVERIFIED).
   enrollSecondFactor() {
+    requireJanusSession(this.viewer);
     requireFresh(this.viewer, this.auth.clock);
     return authCall(() => this.users.secondFactor.enroll(this.viewer.id));
   }
@@ -150,6 +156,7 @@ export class ViewerService {
   // The first code the app shows: the factor is active from now on, and the
   // ten recovery codes are answered, once.
   activateSecondFactor(code: string) {
+    requireJanusSession(this.viewer);
     return authCall(async () => {
       const { recoveryCodes } = await this.users.secondFactor.activate(
         this.viewer.id,
@@ -162,6 +169,7 @@ export class ViewerService {
   // Removes the factor and its recovery codes, for a session that proved who
   // it is recently.
   disableSecondFactor() {
+    requireJanusSession(this.viewer);
     requireFresh(this.viewer, this.auth.clock);
     return authCall(async () => {
       await this.users.secondFactor.disable(this.viewer.id);
@@ -172,6 +180,7 @@ export class ViewerService {
   // A confirmation for a sensitive action: the app's code when a second factor
   // is active, else a code mailed to the account.
   requestStepUp() {
+    requireJanusSession(this.viewer);
     return authCall(async () => {
       const issued = await this.users.stepUp.request(this.viewer.id);
       if (issued.via === "email") {
@@ -190,6 +199,7 @@ export class ViewerService {
 
   // Stamps the request's session as freshly confirmed.
   confirmStepUp(challenge: string, code: string) {
+    requireJanusSession(this.viewer);
     return authCall(async () => {
       await this.users.stepUp.confirm(this.request, challenge, code);
       return true;

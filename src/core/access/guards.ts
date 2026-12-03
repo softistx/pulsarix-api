@@ -73,3 +73,15 @@ export const requireSelf: typeof access.requireSelf = access.withRefusals(
   refuse,
   access.requireSelf,
 );
+
+// The viewer must hold a janus session (403 `auth.errors.forbidden`). A Clavix
+// viewer has none (`sessionId` null): the operations that act on the janus
+// session (password, e-mail proof, step-up, second factor) refuse it before
+// touching janus. Never `step-up-required`: the UI retries on that code and no
+// Clavix sign-in can satisfy it.
+export function requireJanusSession(viewer: Viewer) {
+  if (viewer.sessionId === null) {
+    throw fail("auth.errors.forbidden", { status: 403 });
+  }
+  return viewer;
+}

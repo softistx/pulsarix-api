@@ -21,8 +21,13 @@ export interface Viewer {
   // When the request's session last proved who it is (sign-in, or a step-up);
   // null when no session was read. Sensitive actions ask it to be recent.
   authenticatedAt: Date | null;
-  // The request's session id; null when no session was read.
+  // The request's session id; null when no session was read (a Clavix token
+  // has none: the account's sessions are Clavix's).
   sessionId: string | null;
+  // Whether the account holds a janus second factor that the Clavix token did
+  // not prove: it re-enrols at Clavix (the UI shows a notice). Always false
+  // for a janus session.
+  secondFactorToRenew: boolean;
 }
 
 // The viewer as the GraphQL type `Viewer` is mapped to (codegen.ts): the
@@ -50,6 +55,7 @@ export const viewerOf = (
   sessionExpiresAt: session?.expiresAt ?? null,
   authenticatedAt: session?.authenticatedAt ?? null,
   sessionId: session?.id ?? null,
+  secondFactorToRenew: false,
 });
 
 // How the request's viewer is read: null for an anonymous request. A store

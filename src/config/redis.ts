@@ -21,6 +21,9 @@ export interface Realtime {
   >["channels"];
   readonly queues?: QueueScope<typeof queues> | undefined;
   readonly limits?: LimitScope<typeof limits> | undefined;
+  // The raw client, for the DPoP replay store and the webhook stores
+  // (src/config/clavix.ts); absent without Redis.
+  readonly client?: RedisClient | undefined;
   close(): Promise<void>;
 }
 
@@ -57,6 +60,7 @@ export async function openRealtime(
     channels: redis.channels as Realtime["channels"],
     queues: redis.queues as unknown as Realtime["queues"],
     limits: redis.limits as unknown as Realtime["limits"],
+    client,
     close: async () => {
       await redis.close();
       client.close();
