@@ -18,8 +18,10 @@ Clavix's access tokens; janus stays for the accounts and the organisation member
 - `hasSecondFactor` comes only from the token's `amr` (`mfa`, `otp`, `hwk`, `swk`, `passkey`): the
   janus TOTP secrets are not carried to Clavix. `Viewer.secondFactorToRenew` is true when janus
   holds a second factor the token does not prove (the UI tells the user to enrol at Clavix).
-- `emailVerified` is the janus flag, or the token's `email_verified` when it is `true`. A token without the claim proves nothing: the
-  invitation acceptance and the time-data link both rely on a proved address.
+- Clavix access tokens carry no e-mail claim. The account's address is the Clavix one (`remote.email`,
+  case-folded, read at first sight), and `emailVerified` is the janus flag, turned on from the
+  machine read's `emailVerified` only when Clavix's address equals the janus one (an unverified
+  account is re-read at most once a minute; a Clavix outage leaves it unverified, never a 503).
 - The live stream re-checks the token every 30 s (`streamViewer`); a revoked sign-in ends it.
 
 ## Invitations
@@ -49,8 +51,8 @@ values (`deploy/docker-compose.yaml` mounts them under `/run/secrets`).
 
 ### Machine scope
 
-The machine client holds `clavix:users.read` and `clavix:users` at Clavix (the write scope should be
-removed from its grant: the API never uses it). The API requests only
+The machine client holds `clavix:users.read` and `clavix:users` at Clavix (clavix-api#655 narrows the grant
+to `clavix:users.read`; the API never uses the write scope). The API requests only
 `clavix:users.read` (least privilege), enough for reading one account by id. The library's default
 is `clavix:users`, and its scope is not an environment variable: `src/config/clavix.ts` passes
 `CLAVIX_USERS_READ_SCOPE`. The machine token's audience is `https://<tenant issuer host>/machine/graphql`.

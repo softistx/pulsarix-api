@@ -56,16 +56,6 @@ export function secondFactorOf(principal: Pick<ClavixPrincipal, "claims">) {
   );
 }
 
-// An address counts as proved only when janus proved it or the token says
-// `email_verified: true`: an absent claim is not a proof, since the
-// invitation acceptance grants a role on the strength of the address.
-export function emailVerifiedOf(
-  principal: Pick<ClavixPrincipal, "claims">,
-  janusVerified: boolean,
-) {
-  return janusVerified || principal.claims["email_verified"] === true;
-}
-
 // A janus user id is a lowercase UUIDv7: the only `sub` the local account
 // can take as its id.
 const UUID_V7 =
@@ -84,10 +74,17 @@ function serverMachine(): MachineReader {
   return machine;
 }
 
+// Clavix access tokens carry no e-mail claim, so an address is proved by the
+// janus record or by the Clavix account (`emailVerified` of the machine read).
+// An unverified local account re-reads Clavix at most once per this delay.
+const RECHECK_MS = 60_000;
+const checkedAt = new Map<string, number>();
+
 // The janus account of a `sub`. A sign-up at Clavix has none: it is made now,
-// from the Clavix account, with the `sub` as its id (janus's `create` with a
-// chosen UUIDv7). Null when Clavix does not know the `sub` or it is not a
-// UUIDv7. A concurrent first request that lost the race reads the winner's.
+// from the Clavix account (its address, case-folded, and its verification),
+// with the `sub` as its id (janus's `create` with a chosen UUIDv7). Null when
+// Clavix does not know the `sub` or it is not a UUIDv7. A concurrent first
+// request that lost the race reads the winner's.
 async function accountOf(
   auth: Pick<Auth, "accounts">,
   sub: string,
@@ -95,24 +92,54 @@ async function accountOf(
 ) {
   const users = auth.accounts.user;
   const existing = await users.find(sub);
-  if (existing) return existing;
+  if (existing) return provedOf(users, existing, reader);
   if (!UUID_V7.test(sub)) return null;
   const remote = await reader.user({ id: sub });
   if (!remote?.active) return null;
+  const email = remote.email.trim().toLowerCase();
   try {
-    return await users.create(
-      {
-        email: remote.email,
-        name: remote.name?.trim() || remote.email,
-      },
+    const created = await users.create(
+      { email, name: remote.name?.trim() || email },
       { id: sub },
     );
+    return remote.emailVerified
+      ? await users.setEmailVerified(created, true)
+      : created;
   } catch (error) {
     const raced = await users.find(sub);
     if (raced) return raced;
-    // The address belongs to another account: no viewer, not a failure.
-    if (error instanceof JanusError) return null;
+    // The address belongs to another account: no viewer (401), logged by sub
+    // only. Any other failure (a store outage included) stays a failure.
+    if (error instanceof JanusError && error.code === "LOGIN_TAKEN") {
+      console.warn("clavix first sight: address already held", { sub });
+      return null;
+    }
     throw error;
+  }
+}
+
+// An unverified account is read at Clavix again (at most once per
+// RECHECK_MS): the flag turns on locally only when Clavix says verified for
+// the very address janus holds, so a new address verified at Clavix never
+// vouches for an old unproved one. A Clavix outage leaves it unverified.
+async function provedOf(
+  users: Auth["accounts"]["user"],
+  user: NonNullable<Awaited<ReturnType<Auth["accounts"]["user"]["find"]>>>,
+  reader: MachineReader,
+) {
+  if (user.emailVerified) return user;
+  const now = Date.now();
+  if (now - (checkedAt.get(user.id) ?? 0) < RECHECK_MS) return user;
+  checkedAt.set(user.id, now);
+  try {
+    const remote = await reader.user({ id: user.id });
+    const same =
+      remote?.emailVerified === true &&
+      remote.email.trim().toLowerCase() === user.email.toLowerCase();
+    return same ? await users.setEmailVerified(user, true) : user;
+  } catch (error) {
+    console.error("clavix e-mail proof unavailable", error);
+    return user;
   }
 }
 
@@ -132,7 +159,7 @@ export function clavixViewerOf(
     const proved = secondFactorOf(principal);
     return {
       ...viewerOf(user),
-      emailVerified: emailVerifiedOf(principal, user.emailVerified),
+      emailVerified: user.emailVerified,
       hasSecondFactor: proved,
       secondFactorToRenew: user.hasSecondFactor && !proved,
       authenticatedAt: authenticatedAtOf(principal),

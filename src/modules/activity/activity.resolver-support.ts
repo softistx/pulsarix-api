@@ -6,6 +6,7 @@ import {
   requirePermission,
   requireViewer,
 } from "../../core/access";
+import { fail } from "../../core/shared/errors";
 import { idOrInvalid } from "../../core/shared/ids";
 import type { Context } from "../../http/context";
 import { issueNotFound } from "../issues/public";
@@ -36,7 +37,7 @@ async function open(ctx: Context, permission: Permission | null) {
     // account deactivated or the key set gone ends the stream (the relay
     // reconnects with a refreshed token).
     if ((await ctx.stillSignedIn()) === null) {
-      throw new Error("no longer allowed");
+      throw fail("auth.errors.unauthenticated", { status: 401 });
     }
     const role = await ctx.services.roleOf(organisationId, viewerId);
     if (
