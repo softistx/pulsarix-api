@@ -14,6 +14,11 @@ type Viewer {
   "Whether a TOTP second factor is active: a sign-in then asks for a code."
   hasSecondFactor: Boolean!
   """
+  Whether the account holds a second factor that this sign-in did not prove:
+  it re-enrols at Clavix (the UI shows a notice). False for any other account.
+  """
+  secondFactorToRenew: Boolean!
+  """
   Whether the account's e-mail is proved (a verification link, a sign-in link, a
   password reset or an invitation proves it). While false, `requestEmailVerification`
   sends the link.

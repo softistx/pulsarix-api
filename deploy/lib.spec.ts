@@ -106,6 +106,26 @@ describe("the compose file", () => {
       expect(rule).toContain(`Host(\`${v("UI_HOSTNAME:?")}\`)`);
   });
 
+  test("Clavix: the webhook path reaches the API, the four secrets are mounted by file", () => {
+    const api = compose
+      .split("\n")
+      .find((l) => l.includes("pulsarix-api.rule="));
+    expect(api).toContain("Path(`/webhooks/clavix`)");
+    for (const name of [
+      "pulsarix-client-secret",
+      "pulsarix-session-secret",
+      "pulsarix-webhook-secret",
+      "pulsarix-machine-client-secret",
+    ]) {
+      expect(compose).toContain(`  ${name}:\n    file: `);
+    }
+    expect(compose).toContain(
+      "CLAVIX_WEBHOOK_SECRET_FILE: /run/secrets/pulsarix-webhook-secret",
+    );
+    // The machine client's scope is requested in code, never a variable.
+    expect(compose).not.toContain("CLAVIX_MACHINE_SCOPE");
+  });
+
   test("every required variable is listed in .env.example", () => {
     const required = [...compose.matchAll(/\$\{([A-Z0-9_]+):\?/g)].map(
       (m) => m[1] as string,

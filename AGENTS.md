@@ -67,7 +67,8 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
 - GraphQL on `/graphql` is the team's transport. The widget's public surface is
   `/public/graphql` plus these `/public/*` routes, the only others: `/public/media/report-files`,
   `/public/live/requests`, `/public/tracking/files`, `/public/requests/files` and
-  `/public/unsubscribe` (intake). Other than the `@softistx/alxia-media` routes under `/media/*`, any REST route is a departure to argue in the PR.
+  `/public/unsubscribe` (intake). Other than the `@softistx/alxia-media` routes under `/media/*` and `POST /webhooks/clavix` (Standard
+  Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`), any REST route is a departure to argue in the PR.
 - Media goes through `@softistx/alxia-media`: keys in the schema, files over a private bucket.
 - `Attachment.url` and `ClientReportFile.url` are deliberate same-origin `/media/<kind>/<key>`
   paths served by the API, not bucket URLs (plan decision D4).

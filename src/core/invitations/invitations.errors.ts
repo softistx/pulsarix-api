@@ -1,5 +1,5 @@
 import { defineCodes } from "../../i18n/define-codes";
-import { fail, invalid } from "../shared/errors";
+import { fail } from "../shared/errors";
 
 // The codes the module answers with (`<module>.errors.<slug>`): the inventory
 // `ErrorCode` (src/i18n/codes.ts) gathers. CONTEXT.md lists them.
@@ -15,10 +15,6 @@ export const codes = defineCodes("invitations", [
 // answer for all, so a token tells nothing.
 export const invalidInvitation = () =>
   fail("invitations.errors.invalid", { status: 400 });
-
-// A new account needs a password to be made.
-export const passwordRequired = () =>
-  invalid([{ path: "password", code: "validation.errors.required" }]);
 
 // The account already holds a role in the organisation.
 export const alreadyMember = () =>

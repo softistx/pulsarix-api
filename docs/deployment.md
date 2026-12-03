@@ -27,7 +27,7 @@ development (`docker-compose.yml`) the published ports are bound to `127.0.0.1`.
 
 One public hostname, `UI_HOSTNAME` (`pulsarix.softistx.com`). Traffic comes visitor, Cloudflare
 (tunnel), cloudflared, Traefik, app. The proxied `*.softistx.com` wildcard already covers the
-name: **never add a DNS record**. The API's router takes `Host(UI_HOSTNAME) && PathPrefix(/public/)`
+name: **never add a DNS record**. The API's router takes `Host(UI_HOSTNAME) && (PathPrefix(/public/) || Path(/webhooks/clavix))`
 (the widget's intake endpoint, priority 100); the UI's router takes the rest. `/graphql` has no
 router: the UI's server calls it by container name.
 

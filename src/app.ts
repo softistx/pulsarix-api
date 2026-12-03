@@ -1,7 +1,12 @@
 import { health } from "@softistx/alxia";
-import { graphql, type ServerContext } from "@softistx/alxia-graphql";
-import { viewerMemberships } from "@softistx/alxia-tenancy";
+import { graphql } from "@softistx/alxia-graphql";
 import { serverAuth } from "./config/auth";
+import { clavixViewer } from "./config/clavix";
+import {
+  clavixWebhookPlugin,
+  serverWebhookSecret,
+  type WebhookSecret,
+} from "./config/clavix-webhooks";
 import {
   type AppTenancy,
   closeDatabases,
@@ -12,12 +17,11 @@ import { serverMedia } from "./config/media";
 import { realtime } from "./config/redis";
 import { type Access, accessOf, type Membership } from "./core/access";
 import type { Auth } from "./core/auth";
-import { janusViewer } from "./core/auth/viewer";
-import { services } from "./core/services";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
-import { type Base, type BaseOptions, createBase } from "./http/context";
+import { type BaseOptions, createBase } from "./http/context";
 import { clientHeader } from "./http/csrf";
+import { graphqlContext } from "./http/graphql-context";
 import { graphqlPlugins } from "./http/graphql-plugins";
 import { schema } from "./http/schema";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
@@ -72,6 +76,9 @@ export type AppOptions = BaseOptions & {
   // The chronix link client (the HTTP one by default, src/modules/time/chronix.client.ts);
   // a spec gives a fake.
   chronix?: ChronixLinkFactory;
+  // The signing secret of POST /webhooks/clavix (CLAVIX_WEBHOOK_SECRET_FILE by
+  // default); without one the route is not mounted. A spec gives its own.
+  webhookSecret?: WebhookSecret;
 };
 
 // The probes (GET /health, GET /ready), then POST and GET /graphql, the one
@@ -80,9 +87,12 @@ export type AppOptions = BaseOptions & {
 // given. /ready answers 503 while MongoDB does not: the core database answers
 // a ping.
 //
-// `auth` is janus (src/core/auth) on the core database: the viewer is read from
-// its sessions (`Authorization: Bearer <janus token>`) unless a spec gives its
-// own `resolveViewer`, and a member's role from its relations unless a spec
+// `auth` is janus (src/core/auth) on the core database, which keeps the
+// accounts and the memberships. The viewer of /graphql and /media is the
+// account of the request's Clavix access token (`clavixViewer`,
+// src/config/clavix.ts; in production the API accepts only Clavix tokens)
+// unless a spec gives its own `resolveViewer` (janus's session, `janusViewer`)
+// or `clavix`, and a member's role from its relations unless a spec
 // gives its own `membership`. `access` is the role -> permission catalogue
 // built from the modules' manifests.
 //
@@ -106,11 +116,15 @@ export function createApp(options: AppOptions = {}) {
     access,
     scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
   });
+  const clavix =
+    options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
+  const webhookSecret = options.webhookSecret ?? serverWebhookSecret();
+  const app = createBase({
+    ...options,
+    ...(clavix && { clavix }),
+  });
   return (
-    createBase({
-      ...options,
-      resolveViewer: options.resolveViewer ?? janusViewer(auth),
-    })
+    app
       .plugin(probes())
       // A body past 100 KiB is refused (413) before it is read, for /graphql
       // below: a query is a few kilobytes (alxia's production guide, "Cap the body").
@@ -127,6 +141,13 @@ export function createApp(options: AppOptions = {}) {
           access,
           scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
         }),
+      )
+      // Clavix's user events (disabled, enabled, deleted), signed; the UI host
+      // forwards this one path to the API (deploy/docker-compose.yaml).
+      .plugin((group) =>
+        webhookSecret.secret || webhookSecret.secretFile
+          ? group.plugin(clavixWebhookPlugin(auth, webhookSecret))
+          : group,
       )
       // The widget's endpoint and the tracking page's: the one unauthenticated
       // surface, with a schema, a CORS policy and rate limits of its own.
@@ -154,6 +175,7 @@ export function createApp(options: AppOptions = {}) {
             access,
             tenancy,
             limits,
+            ...(clavix && { clavix }),
           }),
           plugins: graphqlPlugins,
           ide: "apollo-sandbox",
@@ -168,43 +190,8 @@ export function createApp(options: AppOptions = {}) {
   );
 }
 
-// The per-request context: the kernel's services, the access catalogue, the
-// viewer's memberships and the request's tenant scope.
-type ContextDeps = {
-  auth: Auth;
-  membership: Membership;
-  access: Access;
-  tenancy: AppTenancy;
-  limits?: KernelLimits | undefined;
-};
-
-export function graphqlContext({
-  auth,
-  membership,
-  access,
-  tenancy,
-  limits,
-}: ContextDeps) {
-  // The app's own values (`viewer`…) live in graxia's `serverContext`.
-  return ({
-    request,
-    serverContext: { viewer },
-  }: {
-    request: Request;
-    serverContext: ServerContext<Base["~context"]>;
-  }) => ({
-    services: services({ auth, core: coreMongo, tenancy, request, limits }),
-    access,
-    memberships: viewerMemberships(
-      (organisationId, accountId) =>
-        membership.roleOf(organisationId, accountId),
-      viewer,
-    ),
-    scope: requestScope(tenancy, request, viewer),
-  });
-}
-
-// /health and /ready: Mongo answers a ping within a second.
+// /health and /ready: Mongo answers a ping within a second. Clavix's keys are
+// not part of readiness: an outage answers 503 per request.
 function probes() {
   return health({
     checks: {

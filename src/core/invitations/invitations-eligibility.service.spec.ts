@@ -8,7 +8,7 @@ import {
   uniqueEmail,
 } from "~/auth";
 import { codeOf } from "~/http";
-import { Accept, Invite } from "~/invitations";
+import { Accept, Invite, verifiedAccount } from "~/invitations";
 
 const kit = authApp();
 
@@ -16,23 +16,25 @@ describe("sign-up, invite, accept, role change", () => {
   test("an existing account is linked, an expired link is refused, a member cannot be invited", async () => {
     const { owner, organisation } = await ownerWithOrganisation(kit);
     const asOwner = kit.client(owner.token, { organisation: organisation.id });
-    const existing = await signedUp(kit, "Existing Person");
-    // Its e-mail was never proved, so the invitation proves it and needs the password.
+    const existing = await verifiedAccount(
+      kit,
+      "Existing Person",
+      uniqueEmail(),
+    );
+    const asExisting = kit.client(existing.token);
     await asOwner.call(Invite, {
       input: { email: existing.email, name: "Existing", role: "viewer" },
     });
     await kit.settled();
     const token = tokenSent(kit, existing.email, "invitation");
-    const anonymous = kit.client();
-    expect(codeOf(await anonymous.attempt(Accept, { token }))).toBe(
-      "validation.errors.invalid-input",
+    // Anonymous: the invitee signs in first.
+    expect(codeOf(await kit.client().attempt(Accept, { token }))).toBe(
+      "auth.errors.unauthenticated",
     );
-    const accepted = await anonymous.call<{
-      acceptInvitation: { signIn: { session: { viewer: { id: string } } } };
-    }>(Accept, { token, password: specPassword });
-    expect(accepted.acceptInvitation.signIn.session.viewer.id).toBe(
-      existing.id,
-    );
+    const accepted = await asExisting.call<{
+      acceptInvitation: { linked: boolean };
+    }>(Accept, { token });
+    expect(accepted.acceptInvitation).toEqual({ linked: true });
 
     // A member cannot be invited again.
     expect(
@@ -43,7 +45,7 @@ describe("sign-up, invite, accept, role change", () => {
       ),
     ).toBe("invitations.errors.address-already-member");
 
-    // Now that the e-mail is proved, a second organisation's invitation links the account.
+    // A second organisation's invitation links the same account.
     const other = await ownerWithOrganisation(kit, "Other Org");
     const asOther = kit.client(other.owner.token, {
       organisation: other.organisation.id,
@@ -53,51 +55,66 @@ describe("sign-up, invite, accept, role change", () => {
     });
     await kit.settled();
     const second = tokenSent(kit, existing.email, "invitation");
-    const linked = await anonymous.call<{
-      acceptInvitation: { linked: boolean; signIn: unknown };
-    }>(Accept, {
-      token: second,
-    });
-    expect(linked.acceptInvitation).toEqual({ linked: true, signIn: null });
-    expect(codeOf(await anonymous.attempt(Accept, { token: second }))).toBe(
+    const linked = await asExisting.call<{
+      acceptInvitation: { linked: boolean };
+    }>(Accept, { token: second });
+    expect(linked.acceptInvitation).toEqual({ linked: true });
+    expect(codeOf(await asExisting.attempt(Accept, { token: second }))).toBe(
       "invitations.errors.invalid",
     );
 
     // An expired link is refused.
-    const late = uniqueEmail("late");
+    const late = await verifiedAccount(kit, "Late", uniqueEmail("late"));
     await asOwner.call(Invite, {
-      input: { email: late, name: "Late", role: "viewer" },
+      input: { email: late.email, name: "Late", role: "viewer" },
     });
     kit.clock.advance(8 * 24 * 60 * 60 * 1000);
+    const again = await kit.client().call<{
+      signIn: { session: { token: string } };
+    }>(
+      `mutation($input: SignInInput!) { signIn(input: $input) { session { token } } }`,
+      { input: { email: late.email, password: specPassword } },
+    );
     expect(
       codeOf(
-        await anonymous.attempt(Accept, {
-          token: tokenSent(kit, late, "invitation"),
-          password: specPassword,
-        }),
+        await kit
+          .client(again.signIn.session.token)
+          .attempt(Accept, { token: tokenSent(kit, late.email, "invitation") }),
       ),
     ).toBe("invitations.errors.invalid");
+  });
+
+  test("an invitation sent to another address, or to an unverified one, is refused", async () => {
+    const { owner, organisation } = await ownerWithOrganisation(kit);
+    const asOwner = kit.client(owner.token, { organisation: organisation.id });
+    const email = uniqueEmail("target");
+    await asOwner.call(Invite, {
+      input: { email, name: "Target", role: "viewer" },
+    });
+    await kit.settled();
+    const token = tokenSent(kit, email, "invitation");
+    const stranger = await verifiedAccount(kit, "Stranger", uniqueEmail());
+    expect(
+      codeOf(await kit.client(stranger.token).attempt(Accept, { token })),
+    ).toBe("invitations.errors.invalid");
+    const unverified = await signedUp(kit, "Target", email);
+    expect(
+      codeOf(await kit.client(unverified.token).attempt(Accept, { token })),
+    ).toBe("auth.errors.email-unverified");
   });
 
   test("only an owner invites an owner", async () => {
     const { owner, organisation } = await ownerWithOrganisation(kit);
     const asOwner = kit.client(owner.token, { organisation: organisation.id });
-    const email = uniqueEmail("admin");
+    const admin = await verifiedAccount(kit, "Admin", uniqueEmail("admin"));
     await asOwner.call(Invite, {
-      input: { email, name: "Admin", role: "admin" },
+      input: { email: admin.email, name: "Admin", role: "admin" },
     });
-    const accepted = await kit
-      .client()
-      .call<{ acceptInvitation: { signIn: { session: { token: string } } } }>(
-        Accept,
-        {
-          token: tokenSent(kit, email, "invitation"),
-          password: specPassword,
-        },
-      );
-    const asAdmin = kit.client(accepted.acceptInvitation.signIn.session.token, {
-      organisation: organisation.id,
-    });
+    await kit.settled();
+    await kit
+      .client(admin.token)
+      .call(Accept, { token: tokenSent(kit, admin.email, "invitation") });
+    const asAdmin = kit.client(admin.token, { organisation: organisation.id });
     const refused = await asAdmin.attempt(Invite, {
       input: { email: uniqueEmail(), name: "O", role: "owner" },
     });

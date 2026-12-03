@@ -43,7 +43,7 @@ export function services(deps: {
     roleOf: (organisationId: string, accountId: string) =>
       deps.auth.membership.roleOf(organisationId, accountId),
     // Anonymous, from a mail's link.
-    acceptance: new AcceptanceService(deps.core, deps.auth, localeOfRequest()),
+    acceptance: new AcceptanceService(deps.core, deps.auth),
     // Built once a guard resolved the organisation (src/core/access/guards.ts),
     // for the member who manages: their writes are stamped by `viewerId`.
     members: (organisation: Organisation, viewerId: string) =>

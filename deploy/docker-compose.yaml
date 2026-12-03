@@ -76,6 +76,16 @@ volumes:
 secrets:
   npm_read:
     environment: NPM_SOFTISTX_READ_TOKEN
+  # Clavix (see docs/clavix.md): files on the host, 0400, owned 1000:1000 (the
+  # `bun` user of both images), mounted read-only at /run/secrets/<name>.
+  pulsarix-client-secret:
+    file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-client-secret
+  pulsarix-session-secret:
+    file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-session-secret
+  pulsarix-webhook-secret:
+    file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-webhook-secret
+  pulsarix-machine-client-secret:
+    file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-machine-client-secret
 
 x-common: &common
   restart: unless-stopped
@@ -117,6 +127,18 @@ x-api-env: &api-env
   S3_BUCKET: ${S3_BUCKET:-pulsarix-media}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
   S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  # Clavix, the identity provider (docs/clavix.md): the API verifies its
+  # DPoP-bound access tokens. The audience carries the trailing slash.
+  CLAVIX_ISSUER: ${CLAVIX_ISSUER:-https://pulsarix.clavixid.com}
+  CLAVIX_AUDIENCE: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}/
+  CLAVIX_API_ORIGIN: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
+  CLAVIX_SCOPE: pulsarix:api
+  # Signed user events, POST /webhooks/clavix (the UI host forwards that path).
+  CLAVIX_WEBHOOK_SECRET_FILE: /run/secrets/pulsarix-webhook-secret
+  # The machine client that reads an account at its first sign-in
+  # (clavix:users.read only, requested in code).
+  CLAVIX_MACHINE_CLIENT_ID: pulsarix-machine
+  CLAVIX_MACHINE_SECRET_FILE: /run/secrets/pulsarix-machine-client-secret
 
 services:
   # ── data ────────────────────────────────────────────────────────────────────
@@ -448,6 +470,9 @@ services:
       context: ..
       dockerfile: Dockerfile
       secrets: [npm_read]
+    secrets:
+      - pulsarix-webhook-secret
+      - pulsarix-machine-client-secret
     container_name: ${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api
     # bun spawns children (and runc leaves its own): tini (init) reaps them, else
     # they pile up as zombies.
@@ -477,9 +502,10 @@ services:
       start_interval: 2s
     labels:
       - traefik.enable=true
-      # Only the public intake endpoint is routed (priority above the UI's
-      # catch-all); /graphql is reached by the UI's server, by container name.
-      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.rule=Host(`${UI_HOSTNAME:?}`) && PathPrefix(`/public/`)
+      # Only the public intake endpoint and Clavix's webhook are routed
+      # (priority above the UI's catch-all); /graphql is reached by the UI's
+      # server, by container name.
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.rule=Host(`${UI_HOSTNAME:?}`) && (PathPrefix(`/public/`) || Path(`/webhooks/clavix`))
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.priority=100
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.entrypoints=${TRAEFIK_HTTP_ENTRYPOINTS:-websecure}
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.tls=${TRAEFIK_USE_TLS:-true}
@@ -500,6 +526,9 @@ services:
       context: ${UI_CONTEXT:-../../pulsarix-ui}
       dockerfile: Dockerfile
       secrets: [npm_read]
+    secrets:
+      - pulsarix-client-secret
+      - pulsarix-session-secret
     container_name: ${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui
     depends_on:
       api:
@@ -524,6 +553,17 @@ services:
       # The widget's `dist`, which the UI serves at /widget/v1/*. Without it
       # the route answers 404 in production.
       WIDGET_DIST_DIR: /widget
+      # Sign-in through Clavix (docs/clavix.md): the UI's server holds the
+      # client secret; the browser never sees a token. API_PUBLIC_URL is the
+      # audience's host, API_URL the API by container name.
+      CLAVIX_ISSUER: ${CLAVIX_ISSUER:-https://pulsarix.clavixid.com}
+      CLAVIX_AUDIENCE: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}/
+      CLAVIX_CLIENT_ID: pulsarix
+      CLAVIX_REDIRECT_URI: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}/auth/clavix/callback
+      CLAVIX_CLIENT_SECRET_FILE: /run/secrets/pulsarix-client-secret
+      CLAVIX_SESSION_SECRET_FILE: /run/secrets/pulsarix-session-secret
+      API_PUBLIC_URL: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
+      API_URL: http://${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api:3000
     volumes:
       # pulsarix-widget's built `dist` (`bun run build` there), read only, from
       # WIDGET_DIST (default: the sibling checkout). A missing folder fails

@@ -26,6 +26,14 @@ delete Bun.env["MAIL_URL"];
 delete Bun.env["MAIL_TRANSPORT"];
 delete Bun.env["BUMAIL_API_KEY_FILE"];
 
+// The Clavix resource server `src/app.ts` builds at import (its keys are read
+// only when a request carries a token, so nothing here reaches the network).
+// The specs sign in with janus sessions through `resolveViewer` (test/auth.ts).
+Bun.env["CLAVIX_ISSUER"] = "https://clavix.pulsarix.test";
+Bun.env["CLAVIX_AUDIENCE"] = "https://api.pulsarix.test";
+Bun.env["CLAVIX_API_ORIGIN"] = "https://api.pulsarix.test";
+delete Bun.env["CLAVIX_WEBHOOK_SECRET_FILE"];
+
 // Live events run in the one process (local channels), never through the
 // developer's Redis.
 delete Bun.env["REDIS_URL"];

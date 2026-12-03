@@ -1,11 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import {
-  authApp,
-  ownerWithOrganisation,
-  specPassword,
-  tokenSent,
-  uniqueEmail,
-} from "~/auth";
+import { authApp, ownerWithOrganisation, tokenSent, uniqueEmail } from "~/auth";
 import { Invite } from "~/invitations";
 import { coreMongo } from "../../config/db";
 import { AcceptanceService } from "./invitations.acceptance";
@@ -69,14 +63,17 @@ describe("a failed grant puts the invitation back", () => {
     const logged: string[] = [];
     const service = new AcceptanceService(
       core,
-      { accounts: kit.auth.accounts, membership, clock: kit.auth.clock },
-      "en",
+      { membership, clock: kit.auth.clock },
       (message) => logged.push(message),
     );
     try {
-      await expect(service.accept(token, specPassword)).rejects.toThrow(
-        "grant failed",
-      );
+      await expect(
+        service.accept(token, {
+          id: Bun.randomUUIDv7(),
+          email,
+          emailVerified: true,
+        }),
+      ).rejects.toThrow("grant failed");
     } finally {
       log.mockRestore();
     }
