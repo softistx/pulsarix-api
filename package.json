@@ -49,7 +49,7 @@
     "@softistx/janus": "^0.89.5",
     "@softistx/janus-mail": "^0.26.34",
     "@softistx/janus-mongo": "^0.35.7",
-    "@softistx/janus-social": "^0.13.0",
+    "@softistx/janus-social": "^0.15.0",
     "@softistx/janus-webhooks": "^0.18.6",
     "@softistx/mail": "^1.8.1",
     "@softistx/mail-bumail": "^1.2.2",
@@ -60,7 +60,7 @@
     "@softistx/telemetry": "^0.5.1",
     "dataloader": "^2.2.3",
     "graphql": "^17.0.2",
-    "mongodb": "^7.9.1",
+    "mongodb": "^7.10.0",
     "nodemailer": "^8",
     "pdfjs-dist": "^6.5.0",
     "zod": "^4.6.7"
@@ -76,7 +76,7 @@
     "@types/nodemailer": "^8.0.2",
     "intl-messageformat": "^12.2.1",
     "mongodb-memory-server-core": "^11.4.0",
-    "redis-memory-server": "^0.17.1",
+    "redis-memory-server": "^0.18.1",
     "typescript": "^7.0.2"
   }
 }
