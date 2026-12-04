@@ -76,7 +76,7 @@
     "@types/nodemailer": "^8.0.2",
     "intl-messageformat": "^12.2.1",
     "mongodb-memory-server-core": "^11.4.0",
-    "redis-memory-server": "^0.18.1",
+    "redis-memory-server": "^0.17.1",
     "typescript": "^7.0.2"
   }
 }
