@@ -1,10 +1,11 @@
 import { defineMiddleware } from "@softistx/alxia";
 import { clientHeader } from "../../http/csrf";
-import type { Auth } from "../auth";
+import type { LiveProfiles } from "../auth/live-profile";
 import type { Viewer } from "../auth/viewer";
 
 // GET /media/avatar: the signed-in account's own picture, streamed from the
-// address Clavix gave (`picture`, kept on the account and never in the schema),
+// address Clavix gave (`picture`, read live from the cached profile, never
+// stored and never in the schema),
 // so the browser only ever talks to this API's origin (through the BFF's
 // `/media`). The same CSRF header and Clavix token as the other /media routes.
 // What it fetches and returns is bounded: no redirect followed, an image type
@@ -40,7 +41,7 @@ async function boundedBody(response: Response) {
 }
 
 export function avatarRoutes(
-  auth: Pick<Auth, "accounts">,
+  profiles: Pick<LiveProfiles, "profile">,
   fetcher: AvatarFetch = fetch,
 ) {
   return defineMiddleware<{ viewer: Viewer | null }>()(
@@ -54,10 +55,10 @@ export function avatarRoutes(
       }
       if (!request.headers.get(clientHeader)?.trim()) return refuse(403);
       if (!viewer) return refuse(401);
-      const account = await auth.accounts.user.find(viewer.id);
-      if (!account?.picture) return refuse(404);
+      const picture = (await profiles.profile(viewer.id))?.picture;
+      if (!picture) return refuse(404);
       try {
-        const upstream = await fetcher(account.picture, {
+        const upstream = await fetcher(picture, {
           redirect: "manual",
           signal: AbortSignal.timeout(TIMEOUT_MS),
           headers: { accept: "image/*" },

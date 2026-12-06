@@ -4,6 +4,7 @@ import type { Role } from "./access";
 import { SignInService, ViewerService } from "./accounts";
 import type { Auth } from "./auth";
 import { requireFresh } from "./auth/fresh";
+import type { LiveProfiles } from "./auth/live-profile";
 import type { Viewer } from "./auth/viewer";
 import { AcceptanceService, InvitationsService } from "./invitations";
 import { MembersService } from "./members";
@@ -21,6 +22,8 @@ export function services(deps: {
   request: Request;
   // The rate limits (none without Redis).
   limits?: KernelLimits | undefined;
+  // The live Clavix profiles: other people's names are read through them.
+  profiles: LiveProfiles;
 }) {
   return {
     // The per-address limits of the anonymous mutations (none without Redis).
@@ -52,6 +55,7 @@ export function services(deps: {
         deps.auth,
         organisation,
         viewerId,
+        deps.profiles,
       ),
     invitations: (
       organisation: Organisation,

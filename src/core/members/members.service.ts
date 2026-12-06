@@ -1,6 +1,7 @@
 import type { CoreMongo } from "../../config/db";
 import type { Role } from "../access";
 import type { Auth } from "../auth";
+import type { LiveProfiles } from "../auth/live-profile";
 import { exhausted } from "../shared/errors";
 import { retryWriteConflicts } from "../shared/locked";
 import type { Organisation } from "../tenancy";
@@ -40,6 +41,9 @@ export class MembersService {
     private readonly auth: MembersAuth,
     private readonly organisation: Organisation,
     private readonly viewerId: string,
+    // Other people's names are Clavix's, read live (the stored one is the
+    // fallback while Clavix cannot answer).
+    private readonly profiles: Pick<LiveProfiles, "profiles">,
   ) {}
 
   private get organisationId() {
@@ -49,10 +53,11 @@ export class MembersService {
   private view(
     account: { id: string; name: string; email: string; active: boolean },
     roles: readonly Role[],
+    liveName?: string | null,
   ): MemberView {
     return {
       id: account.id,
-      name: account.name,
+      name: liveName || account.name,
       email: account.email,
       role: roles.length === 1 ? (roles[0] ?? null) : null,
       conflict: roles.length > 1,
@@ -69,10 +74,13 @@ export class MembersService {
       held.map(({ accountId, roles }) => [accountId, roles]),
     );
     const accounts = await this.auth.accounts.user.findMany([...roles.keys()]);
+    const live = await this.profiles.profiles(accounts.map(({ id }) => id));
     return accounts
       .flatMap((account) => {
         const mine = roles.get(account.id);
-        return mine ? [this.view(account, mine)] : [];
+        return mine
+          ? [this.view(account, mine, live.get(account.id)?.name)]
+          : [];
       })
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   }
@@ -145,6 +153,7 @@ export class MembersService {
       this.auth.membership.rolesOf(this.organisationId, accountId),
     ]);
     if (!account || roles.length === 0) throw memberNotFound();
-    return this.view(account, roles);
+    const live = await this.profiles.profiles([account.id]);
+    return this.view(account, roles, live.get(account.id)?.name);
   }
 }

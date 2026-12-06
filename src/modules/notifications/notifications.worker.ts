@@ -1,4 +1,5 @@
 import { serverAuth } from "../../config/auth";
+import { serverProfiles } from "../../config/clavix";
 import { coreMongo, tenancy } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
@@ -21,17 +22,21 @@ export function serverDigestDeps(): DigestDeps {
       (await coreMongo.db.organisations.findById(organisationId))?.name ?? null,
     isMember: async (organisationId, accountId) =>
       (await auth.membership.roleOf(organisationId, accountId)) !== null,
-    accounts: async (ids) =>
-      new Map(
-        (await auth.accounts.user.findMany(ids)).map((account) => [
+    accounts: async (ids) => {
+      const accounts = await auth.accounts.user.findMany(ids);
+      // Names are Clavix's, read live; the stored one is the fallback.
+      const live = await serverProfiles().profiles(ids);
+      return new Map(
+        accounts.map((account) => [
           account.id,
           {
-            name: account.name,
+            name: live.get(account.id)?.name || account.name,
             email: account.email,
             locale: account.locale,
           },
         ]),
-      ),
+      );
+    },
     mailer,
     from: { name: "pulsarix", address: env.MAIL_FROM },
     uiOrigin: env.UI_ORIGIN,

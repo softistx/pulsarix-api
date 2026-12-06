@@ -15,17 +15,14 @@ type Store = ReturnType<typeof createMongoAdapter>;
 
 // What an account holds beside what janus sets (id, emailVerified,
 // hasPassword, hasSecondFactor…): the e-mail it signs in with, a name for the
-// mails and the member lists, and the language its mails are written in.
+// mails and the member lists, and the language its mails are written in. The
+// name is read from Clavix live where it is shown (src/core/auth/live-profile.ts);
+// this one is the first-sight value and the fallback. No picture, given or
+// family name is stored: documents written before still carry them, unread.
 const Account = z.object({
   email: z.email(),
   name: z.string().trim().min(1).max(200),
   locale: z.enum(["en", "fr"]).optional(),
-  // Copied from the Clavix profile (src/core/auth/profile.ts). `picture` is
-  // the provider's URL: server side only, never in the schema.
-  givenName: z.string().trim().max(200).nullable().optional(),
-  familyName: z.string().trim().max(200).nullable().optional(),
-  profileLocale: z.string().trim().max(35).nullable().optional(),
-  picture: z.string().max(2048).nullable().optional(),
 });
 
 export interface AccountsOptions {

@@ -91,21 +91,25 @@ describe("sign-up and sign-in", () => {
     expect(codeOf(last ?? {})).toBe("auth.errors.too-many-attempts");
   });
 
-  test("the account's language and name are its own to change", async () => {
+  test("the account's language is its own to change, its name is not", async () => {
     const account = await signedUp(kit);
     const me = kit.client(account.token);
-    const updated = await me.call<{
-      updateViewer: { name: string; language: string };
-    }>(
-      `mutation { updateViewer(input: { name: "Ada K.", language: FR }) { name language } }`,
+    const updated = await me.call<{ updateViewer: { language: string } }>(
+      `mutation { updateViewer(input: { language: FR }) { language } }`,
     );
-    expect(updated.updateViewer).toEqual({ name: "Ada K.", language: "FR" });
+    expect(updated.updateViewer).toEqual({ language: "FR" });
     expect(
       codeOf(
         await me.attempt(
-          `mutation { updateViewer(input: { name: null }) { name } }`,
+          `mutation { updateViewer(input: { language: null }) { language } }`,
         ),
       ),
     ).toBe("validation.errors.invalid-input");
+    // The name is Clavix's: the input no longer has it.
+    expect(
+      await me.attempt(
+        `mutation { updateViewer(input: { name: "Ada K." }) { id } }`,
+      ),
+    ).toHaveProperty("errors");
   });
 });

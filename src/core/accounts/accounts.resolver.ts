@@ -1,6 +1,7 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { permissionsOfAccount, requireViewer } from "../access";
 import { consumeOrRefuse, throttleIp } from "../shared/throttle";
+import { liveOf } from "./accounts.utils";
 
 // The account flows are anonymous by nature (sign-up, sign-in, links, the
 // second factor's challenge); `viewer` reads the context's viewer and refuses
@@ -12,7 +13,20 @@ export const accounts: Resolvers = {
   },
   Viewer: {
     language: ({ locale }) => (locale ? (locale === "en" ? "EN" : "FR") : null),
-    locale: ({ profileLocale }) => profileLocale ?? null,
+    // The profile fields are read live from Clavix (cached 5 minutes per
+    // account, src/core/auth/live-profile.ts); a janus session's account has no
+    // Clavix profile, and an unreachable Clavix reads as unset (`name` then
+    // falls back to the account's own).
+    name: async (viewer, _, ctx) =>
+      (await liveOf(viewer, ctx))?.name || viewer.name,
+    givenName: async (viewer, _, ctx) =>
+      (await liveOf(viewer, ctx))?.givenName ?? null,
+    familyName: async (viewer, _, ctx) =>
+      (await liveOf(viewer, ctx))?.familyName ?? null,
+    locale: async (viewer, _, ctx) =>
+      (await liveOf(viewer, ctx))?.locale ?? null,
+    hasPicture: async (viewer, _, ctx) =>
+      Boolean((await liveOf(viewer, ctx))?.picture),
     permissions: () => [...permissionsOfAccount()],
   },
   Mutation: {

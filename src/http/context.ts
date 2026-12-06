@@ -6,6 +6,7 @@ import { StoreFailure } from "@softistx/janus";
 import type { AppTenancy } from "../config/db";
 import { env } from "../config/env";
 import type { Access, Role } from "../core/access";
+import type { LiveProfiles } from "../core/auth/live-profile";
 import {
   anonymous,
   type ResolveViewer,
@@ -103,6 +104,8 @@ export type Context = Readonly<
       // The viewer of the request's token read again, null once it no longer
       // authenticates (a stream's check, src/modules/activity).
       stillSignedIn: () => Promise<Viewer | null>;
+      // The Clavix profiles, read live and cached 5 minutes per account.
+      profiles: LiveProfiles;
     }
   >
 >;
