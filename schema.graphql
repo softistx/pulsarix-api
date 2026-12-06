@@ -1689,8 +1689,9 @@ type Mutation {
   """
   updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID!): Status!
   """
-  Updates the signed-in account's own name and preferred language; nothing else
-  (not the e-mail, not the roles). Fields left out are kept. 401
+  Updates the signed-in account's preferred language; nothing else (the name and
+  the photo are read-only here, they are changed at Clavix; not the e-mail, not
+  the roles). Fields left out are kept. 401
   `auth.errors.unauthenticated`; 400 `validation.errors.invalid-input`.
   """
   updateViewer(input: UpdateViewerInput!): Viewer!
@@ -2588,10 +2589,6 @@ input UpdateStatusInput {
 input UpdateViewerInput {
   """The account's preferred language. Left out keeps it; null is refused."""
   language: Language
-  """
-  Null is refused (400 `validation.errors.required`): the name cannot be cleared.
-  """
-  name: String @constraint(minLength: 1, maxLength: 200)
 }
 
 """A field left out stays as it is; null is refused."""
@@ -2632,12 +2629,12 @@ type Viewer {
   sends the link.
   """
   emailVerified: Boolean!
-  """The family name of the profile kept at Clavix, or null."""
+  """The family name of the profile at Clavix, read live, or null."""
   familyName: String
-  """The given name of the profile kept at Clavix, or null."""
+  """The given name of the profile at Clavix, read live, or null."""
   givenName: String
   """
-  Whether the account has a picture. It is served by the API's
+  Whether the profile at Clavix has a picture (read live). It is served by the API's
   `GET /media/avatar` (through the BFF's `/media` route): the provider's address
   never reaches the browser.
   """
@@ -2650,9 +2647,12 @@ type Viewer {
   """The account's preferred language, or null when it never chose."""
   language: Language
   """
-  The profile's language tag at Clavix (`fr-CA`), or null; `language` is the app's own.
+  The profile's language tag at Clavix (`fr-CA`), read live, or null; `language` is the app's own.
   """
   locale: String
+  """
+  The name of the profile at Clavix, read live (the app keeps no copy); read-only here.
+  """
   name: String!
   """
   What the account may do whatever organisations it belongs to:

@@ -12,12 +12,7 @@ import {
 import { redisDpopReplayStore } from "@softistx/alxia-redis";
 import { JanusError } from "@softistx/janus";
 import type { Auth } from "../core/auth";
-import {
-  type Profile,
-  profileOfClaims,
-  profileOfUser,
-  profilePatch,
-} from "../core/auth/profile";
+import { type LiveProfiles, liveProfiles } from "../core/auth/live-profile";
 import { type Viewer, viewerOf } from "../core/auth/viewer";
 import { realtime } from "./redis";
 
@@ -80,6 +75,14 @@ export function serverMachine(): MachineReader {
   return machine;
 }
 
+// The live profile reads of the server (the machine client, at most 5 minutes
+// per `sub`): the app keeps no copy of the user's name or picture.
+let profiles: LiveProfiles | undefined;
+export function serverProfiles(): LiveProfiles {
+  profiles ??= liveProfiles(() => (query) => serverMachine().user(query));
+  return profiles;
+}
+
 // Clavix access tokens carry no e-mail claim, so an address is proved by the
 // janus record or by the Clavix account (`emailVerified` of the machine read).
 // An unverified local account re-reads Clavix at most once per this delay.
@@ -105,7 +108,7 @@ async function accountOf(
   const email = remote.email.trim().toLowerCase();
   try {
     const created = await users.create(
-      { email, name: remote.name?.trim() || email, ...profileOfUser(remote) },
+      { email, name: remote.name?.trim() || email },
       { id: sub },
     );
     return remote.emailVerified
@@ -149,30 +152,6 @@ async function provedOf(
   }
 }
 
-type Users = Auth["accounts"]["user"];
-type Account = NonNullable<Awaited<ReturnType<Users["find"]>>>;
-
-// Copies a profile onto the account when it differs, and answers the account as
-// it is then. `language` lets the profile's language replace the account's own
-// (a change made at Clavix); a sign-in only fills an empty one. A store that
-// cannot write leaves the account as it was: the profile never blocks a
-// sign-in, the next one writes it.
-export async function syncProfile(
-  users: Users,
-  user: Account,
-  profile: Profile,
-  { language }: { language: boolean },
-): Promise<Account> {
-  const patch = profilePatch(user, profile, { language });
-  if (Object.keys(patch).length === 0) return user;
-  try {
-    return await users.update(user.id, patch);
-  } catch (error) {
-    console.error("clavix profile not stored", { sub: user.id }, error);
-    return user;
-  }
-}
-
 // The principal's account as the API's viewer: the janus account read now (or
 // made on first sight), no janus session (`sessionId` and `sessionExpiresAt`
 // stay null), and the sign-in time of the token as `authenticatedAt`. Null for
@@ -186,13 +165,7 @@ export function clavixViewerOf(
       user: (query) => reader().user(query),
     });
     if (!found || found.active === false) return null;
-    // The token's profile claims, when it carries any.
-    const user = await syncProfile(
-      auth.accounts.user,
-      found,
-      profileOfClaims(principal.claims),
-      { language: false },
-    );
+    const user = found;
     const proved = secondFactorOf(principal);
     return {
       ...viewerOf(user),

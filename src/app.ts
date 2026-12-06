@@ -1,7 +1,11 @@
 import { health } from "@softistx/alxia";
 import { graphql } from "@softistx/alxia-graphql";
 import { serverAuth } from "./config/auth";
-import { clavixViewer, type MachineReader } from "./config/clavix";
+import {
+  clavixViewer,
+  type MachineReader,
+  serverProfiles,
+} from "./config/clavix";
 import {
   clavixWebhookPlugin,
   serverWebhookSecret,
@@ -18,6 +22,7 @@ import { realtime } from "./config/redis";
 import { type Access, accessOf, type Membership } from "./core/access";
 import { type AvatarFetch, avatarRoutes } from "./core/accounts/avatar.routes";
 import type { Auth } from "./core/auth";
+import { liveProfiles } from "./core/auth/live-profile";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
 import { type BaseOptions, createBase } from "./http/context";
@@ -80,7 +85,7 @@ export type AppOptions = BaseOptions & {
   // The signing secret of POST /webhooks/clavix (CLAVIX_WEBHOOK_SECRET_FILE by
   // default); without one the route is not mounted. A spec gives its own.
   webhookSecret?: WebhookSecret;
-  // The machine reader of the Clavix profile events (the server's by default).
+  // The machine reader of the live Clavix profiles (the server's by default).
   clavixReader?: () => MachineReader;
   // How GET /media/avatar reaches the picture's address (`fetch`); a spec gives a fake.
   avatarFetch?: AvatarFetch;
@@ -124,6 +129,12 @@ export function createApp(options: AppOptions = {}) {
   const clavix =
     options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
   const webhookSecret = options.webhookSecret ?? serverWebhookSecret();
+  // The live Clavix profile reads (cached 5 minutes per account): a spec's
+  // reader gets a cache of its own.
+  const { clavixReader } = options;
+  const profiles = clavixReader
+    ? liveProfiles(() => (query) => clavixReader().user(query))
+    : serverProfiles();
   const app = createBase({
     ...options,
     ...(clavix && { clavix }),
@@ -134,7 +145,7 @@ export function createApp(options: AppOptions = {}) {
       // The account's own picture, from the address Clavix gave it
       // (src/core/accounts/avatar.routes.ts); the /media guard below is the
       // organisation's files, not this.
-      .use(avatarRoutes(auth, options.avatarFetch))
+      .use(avatarRoutes(profiles, options.avatarFetch))
       // A body past 100 KiB is refused (413) before it is read, for /graphql
       // below: a query is a few kilobytes (alxia's production guide, "Cap the body").
       .bodyLimit(BODY_LIMIT)
@@ -155,9 +166,7 @@ export function createApp(options: AppOptions = {}) {
       // forwards this one path to the API (deploy/docker-compose.yaml).
       .plugin((group) =>
         webhookSecret.secret || webhookSecret.secretFile
-          ? group.plugin(
-              clavixWebhookPlugin(auth, webhookSecret, options.clavixReader),
-            )
+          ? group.plugin(clavixWebhookPlugin(auth, webhookSecret, profiles))
           : group,
       )
       // The widget's endpoint and the tracking page's: the one unauthenticated
@@ -186,6 +195,7 @@ export function createApp(options: AppOptions = {}) {
             access,
             tenancy,
             limits,
+            profiles,
             ...(clavix && { clavix }),
           }),
           plugins: graphqlPlugins,

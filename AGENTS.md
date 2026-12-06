@@ -69,8 +69,12 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
   `/public/live/requests`, `/public/tracking/files`, `/public/requests/files` and
   `/public/unsubscribe` (intake). Other than the `@softistx/alxia-media` routes under `/media/*` and `POST /webhooks/clavix` (Standard
   Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`) and `GET /media/avatar` (the viewer's own picture,
-  streamed from the address Clavix gave, never a URL in the schema; the PR argues the departure: no bucket copy yet),
+  streamed from the address Clavix gave, read live and never stored, never a URL in the schema; the PR argues the departure: no bucket copy yet),
   any REST route is a departure to argue in the PR.
+- **No copy of the user's identity** (owner, 2026-12-06): the name, given and family names, language tag and picture
+  are Clavix's, read live through the machine client (`src/core/auth/live-profile.ts`, at most 5 minutes per `sub`,
+  `forgetProfile` on a profile webhook) and read-only in the app. The account keeps only its first-sight `name`, the
+  fallback while Clavix cannot answer; `UpdateViewerInput` has `language` only.
 - Media goes through `@softistx/alxia-media`: keys in the schema, files over a private bucket.
 - `Attachment.url` and `ClientReportFile.url` are deliberate same-origin `/media/<kind>/<key>`
   paths served by the API, not bucket URLs (plan decision D4).

@@ -13,11 +13,22 @@ async function asked(
   const user = await kit.auth.accounts.user.create({
     email: uniqueEmail("av"),
     name: "Av",
-    ...(over.picture !== null && {
-      picture: over.picture ?? "https://media.clavix.test/a.png",
-    }),
   });
-  const run = avatarRoutes(kit.auth, fetcher) as unknown as (
+  const picture =
+    over.picture === null
+      ? null
+      : (over.picture ?? "https://media.clavix.test/a.png");
+  // The picture comes from the live profile, never from the account.
+  const profiles = {
+    profile: async () => ({
+      name: "Av",
+      givenName: null,
+      familyName: null,
+      locale: null,
+      picture,
+    }),
+  };
+  const run = avatarRoutes(profiles, fetcher) as unknown as (
     ctx: unknown,
     next: () => Promise<Response>,
   ) => Promise<Response>;

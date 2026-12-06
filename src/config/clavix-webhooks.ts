@@ -10,8 +10,7 @@ import {
   redisWebhookStatusOrderStore,
 } from "@softistx/alxia-redis";
 import type { Auth } from "../core/auth";
-import { profileOfUser } from "../core/auth/profile";
-import { type MachineReader, serverMachine, syncProfile } from "./clavix";
+import type { LiveProfiles } from "../core/auth/live-profile";
 import { realtime } from "./redis";
 
 // Clavix's user events, POST /webhooks/clavix (Standard Webhooks, signed).
@@ -20,11 +19,9 @@ import { realtime } from "./redis";
 // owner's decision, never an event.
 //
 // The profile events (`user.profileUpdated`, `user.avatarChanged`,
-// `user.avatarRemoved`) carry the user's identifiers only: the handler reads
-// the user again through the machine client and stores the names, the language
-// and the picture's address on the account. A removed avatar clears the
-// picture whatever the read says. A user Clavix no longer knows is left to
-// `user.deleted`.
+// `user.avatarRemoved`) carry the user's identifiers only, and the app keeps no
+// copy of the profile: each one just drops the cached live read
+// (`forgetProfile`), so the next request reads Clavix again. Nothing is written.
 //
 // The route exists only once CLAVIX_WEBHOOK_SECRET_FILE is set; without it the
 // path is unrouted (404) and nothing else changes.
@@ -41,38 +38,17 @@ export const serverWebhookSecret = (): WebhookSecret => ({
 export function clavixWebhookPlugin(
   auth: Pick<Auth, "accounts">,
   { secret, secretFile }: WebhookSecret,
-  reader: () => MachineReader = serverMachine,
+  profiles: Pick<LiveProfiles, "forgetProfile">,
 ) {
   const users = auth.accounts.user;
   const client = realtime.client;
   const deactivate = async ({ user }: { user: { id: string } }) => {
     await users.setActive(user.id, false);
   };
-  // At-least-once and idempotent: a repeat writes the same values.
-  const refresh =
-    (cleared: boolean) =>
-    async ({
-      user,
-      event,
-    }: {
-      user: { id: string };
-      event: { sub: string };
-    }) => {
-      const remote = await reader().user({ id: event.sub });
-      const current = remote && (await users.find(user.id));
-      if (!remote || !current) return;
-      const name = remote.name?.trim();
-      await syncProfile(
-        users,
-        current,
-        {
-          ...profileOfUser(remote),
-          ...(name && { name }),
-          ...(cleared && { picture: null }),
-        },
-        { language: true },
-      );
-    };
+  // At-least-once and idempotent: forgetting twice is forgetting once.
+  const forget = async ({ event }: { event: { sub: string } }) => {
+    profiles.forgetProfile(event.sub);
+  };
   return clavixWebhookRoute(
     clavixWebhooks({
       ...(secret && { secret }),
@@ -92,9 +68,9 @@ export function clavixWebhookPlugin(
           await users.setActive(user.id, true);
         },
         "user.deleted": deactivate,
-        "user.profileUpdated": refresh(false),
-        "user.avatarChanged": refresh(false),
-        "user.avatarRemoved": refresh(true),
+        "user.profileUpdated": forget,
+        "user.avatarChanged": forget,
+        "user.avatarRemoved": forget,
       },
       onLog: (event) => console.warn("clavix webhook", event),
     }),

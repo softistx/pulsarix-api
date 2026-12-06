@@ -1,5 +1,6 @@
 import type { Session } from "@softistx/janus";
 import { isLocale, type Locale } from "../../i18n/locale";
+import type { LiveProfiles } from "../auth/live-profile";
 import { type Viewer, viewerOf } from "../auth/viewer";
 
 export type Account = Parameters<typeof viewerOf>[0];
@@ -53,3 +54,9 @@ export const accountLocale = (
   user: { locale?: string | null | undefined },
   fallback: Locale,
 ): Locale => (isLocale(user.locale) ? user.locale : fallback);
+
+// The viewer's live Clavix profile; a janus session's account has none.
+export const liveOf = (
+  viewer: { id: string; sessionId: string | null },
+  ctx: { profiles: Pick<LiveProfiles, "profile"> },
+) => (viewer.sessionId === null ? ctx.profiles.profile(viewer.id) : null);

@@ -4,6 +4,7 @@ import { viewerMemberships } from "@softistx/alxia-tenancy";
 import { type AppTenancy, coreMongo } from "../config/db";
 import type { Access, Membership } from "../core/access";
 import type { Auth } from "../core/auth";
+import type { LiveProfiles } from "../core/auth/live-profile";
 import type { Viewer } from "../core/auth/viewer";
 import { services } from "../core/services";
 import type { KernelLimits } from "../core/shared/limits";
@@ -18,6 +19,7 @@ type ContextDeps = {
   access: Access;
   tenancy: AppTenancy;
   limits?: KernelLimits | undefined;
+  profiles: LiveProfiles;
   clavix?: ClavixResource<Viewer> | undefined;
 };
 
@@ -27,6 +29,7 @@ export function graphqlContext({
   access,
   tenancy,
   limits,
+  profiles,
   clavix,
 }: ContextDeps) {
   // The app's own values (`viewer`…) live in graxia's `serverContext`.
@@ -37,7 +40,15 @@ export function graphqlContext({
     request: Request;
     serverContext: ServerContext<Base["~context"]>;
   }) => ({
-    services: services({ auth, core: coreMongo, tenancy, request, limits }),
+    services: services({
+      auth,
+      core: coreMongo,
+      tenancy,
+      request,
+      limits,
+      profiles,
+    }),
+    profiles,
     access,
     memberships: viewerMemberships(
       (organisationId, accountId) =>

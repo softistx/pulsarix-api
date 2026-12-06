@@ -9,13 +9,6 @@ export interface Viewer {
   name: string;
   // The account's preferred language; null or absent when it never did.
   locale?: Locale | null;
-  // The names and language tag of the Clavix profile (null when unset).
-  givenName?: string | null;
-  familyName?: string | null;
-  profileLocale?: string | null;
-  // Whether the account has a picture to serve (`GET /media/avatar`); the
-  // provider's URL itself is never in the viewer.
-  hasPicture?: boolean;
   // Whether the account's TOTP second factor is active.
   hasSecondFactor: boolean;
   // Whether the account's e-mail is proved (a link or an invitation proves it).
@@ -48,10 +41,6 @@ export const viewerOf = (
     email: string;
     name: string;
     locale?: Locale | undefined;
-    givenName?: string | null | undefined;
-    familyName?: string | null | undefined;
-    profileLocale?: string | null | undefined;
-    picture?: string | null | undefined;
     hasSecondFactor?: boolean;
     emailVerified?: boolean;
   },
@@ -61,10 +50,6 @@ export const viewerOf = (
   email: user.email,
   name: user.name,
   locale: user.locale ?? null,
-  givenName: user.givenName ?? null,
-  familyName: user.familyName ?? null,
-  profileLocale: user.profileLocale ?? null,
-  hasPicture: Boolean(user.picture),
   hasSecondFactor: user.hasSecondFactor ?? false,
   emailVerified: user.emailVerified ?? false,
   sessionExpiresAt: session?.expiresAt ?? null,

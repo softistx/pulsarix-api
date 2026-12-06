@@ -7,7 +7,7 @@ import { type Viewer, viewerOf } from "../../auth/viewer";
 import { invalid, required } from "../../shared/errors";
 import { authCall } from "../accounts.errors";
 
-// What the signed-in account does to itself: its name and language, its
+// What the signed-in account does to itself: its language, its
 // password, its second factor, a step-up. Built for the request's viewer (a
 // guard already refused an anonymous one), it touches that account only.
 export class ViewerService {
@@ -22,31 +22,21 @@ export class ViewerService {
     return this.auth.accounts.user;
   }
 
-  // Name and language only, whatever else the account holds (e-mail, roles).
-  // A field left out keeps its value; a null one is refused.
-  async update(input: { name?: string | null; language?: "EN" | "FR" | null }) {
-    const name = input.name?.trim();
-    const issues = [
-      ...required(input, ["name", "language"]),
-      ...(name === ""
-        ? [{ path: "name", code: "validation.errors.required" as const }]
-        : []),
-    ];
+  // The language only, whatever else the account holds (e-mail, roles): the
+  // name and the photo are Clavix's, read live and never written here. A field
+  // left out keeps its value; a null one is refused.
+  async update(input: { language?: "EN" | "FR" | null }) {
+    const issues = required(input, ["language"]);
     if (issues.length > 0) throw invalid(issues);
-    const patch: { name?: string; locale?: "en" | "fr" } = {};
-    if (name) patch.name = name;
+    const patch: { locale?: "en" | "fr" } = {};
     if (input.language !== undefined && input.language !== null) {
       patch.locale = input.language === "EN" ? "en" : "fr";
     }
     if (Object.keys(patch).length === 0) return this.viewer;
     const user = await authCall(() => this.users.update(this.viewer.id, patch));
     // The request's own proofs stay (a Clavix viewer's second factor and
-    // e-mail come from its token): only the name and the language change.
-    return {
-      ...this.viewer,
-      name: user.name,
-      locale: user.locale ?? null,
-    };
+    // e-mail come from its token): only the language changes.
+    return { ...this.viewer, locale: user.locale ?? null };
   }
 
   // janus checks the current password and the policy (the same minimum as a
