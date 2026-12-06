@@ -1,7 +1,7 @@
 import { health } from "@softistx/alxia";
 import { graphql } from "@softistx/alxia-graphql";
 import { serverAuth } from "./config/auth";
-import { clavixViewer } from "./config/clavix";
+import { clavixViewer, type MachineReader } from "./config/clavix";
 import {
   clavixWebhookPlugin,
   serverWebhookSecret,
@@ -16,6 +16,7 @@ import {
 import { serverMedia } from "./config/media";
 import { realtime } from "./config/redis";
 import { type Access, accessOf, type Membership } from "./core/access";
+import { type AvatarFetch, avatarRoutes } from "./core/accounts/avatar.routes";
 import type { Auth } from "./core/auth";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
@@ -79,6 +80,10 @@ export type AppOptions = BaseOptions & {
   // The signing secret of POST /webhooks/clavix (CLAVIX_WEBHOOK_SECRET_FILE by
   // default); without one the route is not mounted. A spec gives its own.
   webhookSecret?: WebhookSecret;
+  // The machine reader of the Clavix profile events (the server's by default).
+  clavixReader?: () => MachineReader;
+  // How GET /media/avatar reaches the picture's address (`fetch`); a spec gives a fake.
+  avatarFetch?: AvatarFetch;
 };
 
 // The probes (GET /health, GET /ready), then POST and GET /graphql, the one
@@ -126,6 +131,10 @@ export function createApp(options: AppOptions = {}) {
   return (
     app
       .plugin(probes())
+      // The account's own picture, from the address Clavix gave it
+      // (src/core/accounts/avatar.routes.ts); the /media guard below is the
+      // organisation's files, not this.
+      .use(avatarRoutes(auth, options.avatarFetch))
       // A body past 100 KiB is refused (413) before it is read, for /graphql
       // below: a query is a few kilobytes (alxia's production guide, "Cap the body").
       .bodyLimit(BODY_LIMIT)
@@ -146,7 +155,9 @@ export function createApp(options: AppOptions = {}) {
       // forwards this one path to the API (deploy/docker-compose.yaml).
       .plugin((group) =>
         webhookSecret.secret || webhookSecret.secretFile
-          ? group.plugin(clavixWebhookPlugin(auth, webhookSecret))
+          ? group.plugin(
+              clavixWebhookPlugin(auth, webhookSecret, options.clavixReader),
+            )
           : group,
       )
       // The widget's endpoint and the tracking page's: the one unauthenticated

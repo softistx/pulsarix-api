@@ -20,6 +20,12 @@ const Account = z.object({
   email: z.email(),
   name: z.string().trim().min(1).max(200),
   locale: z.enum(["en", "fr"]).optional(),
+  // Copied from the Clavix profile (src/core/auth/profile.ts). `picture` is
+  // the provider's URL: server side only, never in the schema.
+  givenName: z.string().trim().max(200).nullable().optional(),
+  familyName: z.string().trim().max(200).nullable().optional(),
+  profileLocale: z.string().trim().max(35).nullable().optional(),
+  picture: z.string().max(2048).nullable().optional(),
 });
 
 export interface AccountsOptions {

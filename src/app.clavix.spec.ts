@@ -63,6 +63,74 @@ describe("the Clavix webhook route", () => {
   });
 });
 
+describe("the Clavix profile events", () => {
+  const kit = authApp();
+  const { auth } = kit;
+  const remote = {
+    id: "",
+    email: "p@pulsarix.test",
+    name: "Pat New",
+    givenName: "Pat",
+    familyName: "New",
+    locale: "fr-CA",
+    picture: "https://media.clavix.test/p.png" as string | null,
+  };
+  const reader = (sub: string) => () => ({
+    user: async () => ({ ...remote, id: sub }) as never,
+  });
+
+  test("a profile update re-reads the user and stores it, an avatar removal clears the picture", async () => {
+    const user = await auth.accounts.user.create({
+      email: uniqueEmail("pe"),
+      name: "Pat Old",
+    });
+    const app = createApp({
+      auth,
+      webhookSecret: { secret },
+      clavixReader: reader(user.id),
+    });
+    const send = (type: string, id: string) =>
+      app.fetch(delivery(secret, type, user.id, id));
+
+    expect((await send("user.profileUpdated", "msg_p1")).status).toBe(200);
+    expect(await auth.accounts.user.find(user.id)).toMatchObject({
+      name: "Pat New",
+      givenName: "Pat",
+      familyName: "New",
+      profileLocale: "fr-CA",
+      locale: "fr",
+      picture: "https://media.clavix.test/p.png",
+    });
+
+    // The read is stale (still a picture): the removal event wins.
+    expect((await send("user.avatarRemoved", "msg_p2")).status).toBe(200);
+    expect((await auth.accounts.user.find(user.id))?.picture).toBeNull();
+
+    remote.picture = "https://media.clavix.test/q.png";
+    expect((await send("user.avatarChanged", "msg_p3")).status).toBe(200);
+    expect((await auth.accounts.user.find(user.id))?.picture).toBe(
+      "https://media.clavix.test/q.png",
+    );
+  });
+
+  test("a user Clavix no longer knows is left alone", async () => {
+    const user = await auth.accounts.user.create({
+      email: uniqueEmail("pg"),
+      name: "Gone",
+    });
+    const app = createApp({
+      auth,
+      webhookSecret: { secret },
+      clavixReader: () => ({ user: async () => null }),
+    });
+    const response = await app.fetch(
+      delivery(secret, "user.profileUpdated", user.id, "msg_p4"),
+    );
+    expect(response.status).toBe(200);
+    expect((await auth.accounts.user.find(user.id))?.name).toBe("Gone");
+  });
+});
+
 describe("webhook replays", () => {
   const kit = authApp();
   const { auth } = kit;

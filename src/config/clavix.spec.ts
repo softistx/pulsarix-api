@@ -76,6 +76,55 @@ describe("clavixViewerOf", () => {
     });
   });
 
+  test("the token's profile claims are stored, an absent claim clears nothing", async () => {
+    const user = await kit.auth.accounts.user.create({
+      email: uniqueEmail("pr"),
+      name: "Prof",
+    });
+    const first = await viewerOf(
+      principalOf(user.id, {
+        given_name: "Ada",
+        family_name: "Lovelace",
+        locale: "fr-CA",
+        picture: "https://media.clavix.test/a.png",
+      }),
+    );
+    expect(first).toMatchObject({
+      givenName: "Ada",
+      familyName: "Lovelace",
+      profileLocale: "fr-CA",
+      locale: "fr",
+      hasPicture: true,
+    });
+    const stored = await kit.auth.accounts.user.find(user.id);
+    expect(stored?.picture).toBe("https://media.clavix.test/a.png");
+    // A token without the claims leaves the profile as it is.
+    expect(await viewerOf(principalOf(user.id))).toMatchObject({
+      givenName: "Ada",
+      hasPicture: true,
+    });
+  });
+
+  test("a first sight stores the profile Clavix has of the user", async () => {
+    const sub = Bun.randomUUIDv7();
+    const viewer = await clavixViewerOf(kit.auth, () => ({
+      user: async () =>
+        remoteOf(sub, {
+          email: uniqueEmail("fp"),
+          givenName: "Grace",
+          familyName: "Hopper",
+          locale: "en-US",
+          picture: "https://media.clavix.test/g.png",
+        }),
+    }))(principalOf(sub));
+    expect(viewer).toMatchObject({
+      givenName: "Grace",
+      familyName: "Hopper",
+      profileLocale: "en-US",
+      hasPicture: true,
+    });
+  });
+
   test("a deactivated account has no viewer", async () => {
     const user = await kit.auth.accounts.user.create({
       email: uniqueEmail("off"),

@@ -68,7 +68,9 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
   `/public/graphql` plus these `/public/*` routes, the only others: `/public/media/report-files`,
   `/public/live/requests`, `/public/tracking/files`, `/public/requests/files` and
   `/public/unsubscribe` (intake). Other than the `@softistx/alxia-media` routes under `/media/*` and `POST /webhooks/clavix` (Standard
-  Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`), any REST route is a departure to argue in the PR.
+  Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`) and `GET /media/avatar` (the viewer's own picture,
+  streamed from the address Clavix gave, never a URL in the schema; the PR argues the departure: no bucket copy yet),
+  any REST route is a departure to argue in the PR.
 - Media goes through `@softistx/alxia-media`: keys in the schema, files over a private bucket.
 - `Attachment.url` and `ClientReportFile.url` are deliberate same-origin `/media/<kind>/<key>`
   paths served by the API, not bucket URLs (plan decision D4).
