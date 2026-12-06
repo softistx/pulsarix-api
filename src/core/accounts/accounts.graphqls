@@ -11,6 +11,18 @@ type Viewer {
   name: String!
   "The account's preferred language, or null when it never chose."
   language: Language
+  "The given name of the profile kept at Clavix, or null."
+  givenName: String
+  "The family name of the profile kept at Clavix, or null."
+  familyName: String
+  "The profile's language tag at Clavix (`fr-CA`), or null; `language` is the app's own."
+  locale: String
+  """
+  Whether the account has a picture. It is served by the API's
+  `GET /media/avatar` (through the BFF's `/media` route): the provider's address
+  never reaches the browser.
+  """
+  hasPicture: Boolean!
   "Whether a TOTP second factor is active: a sign-in then asks for a code."
   hasSecondFactor: Boolean!
   """

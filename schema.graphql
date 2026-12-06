@@ -2632,6 +2632,16 @@ type Viewer {
   sends the link.
   """
   emailVerified: Boolean!
+  """The family name of the profile kept at Clavix, or null."""
+  familyName: String
+  """The given name of the profile kept at Clavix, or null."""
+  givenName: String
+  """
+  Whether the account has a picture. It is served by the API's
+  `GET /media/avatar` (through the BFF's `/media` route): the provider's address
+  never reaches the browser.
+  """
+  hasPicture: Boolean!
   """
   Whether a TOTP second factor is active: a sign-in then asks for a code.
   """
@@ -2639,6 +2649,10 @@ type Viewer {
   id: ID!
   """The account's preferred language, or null when it never chose."""
   language: Language
+  """
+  The profile's language tag at Clavix (`fr-CA`), or null; `language` is the app's own.
+  """
+  locale: String
   name: String!
   """
   What the account may do whatever organisations it belongs to:

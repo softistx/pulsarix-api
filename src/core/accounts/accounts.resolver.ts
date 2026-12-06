@@ -12,6 +12,7 @@ export const accounts: Resolvers = {
   },
   Viewer: {
     language: ({ locale }) => (locale ? (locale === "en" ? "EN" : "FR") : null),
+    locale: ({ profileLocale }) => profileLocale ?? null,
     permissions: () => [...permissionsOfAccount()],
   },
   Mutation: {
