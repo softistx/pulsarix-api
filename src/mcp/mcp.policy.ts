@@ -1,0 +1,56 @@
+// What the generic GraphQL tools never show nor run on /mcp: the account and
+// sign-in operations, the second factor, the organisation's administration
+// (members, invitations, widget keys) and the live subscriptions (/mcp is
+// stateless, POST only). The resolvers stay the real barrier: this list only
+// trims what `graphql_schema` shows and what a tool may name.
+export const mcpExclusions: readonly string[] = [
+  "Subscription.*",
+  "Query.authConfig",
+  "Query.invitations",
+  "Query.widgetKeys",
+  ...[
+    "acceptInvitation",
+    "activateSecondFactor",
+    "changeMemberRole",
+    "changePassword",
+    "confirmEmailVerification",
+    "confirmMagicLink",
+    "confirmSecondFactor",
+    "confirmStepUp",
+    "createOrganisation",
+    "createWidgetKey",
+    "disableSecondFactor",
+    "enrollSecondFactor",
+    "generateWidgetIdentitySecret",
+    "inviteMember",
+    "linkChronix",
+    "recoverSecondFactor",
+    "removeMember",
+    "requestEmailVerification",
+    "requestMagicLink",
+    "requestPasswordReset",
+    "requestStepUp",
+    "resendInvitation",
+    "resetPassword",
+    "revokeInvitation",
+    "revokeWidgetKey",
+    "rotateWidgetKey",
+    "setSecondFactorRequired",
+    "signIn",
+    "signOut",
+    "signUp",
+    "unlinkChronix",
+    "updateOrganisation",
+    "updateViewer",
+    "updateWidgetKey",
+  ].map((name) => `Mutation.${name}`),
+];
+
+// A token limited to `mcp:read` loses every write in the schema it is shown.
+export const mcpVisibleFor = ({
+  context,
+}: {
+  context: { scopes: readonly string[] };
+}) => ({
+  exclude: context.scopes.includes("mcp:write") ? [] : ["Mutation.*"],
+});

@@ -133,6 +133,8 @@ x-api-env: &api-env
   CLAVIX_AUDIENCE: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}/
   CLAVIX_API_ORIGIN: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
   CLAVIX_SCOPE: pulsarix:api
+  # The MCP resource (docs/mcp.md): audience of the /mcp tokens, scopes mcp:read and mcp:write.
+  CLAVIX_MCP_RESOURCE: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}/mcp
   # Signed user events, POST /webhooks/clavix (the UI host forwards that path).
   CLAVIX_WEBHOOK_SECRET_FILE: /run/secrets/pulsarix-webhook-secret
   # The machine client that reads an account at its first sign-in
@@ -505,7 +507,7 @@ services:
       # Only the public intake endpoint and Clavix's webhook are routed
       # (priority above the UI's catch-all); /graphql is reached by the UI's
       # server, by container name.
-      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.rule=Host(`${UI_HOSTNAME:?}`) && (PathPrefix(`/public/`) || Path(`/webhooks/clavix`))
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.rule=Host(`${UI_HOSTNAME:?}`) && (PathPrefix(`/public/`) || Path(`/webhooks/clavix`) || Path(`/mcp`) || PathPrefix(`/.well-known/oauth-protected-resource`))
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.priority=100
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.entrypoints=${TRAEFIK_HTTP_ENTRYPOINTS:-websecure}
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.tls=${TRAEFIK_USE_TLS:-true}

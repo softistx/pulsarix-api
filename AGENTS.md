@@ -71,6 +71,13 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
   Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`) and `GET /media/avatar` (the viewer's own picture,
   streamed from the address Clavix gave, read live and never stored, never a URL in the schema; the PR argues the departure: no bucket copy yet),
   any REST route is a departure to argue in the PR.
+- **MCP** (`POST /mcp`, `src/mcp/`, docs/mcp.md): the one other transport, stateless, over the open GraphQL tools
+  (`graphql_schema`, `graphql_query`, `graphql_mutate`). It has its own gate: a Clavix Bearer token (no DPoP)
+  for the audience `CLAVIX_MCP_RESOURCE`, scopes `mcp:read` / `mcp:write`, behind one adapter (`mcp.clavix.ts`);
+  it is routed straight to the API by the public host's router, not through the BFF (argued departure: the
+  resource must be the public `/mcp` URL a connector registers). Hidden operations are an exclusion list, not
+  `@mcpHidden` in the SDL (argued departure). No per-call rate limit and no write-source stamp yet (no Throttle
+  port, no source field). Account, admin and keys operations are hidden in `mcp.policy.ts`.
 - **No copy of the user's identity** (owner, 2026-12-06): the name, given and family names, language tag and picture
   are Clavix's, read live through the machine client (`src/core/auth/live-profile.ts`, at most 5 minutes per `sub`,
   `forgetProfile` on a profile webhook) and read-only in the app. The account keeps only its first-sight `name`, the
