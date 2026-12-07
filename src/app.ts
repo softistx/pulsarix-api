@@ -23,6 +23,7 @@ import { type Access, accessOf, type Membership } from "./core/access";
 import { type AvatarFetch, avatarRoutes } from "./core/accounts/avatar.routes";
 import type { Auth } from "./core/auth";
 import { liveProfiles } from "./core/auth/live-profile";
+import type { Viewer } from "./core/auth/viewer";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
 import { type BaseOptions, createBase } from "./http/context";
@@ -30,6 +31,8 @@ import { clientHeader } from "./http/csrf";
 import { graphqlContext } from "./http/graphql-context";
 import { graphqlPlugins } from "./http/graphql-plugins";
 import { schema } from "./http/schema";
+import { clavixMcp, type McpAuth } from "./mcp";
+import { mcpRoutes } from "./mcp/mcp.routes";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
 import { reportFilesReadRoutes } from "./modules/intake/intake.files.read";
@@ -89,6 +92,9 @@ export type AppOptions = BaseOptions & {
   clavixReader?: () => MachineReader;
   // How GET /media/avatar reaches the picture's address (`fetch`); a spec gives a fake.
   avatarFetch?: AvatarFetch;
+  // How /mcp reads its caller (Clavix tokens for its own resource by default,
+  // src/mcp/mcp.clavix.ts); a spec gives its own.
+  mcp?: McpAuth;
 };
 
 // The probes (GET /health, GET /ready), then POST and GET /graphql, the one
@@ -128,6 +134,9 @@ export function createApp(options: AppOptions = {}) {
   });
   const clavix =
     options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
+  const mcp =
+    options.mcp ??
+    (options.resolveViewer ? undefined : clavixMcp(auth, options.clavixReader));
   const webhookSecret = options.webhookSecret ?? serverWebhookSecret();
   // The live Clavix profile reads (cached 5 minutes per account): a spec's
   // reader gets a cache of its own.
@@ -186,6 +195,32 @@ export function createApp(options: AppOptions = {}) {
       // (the identity token in a header, the key in the query).
       .plugin(liveRequestRoutes(intake))
       .plugin(requestFileRoutes(intake, media))
+      // The MCP endpoint and its RFC 9728 document (src/mcp): its own gate, a
+      // Clavix token for its own resource, never the /graphql one. Not
+      // mounted for a spec that gives a `resolveViewer` and no `mcp`.
+      .plugin((group) =>
+        mcp
+          ? group.use(
+              mcpRoutes({
+                mcp,
+                // The resolvers' context for the caller, without the /graphql
+                // token re-check (an MCP request is one POST, no stream).
+                contextOf: (request: Request, viewer: Viewer) =>
+                  graphqlContext({
+                    auth,
+                    membership,
+                    access,
+                    tenancy,
+                    limits,
+                    profiles,
+                  })({
+                    request,
+                    serverContext: { viewer, request } as never,
+                  }),
+              }),
+            )
+          : group,
+      )
       .plugin((app) =>
         graphql(app, {
           schema: options.schema ?? schema,

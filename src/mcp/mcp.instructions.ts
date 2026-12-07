@@ -1,0 +1,21 @@
+// The instructions an MCP client shows its model once, at the start: how to
+// work the queue of the signed-in user's organisation with the three generic
+// GraphQL tools. Short, English, kept beside the tools it describes.
+export const instructions = `# pulsarix over MCP
+
+Three tools reach the pulsarix GraphQL API as the signed-in user, in one organisation:
+- \`graphql_schema\`: call it FIRST. With no input it lists the operations you may use; with \`search\` (a word) or \`types\` it prints their SDL. A name it does not show is not available to you.
+- \`graphql_query\`: reads.
+- \`graphql_mutate\`: writes. A token with the \`mcp:read\` scope alone cannot call it.
+
+Everything is scoped to one organisation, chosen by the connector URL (\`/mcp?organization=<id>\`). \`myOrganisations\` lists the ids. Without one the API applies the account's default organisation; to work in another, ask the user which, then reconnect with it.
+
+## Working the queue
+
+1. Triage the intake: \`clientReports\` lists the requests reporters sent (\`clientReportCounts\` gives the numbers per state). Read one with \`clientReport\`, then accept it (\`acceptClientReport\`), decline it (\`declineClientReport\`) or answer the reporter (\`replyToClientReport\`).
+2. Turn a request into work: \`createIssue\`, or \`createIssuesFromClientReport\`; \`linkClientReport\` attaches a request to an existing issue.
+3. Work the issues: \`issues\` and \`issue\` read them; \`updateIssue\` changes a title, text, assignee or priority; \`moveIssue\` changes its status (the statuses of its project come from \`projects\`); \`planIssues\` puts issues in a sprint.
+4. Comment with \`addComment\` (\`comments\` reads the thread).
+5. Log time with \`logIssueTime\`, or \`startIssueTimer\` and \`stopIssueTimer\`.
+
+Rules: read before you write, change one thing per call, and never invent an id: take it from a previous result. Account, sign-in, members, invitations and widget keys are not reachable over MCP. A refused call returns an error code with its reason: read it, do not retry the same call.`;

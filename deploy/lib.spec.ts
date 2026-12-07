@@ -95,7 +95,7 @@ describe("the compose file", () => {
     readFileSync(join(DEPLOY_DIR, ".env.example"), "utf8"),
   );
 
-  test("publishes no port and has no MCP, jobs or media router", () => {
+  test("publishes no port and has no jobs or media router", () => {
     expect(compose).not.toMatch(/^\s+ports:/m);
     expect(compose).not.toContain("MCP_HOSTNAME");
     expect(compose).not.toContain("MEDIA_HOSTNAME");
@@ -111,6 +111,11 @@ describe("the compose file", () => {
       .split("\n")
       .find((l) => l.includes("pulsarix-api.rule="));
     expect(api).toContain("Path(`/webhooks/clavix`)");
+    // MCP: the endpoint and its RFC 9728 metadata, on the public host.
+    expect(api).toContain("Path(`/mcp`)");
+    expect(api).toContain(
+      "PathPrefix(`/.well-known/oauth-protected-resource`)",
+    );
     for (const name of [
       "pulsarix-client-secret",
       "pulsarix-session-secret",
