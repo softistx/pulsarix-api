@@ -13,7 +13,9 @@ describe("plan-rank", () => {
   test("an issue with no plan rank gets its board rank, one with a plan rank keeps it, and a second run changes nothing", async () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await db.collection("nxgt_migrations").deleteMany({
+      _id: { $in: [ID, "2026-12-07-defaulted-fields"] as never[] },
+    });
     const raw = { bypassDocumentValidation: true };
     const old = new ObjectId();
     const planned = new ObjectId();
@@ -43,7 +45,9 @@ describe("plan-rank", () => {
       (await db.collection("issues").findOne({ _id }))?.["planRank"];
     expect(await rankOf(old)).toBe("M");
     expect(await rankOf(planned)).toBe("Q");
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await db.collection("nxgt_migrations").deleteMany({
+      _id: { $in: [ID, "2026-12-07-defaulted-fields"] as never[] },
+    });
     await migrate(db, migrations);
     expect(await rankOf(old)).toBe("M");
     expect(await rankOf(planned)).toBe("Q");

@@ -21,9 +21,12 @@ const ISSUE_TYPES = "2026-11-21-issue-types";
 // applied one.
 const REQUEST_LINKS = "2026-11-22-request-links";
 const PLAN_RANK = "2026-11-26-plan-rank";
+const DEFAULTED_FIELDS = "2026-12-07-defaulted-fields";
 const forget = (db: ReturnType<typeof dbOf>) =>
   db.collection("nxgt_migrations").deleteMany({
-    _id: { $in: [ISSUE_TYPES, REQUEST_LINKS, PLAN_RANK] as never[] },
+    _id: {
+      $in: [ISSUE_TYPES, REQUEST_LINKS, PLAN_RANK, DEFAULTED_FIELDS] as never[],
+    },
   });
 
 const now = new Date();
@@ -123,6 +126,7 @@ describe("issue-types", () => {
       ISSUE_TYPES,
       REQUEST_LINKS,
       PLAN_RANK,
+      DEFAULTED_FIELDS,
     ]);
 
     const after = await typesOf(db, docs);

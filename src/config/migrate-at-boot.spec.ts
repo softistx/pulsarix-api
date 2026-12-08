@@ -30,6 +30,7 @@ describe("migrateAtBoot", () => {
           "2026-11-21-issue-types",
           "2026-11-22-request-links",
           "2026-11-26-plan-rank",
+          "2026-12-07-defaulted-fields",
         ] as never[],
       },
     });
