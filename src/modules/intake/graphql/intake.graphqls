@@ -157,6 +157,8 @@ type ClientReport {
   description: String!
   "Null if none was given, or once erased (90 days after the report is closed or declined)."
   email: String
+  "The reporter's name, from the signed identity of the app's signed-in user; null for an anonymous report or when the app sent none."
+  reporterName: String
   state: ClientReportState!
   "The first issue the report was linked to. Use `issueIds` or `issues`."
   issueId: ID

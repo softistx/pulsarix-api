@@ -86,6 +86,30 @@ describe("an identified report", () => {
     expect(JSON.stringify(report)).not.toContain("user-42");
   });
 
+  test("the team reads the reporter's name on the report", async () => {
+    const kit = await intakeKit();
+    const secret = await generate(kit);
+    await identified(kit, token(secret, kit));
+    await kit.submit(goodReport({ title: "anonymous" }));
+    const { clientReports } = await kit.asOwner.call<{
+      clientReports: {
+        nodes: { title: string; reporterName: string | null }[];
+      };
+    }>(
+      `query($projectId: ID!) {
+        clientReports(projectId: $projectId) { nodes { title reporterName } }
+      }`,
+      { projectId: kit.project.id },
+    );
+    const byTitle = new Map(
+      clientReports.nodes.map((r) => [r.title, r.reporterName]),
+    );
+    expect(byTitle.get("anonymous")).toBeNull();
+    expect(
+      clientReports.nodes.filter((r) => r.reporterName === "Ada"),
+    ).toHaveLength(1);
+  });
+
   test("the same user under another key is another reporter", () => {
     expect(reporterKeyOf("a".repeat(24), "u")).not.toBe(
       reporterKeyOf("b".repeat(24), "u"),

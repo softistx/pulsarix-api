@@ -424,6 +424,10 @@ type ClientReport {
   (`Status.publicState`), `received` before any issue.
   """
   publicState: PublicState!
+  """
+  The reporter's name, from the signed identity of the app's signed-in user; null for an anonymous report or when the app sent none.
+  """
+  reporterName: String
   state: ClientReportState!
   """
   The conversation, oldest first (the newest 200): the reporter's messages,
