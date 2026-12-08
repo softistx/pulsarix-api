@@ -19,7 +19,13 @@ describe("request-links", () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
     await db.collection("nxgt_migrations").deleteMany({
-      _id: { $in: [ID, "2026-11-26-plan-rank"] as never[] },
+      _id: {
+        $in: [
+          ID,
+          "2026-11-26-plan-rank",
+          "2026-12-07-defaulted-fields",
+        ] as never[],
+      },
     });
     const raw = { bypassDocumentValidation: true };
     const linked = new ObjectId();
@@ -107,7 +113,13 @@ describe("request-links", () => {
     expect(report?.["issueId"]).toEqual(issueId);
 
     await db.collection("nxgt_migrations").deleteMany({
-      _id: { $in: [ID, "2026-11-26-plan-rank"] as never[] },
+      _id: {
+        $in: [
+          ID,
+          "2026-11-26-plan-rank",
+          "2026-12-07-defaulted-fields",
+        ] as never[],
+      },
     });
     await migrate(db, migrations);
     const again = await db.collection("clientReportLinks").find().toArray();
