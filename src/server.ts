@@ -51,5 +51,8 @@ startRetentionWorker(tenancy);
 startReporterMailWorker(tenancy);
 startFilesRetentionWorker(tenancy, serverMedia);
 startSnapshotWorker(tenancy);
-app.listen({ port: env.PORT });
+// Bun closes a connection idle for 10 s by default, which cut every live
+// subscription (server-sent events) between two events. 0 turns the idle
+// close off; the proxy in front keeps its own timeouts.
+app.listen({ port: env.PORT, idleTimeout: 0 });
 console.log(`pulsarix-api listening on :${env.PORT}`);
