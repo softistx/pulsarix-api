@@ -93,6 +93,28 @@ describe("search", () => {
     expect(byKey.search.projects.map((p) => p.id)).toEqual([alpha.id]);
   });
 
+  test("a renamed project's old key still finds the project and its issues", async () => {
+    const t = await setup();
+    const p = await t.project("OLD", "Alpha");
+    const made = await t.issue(p.id, "Crash on save");
+    await t.asOwner.call(
+      `mutation($id: ID!, $input: UpdateProjectInput!) {
+        updateProject(id: $id, input: $input) { id }
+      }`,
+      { id: p.id, input: { key: "NEW" } },
+    );
+    const byIssue = await t.asOwner.call<Found>(Search, { query: "old-1" });
+    expect(byIssue.search.issues[0]?.id).toBe(made.id);
+    expect(byIssue.search.issues[0]?.key).toBe("NEW-1");
+    const byProject = await t.asOwner.call<Found>(Search, {
+      query: "old",
+      kinds: ["project"],
+    });
+    expect(byProject.search.projects[0]?.id).toBe(p.id);
+    const none = await t.asOwner.call<Found>(Search, { query: "old-9" });
+    expect(none.search.issues).toHaveLength(0);
+  });
+
   test("finds members by name and e-mail, and limits each kind", async () => {
     const t = await setup();
     const member = await memberWith(

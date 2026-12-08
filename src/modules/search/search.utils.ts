@@ -42,6 +42,12 @@ const KEY = /^[a-z][a-z0-9]{1,9}-\d{1,9}$/i;
 export const issueKeyOf = (query: string) =>
   KEY.test(query) ? query.toUpperCase() : null;
 
+// A project key as typed: `abc`, any case.
+const PROJECT_KEY = /^[a-z][a-z0-9]{1,9}$/i;
+
+export const projectKeyOf = (query: string) =>
+  PROJECT_KEY.test(query) ? query.toUpperCase() : null;
+
 interface Searchable {
   _id: { equals(other: unknown): boolean };
 }
