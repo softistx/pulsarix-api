@@ -1,7 +1,11 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { toObjectId } from "@softistx/mongo";
 import { defineCodes } from "../../i18n/define-codes";
-import { registerLabelRemoval, registerStatusUsage } from "../projects/public";
+import {
+  registerKeyChange,
+  registerLabelRemoval,
+  registerStatusUsage,
+} from "../projects/public";
 import issuesTypeDefs from "./issues.graphqls" with { type: "text" };
 import { issueCounters, issues } from "./issues.model";
 import { issuesResolvers } from "./issues.resolver";
@@ -23,6 +27,13 @@ registerLabelRemoval(async (mongo, labelId) => {
     { labelIds: id },
     { $pull: { labelIds: id } },
   );
+});
+
+// A project's new key becomes the prefix of all its issues' keys.
+registerKeyChange(async (mongo, projectId, newKey) => {
+  await asIssues(mongo).db.issues.raw.updateMany({ projectId }, [
+    { $set: { key: { $concat: [newKey, "-", { $toString: "$number" }] } } },
+  ]);
 });
 
 // The issues of the projects, with their gap-free numbers per project.

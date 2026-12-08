@@ -10,6 +10,15 @@ export const keyTaken = (key: string) =>
     field: "key",
   });
 
+// The key is one of the keys another project had before: its old links must
+// keep pointing at that project.
+export const keyReserved = (key: string) =>
+  fail("projects.errors.key-reserved", {
+    params: { key },
+    status: 409,
+    field: "key",
+  });
+
 export const statusNotFound = () =>
   fail("projects.errors.status-not-found", { status: 404 });
 

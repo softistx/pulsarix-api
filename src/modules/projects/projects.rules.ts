@@ -13,3 +13,12 @@ export const defaultWorkflow: readonly {
   { name: "Done", category: "done", colour: "#22c55e" },
   { name: "Cancelled", category: "cancelled", colour: "#ef4444" },
 ];
+
+// A project's previous keys once its key goes from `current` to `next`: the
+// old key joins the list (once), and `next` leaves it when the project goes
+// back to a key it had.
+export const nextPreviousKeys = (
+  previous: readonly string[],
+  current: string,
+  next: string,
+): string[] => [...new Set([...previous, current])].filter((k) => k !== next);

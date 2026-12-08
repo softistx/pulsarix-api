@@ -35,6 +35,8 @@ export const projectsResolvers: Resolvers = {
   },
   Project: {
     id: (project) => project.id,
+    previousKeys: (project) => project.previousKeys ?? [],
+    icon: (project) => project.icon ?? null,
     sprintsEnabled: (project) => project.sprintsEnabled === true,
     sprintLengthWeeks: (project) => project.sprintLengthWeeks ?? 2,
     statuses: (project, _, ctx) =>

@@ -77,3 +77,30 @@ export async function checkSprintsOff(
 ) {
   for (const check of sprintsOffChecks) await check(mongo, projectId);
 }
+
+// Tells something outside this module that a project's key changed, so that it
+// rewrites what it denormalised from it (the issues' keys). It runs inside the
+// updating transaction, the project locked.
+export type KeyChange = (
+  mongo: ProjectsMongo,
+  projectId: ObjectId,
+  newKey: string,
+) => Promise<void>;
+
+const keyChanges = new Set<KeyChange>();
+
+// Registers a listener; the returned function removes it.
+export function registerKeyChange(change: KeyChange): () => void {
+  keyChanges.add(change);
+  return () => {
+    keyChanges.delete(change);
+  };
+}
+
+export async function keyChanged(
+  mongo: ProjectsMongo,
+  projectId: ObjectId,
+  newKey: string,
+) {
+  for (const change of keyChanges) await change(mongo, projectId, newKey);
+}

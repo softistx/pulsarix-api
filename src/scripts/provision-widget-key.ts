@@ -32,16 +32,56 @@ export interface ProvisionWidgetResult {
   secretKept: boolean;
 }
 
-// The project key a new project gets when none is given: the capitals and
-// digits of its name, a letter first, 2 to 10 characters.
-export function projectKeyOf(name: string): string {
+const VOWELS = new Set(["A", "E", "I", "O", "U", "Y"]);
+
+// The keys a project named `name` could get, best first: the first letter of
+// the name and its next consonant ("Acme" gives AC, "Storefront" ST), then the
+// following consonants, then 3 letters (the first three, then the first letter
+// with two later consonants), at last the capitals and digits of the name.
+export function projectKeyCandidates(name: string): string[] {
   const letters = name
+    .normalize("NFD")
+    .replace(/[^A-Za-z]/g, "")
+    .toUpperCase();
+  const first = letters.slice(0, 1);
+  const rest = [...letters.slice(1)];
+  const consonants = [...new Set(rest.filter((c) => !VOWELS.has(c)))].filter(
+    (c) => c !== first,
+  );
+  const triples = consonants.flatMap((a, i) =>
+    consonants.slice(i + 1).map((b) => `${first}${a}${b}`),
+  );
+  const whole = name
     .normalize("NFD")
     .replace(/[^A-Za-z0-9]/g, "")
     .toUpperCase()
     .replace(/^[0-9]+/, "")
     .slice(0, 10);
-  return letters.length >= 2 ? letters : `${letters}X`.padEnd(2, "X");
+  const candidates = [
+    ...consonants.map((c) => `${first}${c}`),
+    letters.slice(0, 2),
+    letters.slice(0, 3),
+    ...triples,
+    whole,
+  ].filter((key) => /^[A-Z][A-Z0-9]{1,9}$/.test(key));
+  return [...new Set(candidates)];
+}
+
+// The project key a new project gets when none is given: the first of its
+// candidates no project of the organisation has or had, else the last resort
+// (2 to 10 characters, a letter first) the name allows.
+export function projectKeyOf(
+  name: string,
+  taken: ReadonlySet<string> = new Set(),
+): string {
+  const candidates = projectKeyCandidates(name);
+  const free = candidates.find((key) => !taken.has(key));
+  if (free !== undefined) return free;
+  const base = candidates.at(-1) ?? "PX";
+  for (let n = 2; ; n++) {
+    const key = `${base.slice(0, 8)}${n}`;
+    if (!taken.has(key)) return key;
+  }
 }
 
 const LABEL = "Widget";
@@ -139,8 +179,14 @@ async function projectOf(
   }
   const found = byName ?? byKey;
   if (found) return { project: found, created: false };
+  const taken = new Set(
+    (await projects.list(true)).flatMap((p) => [
+      p.key,
+      ...(p.previousKeys ?? []),
+    ]),
+  );
   const project = await projects.create({
-    key: given ?? projectKeyOf(name),
+    key: given ?? projectKeyOf(name, taken),
     name,
   });
   return { project, created: true };
