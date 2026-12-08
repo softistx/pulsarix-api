@@ -20,3 +20,4 @@ export {
   registerIssueRemoval,
 } from "./issues.usage";
 export { IssuePlanning, IssuesService } from "./services";
+export { splitIssueKey } from "./utils";
