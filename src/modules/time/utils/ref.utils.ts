@@ -11,7 +11,8 @@ export function refOf(issue: { id: string; key: string; title: string }) {
     kind: ISSUE,
     id: issue.id,
     label: `${issue.key} ${issue.title}`,
-    url: `${env.UI_ORIGIN}/issues/${issue.key}`,
+    // An issue key is `<project key>-<number>`; the UI opens it under its project.
+    url: `${env.UI_ORIGIN}/projects/${issue.key.slice(0, issue.key.lastIndexOf("-"))}/issues/${issue.key}`,
   };
 }
 

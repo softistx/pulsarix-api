@@ -117,7 +117,7 @@ describe("the e-mail digest", () => {
     expect(mail?.subject).toBe("1 unread notification on North Star");
     expect(mail?.text).toContain(`assigned ${other.key} to you: Other`);
     expect(mail?.text).not.toContain(created.key);
-    expect(mail?.text).toContain("https://ui.pulsarix.test/notifications");
+    expect(mail?.text).toContain("https://ui.pulsarix.test/inbox");
     // Nothing left to mail: a second run is silent.
     expect(await sendDigest(deps, job)).toBe("nothing");
     expect(mailer.sent).toHaveLength(1);

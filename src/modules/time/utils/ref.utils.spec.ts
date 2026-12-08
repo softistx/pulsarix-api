@@ -12,7 +12,7 @@ describe("refOf", () => {
       kind: ISSUE,
       id: "i1",
       label: "PX-1 Fix it",
-      url: `${env.UI_ORIGIN}/issues/PX-1`,
+      url: `${env.UI_ORIGIN}/projects/PX/issues/PX-1`,
     });
   });
 });
