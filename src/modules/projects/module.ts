@@ -21,6 +21,7 @@ export const projectsModule = defineModule({
   codes: defineCodes("projects", [
     "not-found",
     "key-taken",
+    "key-reserved",
     "status-not-found",
     "status-name-taken",
     "status-in-use",

@@ -700,6 +700,10 @@ input CreateOrganisationInput {
 """`key` is stored in capitals. `leadId` must be a member."""
 input CreateProjectInput {
   description: String @constraint(maxLength: 10000)
+  """
+  A stored icon value, `family/style/name`: three lower-case segments of letters, digits and hyphens, 100 characters at most.
+  """
+  icon: String @constraint(maxLength: 100, pattern: "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$")
   key: String! @constraint(minLength: 2, maxLength: 10)
   leadId: ID
   name: String! @constraint(minLength: 1, maxLength: 200)
@@ -1672,7 +1676,9 @@ type Mutation {
   `organisation:manage` (admin, owner): 403 `auth.errors.forbidden` otherwise.
   """
   updateOrganisation(input: UpdateOrganisationInput!): Organisation!
-  """Changes a project; its key stays. Needs `project:manage`."""
+  """
+  Changes a project, its key included. Needs `project:manage`. 409 `projects.errors.key-taken`; 400 `validation.errors.invalid-input` (`key`, `icon`, `name`, `leadId`).
+  """
   updateProject(id: ID!, input: UpdateProjectInput!): Project!
   """
   Changes a planned or active sprint. Like `deleteSprint`, `startSprint`,
@@ -1888,9 +1894,13 @@ type Project {
   archivedAt: DateTime
   createdAt: DateTime!
   description: String!
+  """
+  A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none.
+  """
+  icon: String
   id: ID!
   """
-  2 to 10 capital letters or digits, starting with a letter; fixed when the project is made.
+  2 to 10 capital letters or digits, starting with a letter; `updateProject` can change it.
   """
   key: String!
   labels: [Label!]!
@@ -1899,6 +1909,10 @@ type Project {
   """
   leadId: ID
   name: String!
+  """
+  The keys the project had before, most recent last; links made with one still resolve.
+  """
+  previousKeys: [String!]!
   """The default length of a sprint in weeks, 1 to 4 (2 by default)."""
   sprintLengthWeeks: Int!
   """
@@ -2049,8 +2063,8 @@ type Query {
   """
   organisation: Organisation!
   """
-  One project by its key (any case). 404 `projects.errors.not-found`. Needs
-  `project:read`.
+  One project by its key (any case), or by a key it had before. 404
+  `projects.errors.not-found`. Needs `project:read`.
   """
   project(key: String!): Project!
   """
@@ -2551,10 +2565,16 @@ input UpdateOrganisationInput {
 }
 
 """
-A field left out stays as it is; null is refused for `name`, and clears `leadId`.
+A field left out stays as it is; null is refused for `name` and `key`, and clears `leadId` and `icon`.
 """
 input UpdateProjectInput {
   description: String @constraint(maxLength: 10000)
+  """A stored icon value, `family/style/name`; null clears it."""
+  icon: String @constraint(maxLength: 100, pattern: "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$")
+  """
+  Same form as on creation. A change rewrites every issue's key and keeps the old key in `previousKeys`; 409 `projects.errors.key-taken` when another project uses it now or used it before.
+  """
+  key: String @constraint(minLength: 2, maxLength: 10)
   leadId: ID
   name: String @constraint(minLength: 1, maxLength: 200)
   """1 to 4; the length a new sprint defaults to. Null is refused."""

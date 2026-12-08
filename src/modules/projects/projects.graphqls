@@ -4,10 +4,14 @@ A project of the organisation: a place where issues are tracked. Its `key`
 """
 type Project {
   id: ID!
-  "2 to 10 capital letters or digits, starting with a letter; fixed when the project is made."
+  "2 to 10 capital letters or digits, starting with a letter; `updateProject` can change it."
   key: String!
+  "The keys the project had before, most recent last; links made with one still resolve."
+  previousKeys: [String!]!
   name: String!
   description: String!
+  "A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none."
+  icon: String
   "The account leading the project, a member of the organisation; null when nobody does."
   leadId: ID
   "Who sees the project; `organisation` is every member."
@@ -82,13 +86,21 @@ input CreateProjectInput {
   name: String! @constraint(minLength: 1, maxLength: 200)
   description: String @constraint(maxLength: 10000)
   leadId: ID
+  "A stored icon value, `family/style/name`: three lower-case segments of letters, digits and hyphens, 100 characters at most."
+  icon: String
+    @constraint(maxLength: 100, pattern: "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$")
 }
 
-"A field left out stays as it is; null is refused for `name`, and clears `leadId`."
+"A field left out stays as it is; null is refused for `name` and `key`, and clears `leadId` and `icon`."
 input UpdateProjectInput {
   name: String @constraint(minLength: 1, maxLength: 200)
   description: String @constraint(maxLength: 10000)
   leadId: ID
+  "Same form as on creation. A change rewrites every issue's key and keeps the old key in `previousKeys`; 409 `projects.errors.key-taken` when another project uses it now or used it before."
+  key: String @constraint(minLength: 2, maxLength: 10)
+  "A stored icon value, `family/style/name`; null clears it."
+  icon: String
+    @constraint(maxLength: 100, pattern: "^[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$")
   "Turning sprints off while one is active is refused (409 `sprints.errors.active-sprint`); null is refused."
   sprintsEnabled: Boolean
   "1 to 4; the length a new sprint defaults to. Null is refused."
@@ -132,8 +144,8 @@ type Query {
   """
   projects(includeArchived: Boolean = false): [Project!]!
   """
-  One project by its key (any case). 404 `projects.errors.not-found`. Needs
-  `project:read`.
+  One project by its key (any case), or by a key it had before. 404
+  `projects.errors.not-found`. Needs `project:read`.
   """
   project(key: String!): Project!
 }
@@ -146,7 +158,7 @@ type Mutation {
   `name`, `leadId`).
   """
   createProject(input: CreateProjectInput!): Project!
-  "Changes a project; its key stays. Needs `project:manage`."
+  "Changes a project, its key included. Needs `project:manage`. 409 `projects.errors.key-taken`; 400 `validation.errors.invalid-input` (`key`, `icon`, `name`, `leadId`)."
   updateProject(id: ID!, input: UpdateProjectInput!): Project!
   "Hides the project from the default list; nothing is deleted. Needs `project:manage`."
   archiveProject(id: ID!): Project!

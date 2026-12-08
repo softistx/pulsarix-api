@@ -7,6 +7,8 @@ export const projectsTexts: Record<Locale, Record<string, string>> = {
     "projects.errors.not-found": "This project does not exist.",
     "projects.errors.key-taken":
       'The key "{key}" is already used by a project.',
+    "projects.errors.key-reserved":
+      'The key "{key}" belonged to another project, whose old links still use it.',
     "projects.errors.status-not-found": "This status does not exist.",
     "projects.errors.status-name-taken":
       'This project already has a status named "{name}".',
@@ -22,6 +24,8 @@ export const projectsTexts: Record<Locale, Record<string, string>> = {
     "projects.errors.not-found": "Ce projet n'existe pas.",
     "projects.errors.key-taken":
       'La clé "{key}" est déjà utilisée par un projet.',
+    "projects.errors.key-reserved":
+      'La clé "{key}" appartenait à un autre projet, dont les anciens liens l\'utilisent encore.',
     "projects.errors.status-not-found": "Ce statut n'existe pas.",
     "projects.errors.status-name-taken":
       'Ce projet a déjà un statut nommé "{name}".',

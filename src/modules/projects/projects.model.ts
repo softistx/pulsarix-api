@@ -12,6 +12,13 @@ import { accountId, actors } from "../../core/shared/actors";
 // validator carries it as well.
 export const projectKey = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/);
 
+// The icon of a project: a stored value of the UI's icon field, `family/style/name`
+// (`classic/duotone/house`), three lower-case segments, 100 characters at most.
+export const projectIcon = z
+  .string()
+  .max(100)
+  .regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
+
 // A colour as `#rrggbb`.
 export const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -56,15 +63,21 @@ export const publicStateOfStatus = (status: {
 }): PublicState => status.publicState ?? defaultPublicState[status.category];
 
 // A project, in the organisation's database: the key is unique there, so
-// unique per organisation (the database is the organisation's). The key is
-// fixed when the project is made, since the issues' keys derive from it.
+// unique per organisation (the database is the organisation's). Changing the
+// key rewrites the issues' keys and keeps the old one in `previousKeys`, so old
+// links still resolve; a key in use or in a project's `previousKeys` is taken.
 export const projects = defineCollection({
   name: "projects",
   schema: z.object({
     _id: id(),
     key: projectKey,
+    // The keys the project had before, so a link made with one still resolves.
+    // Projects stored before key changes lack it: read `?? []`.
+    previousKeys: z.array(projectKey).default([]),
     name: z.string().trim().min(1).max(200),
     description: z.string().max(10_000).default(""),
+    // Null when the project has none; projects stored before icons lack it.
+    icon: projectIcon.nullable().default(null),
     // The account leading the project, a member of the organisation.
     leadId: accountId.nullable().default(null),
     visibility: z.enum(["organisation"]).default("organisation"),
@@ -79,6 +92,7 @@ export const projects = defineCollection({
   actors,
   indexes: [
     { key: { key: 1 }, unique: true, name: "projects_keyUnique" },
+    { key: { previousKeys: 1 }, name: "projects_previousKeys" },
     // Search (A8): no stemming nor stop words, so French and English alike.
     {
       key: { key: "text", name: "text", description: "text" },

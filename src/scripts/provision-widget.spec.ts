@@ -68,8 +68,15 @@ describe("parseProvisionArgs", () => {
     expect(() => parseProvisionArgs([...base, "--identity"])).toThrow(/--out/);
   });
   test("derives a project key from the name", () => {
-    expect(projectKeyOf("Acme app")).toBe("ACMEAPP");
+    expect(projectKeyOf("Acme app")).toBe("AC");
+    expect(projectKeyOf("Storefront")).toBe("ST");
     expect(projectKeyOf("1 é")).toMatch(/^[A-Z][A-Z0-9]{1,9}$/);
+  });
+  test("a taken key moves to the next consonant, then to 3 letters", () => {
+    expect(projectKeyOf("Acme", new Set(["AC"]))).toBe("AM");
+    expect(projectKeyOf("Acme", new Set(["AC", "AM"]))).toBe("ACM");
+    expect(projectKeyOf("Ai", new Set())).toBe("AI");
+    expect(projectKeyOf("Ai", new Set(["AI"]))).toBe("AI2");
   });
 });
 

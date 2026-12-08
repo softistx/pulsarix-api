@@ -16,7 +16,9 @@ export {
   publicStateOfStatus,
 } from "./projects.model";
 export {
+  type KeyChange,
   type LabelRemoval,
+  registerKeyChange,
   registerLabelRemoval,
   registerSprintsOffCheck,
   registerStatusUsage,

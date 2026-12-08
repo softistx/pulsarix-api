@@ -28,6 +28,7 @@ import type { Changed, IsMember, IssuesMongo } from "../issues.types";
 import { issueChanged } from "../issues.usage";
 import { distinct, invalidField } from "../issues.validation";
 import { rankAfter } from "../rank";
+import { splitIssueKey } from "../utils";
 
 // The fields that name other records, checked against the issue's project.
 export interface ReferenceFields {
@@ -55,8 +56,21 @@ export class IssuesProject {
     const found = await this.mongo.db.issues.findFirst({
       key: key.trim().toUpperCase(),
     });
-    if (!found) throw issueNotFound();
-    return found;
+    if (found) return found;
+    // An old link: the prefix is a key its project had before.
+    const parts = splitIssueKey(key);
+    if (parts === null) throw issueNotFound();
+    const project = await this.mongo.db.projects.findFirst({
+      previousKeys: parts.projectKey,
+    });
+    const moved = project
+      ? await this.mongo.db.issues.findFirst({
+          projectId: project._id,
+          number: parts.number,
+        })
+      : undefined;
+    if (!moved) throw issueNotFound();
+    return moved;
   }
 
   // The issue of a write, which must be in `projectId`.
