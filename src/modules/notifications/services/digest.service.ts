@@ -114,7 +114,7 @@ export async function sendDigest(
     locale: recipient.locale ?? "en",
     name: recipient.name,
     organisation,
-    link: `${deps.uiOrigin}/notifications`,
+    link: `${deps.uiOrigin}/inbox`,
     more: pending.length - listed.length,
     items: listed.map((row) => ({
       kind: row.kind,
