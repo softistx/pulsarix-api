@@ -1171,6 +1171,11 @@ type Member {
   isViewer: Boolean!
   name: String!
   """
+  The member's picture version (the `v` of `GET /media/accounts/{id}/picture`), or
+  null when the profile at Clavix has none.
+  """
+  pictureVersion: String
+  """
   Null when the account holds several roles in the organisation (`conflict`,
   data written outside the API): it has no access until `changeMemberRole`
   gives it one, or `removeMember` takes it out.
@@ -2659,8 +2664,8 @@ type Viewer {
   givenName: String
   """
   Whether the profile at Clavix has a picture (read live). It is served by the API's
-  `GET /media/avatar` (through the BFF's `/media` route): the provider's address
-  never reaches the browser.
+  `GET /media/accounts/{id}/picture?v={pictureVersion}` (through the BFF's `/media`
+  route): the provider's address never reaches the browser.
   """
   hasPicture: Boolean!
   """
@@ -2684,6 +2689,11 @@ type Viewer {
   `Organisation.viewerPermissions`.
   """
   permissions: [String!]!
+  """
+  The picture's version, a number in a string that changes when the picture does
+  (the `v` of its URL, which busts the browser's cache); null without a picture.
+  """
+  pictureVersion: String
   """
   Whether the account holds a second factor that this sign-in did not prove:
   it re-enrols at Clavix (the UI shows a notice). False for any other account.

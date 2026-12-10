@@ -1,6 +1,6 @@
 // The profile Clavix keeps of a user, as this API reads it live (never stored):
 // names, the language tag and the picture's URL. The URL never leaves the
-// server (`GET /media/avatar` streams the bytes), so the browser talks to the
+// server (`GET /media/accounts/:id/picture` streams the bytes), so the browser talks to the
 // API's own origin only.
 export interface LiveProfile {
   name: string | null;
@@ -48,3 +48,8 @@ export function liveProfileOf(user: {
     picture: pictureUrlOf(user.picture) ?? null,
   };
 }
+
+// The `v` of the picture's route: a 32-bit hash of its address, digits only
+// (the route accepts at most ten), so a new picture busts the browser's cache.
+export const pictureVersionOf = (picture: string | null | undefined) =>
+  picture ? String(Bun.hash.crc32(picture)) : null;

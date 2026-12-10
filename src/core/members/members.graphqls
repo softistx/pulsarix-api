@@ -5,6 +5,11 @@ type Member {
   name: String!
   email: EmailAddress!
   """
+  The member's picture version (the `v` of `GET /media/accounts/{id}/picture`), or
+  null when the profile at Clavix has none.
+  """
+  pictureVersion: String
+  """
   Null when the account holds several roles in the organisation (`conflict`,
   data written outside the API): it has no access until `changeMemberRole`
   gives it one, or `removeMember` takes it out.
