@@ -48,8 +48,3 @@ export function liveProfileOf(user: {
     picture: pictureUrlOf(user.picture) ?? null,
   };
 }
-
-// The `v` of the picture's route: a 32-bit hash of its address, digits only
-// (the route accepts at most ten), so a new picture busts the browser's cache.
-export const pictureVersionOf = (picture: string | null | undefined) =>
-  picture ? String(Bun.hash.crc32(picture)) : null;

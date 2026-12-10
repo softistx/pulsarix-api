@@ -1,4 +1,4 @@
-import { defineMiddleware } from "@softistx/alxia";
+import type { BaseContext } from "@softistx/alxia";
 import {
   CLAVIX_PICTURE_PATH,
   type ClavixPictureOptions,
@@ -46,31 +46,21 @@ export interface PictureDeps {
   fetch?: ClavixPictureOptions["fetch"];
 }
 
-// The two middlewares to mount, in order: `viewer` notes who asked (the
-// package's `authorize` is given the request only), `route` serves.
+// The route to mount: the package gives `authorize` the route's context, so
+// the viewer an earlier middleware resolved is read from it.
+type Ctx = BaseContext & { viewer: Viewer | null };
+
 export function pictureRoutes(deps: PictureDeps) {
-  const viewers = new WeakMap<Request, Viewer | null>();
-  let handler: ReturnType<typeof clavixPictureHandler> | undefined;
-  const handle = (request: Request, accountId: string) => {
-    handler ??= clavixPictureHandler({
+  let handler: ReturnType<typeof clavixPictureHandler<Ctx>> | undefined;
+  const handle = (request: Request, accountId: string, context: Ctx) => {
+    handler ??= clavixPictureHandler<Ctx>({
       machine: deps.machine(),
       issuer: deps.issuer(),
       ...(deps.fetch && { fetch: deps.fetch }),
-      authorize: (asked, id) =>
-        mayViewPicture(deps.membership, viewers.get(asked) ?? null, id),
+      authorize: (_request, id, { viewer }) =>
+        mayViewPicture(deps.membership, viewer, id),
     });
-    return handler(request, accountId);
+    return handler(request, accountId, context);
   };
-  return {
-    viewer: defineMiddleware<{ viewer: Viewer | null }>()(
-      ({ request, viewer }, next) => {
-        const { pathname } = new URL(request.url);
-        if (/^\/media\/accounts\/[^/]+\/picture$/.test(pathname)) {
-          viewers.set(request, viewer);
-        }
-        return next();
-      },
-    ),
-    route: clavixPictureRoute(handle),
-  };
+  return { route: clavixPictureRoute<Ctx>(handle) };
 }

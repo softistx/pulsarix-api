@@ -39,7 +39,7 @@ function serve(viewer: { id: string } | null) {
       return { picture: "https://clavix.test/p.png" };
     },
   };
-  const { viewer: noteViewer, route } = pictureRoutes({
+  const { route } = pictureRoutes({
     machine: () => machine as never,
     issuer: () => "https://clavix.test",
     membership,
@@ -48,7 +48,6 @@ function serve(viewer: { id: string } | null) {
   });
   const app = alxia()
     .use(async (_, next) => next({ viewer }))
-    .use(noteViewer as never)
     .plugin(route as never);
   return {
     asked,
