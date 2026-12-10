@@ -162,7 +162,6 @@ export function createApp(options: AppOptions = {}) {
       // An account's picture, from the address Clavix gave it
       // (src/core/accounts/picture.routes.ts); the /media guard below is the
       // organisation's files, not this.
-      .use(pictures.viewer)
       .plugin(pictures.route)
       // A body past 100 KiB is refused (413) before it is read, for /graphql
       // below: a query is a few kilobytes (alxia's production guide, "Cap the body").
