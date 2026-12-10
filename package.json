@@ -52,7 +52,7 @@
     "@softistx/janus": "^0.90.0",
     "@softistx/janus-mail": "^0.26.35",
     "@softistx/janus-mongo": "^0.35.8",
-    "@softistx/janus-oauth": "^0.35.4",
+    "@softistx/janus-oauth": "^0.35.5",
     "@softistx/janus-social": "^0.16.0",
     "@softistx/janus-webhooks": "^0.18.7",
     "@softistx/mail": "^1.8.1",
@@ -79,7 +79,7 @@
     "@types/bun": "^1.4.5",
     "@types/nodemailer": "^8.0.2",
     "intl-messageformat": "^12.2.1",
-    "mongodb-memory-server-core": "^11.4.0",
+    "mongodb-memory-server-core": "^11.5.0",
     "redis-memory-server": "^0.18.1",
     "typescript": "^7.0.2"
   }
