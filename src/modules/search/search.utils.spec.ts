@@ -15,6 +15,7 @@ describe("member matching", () => {
     id: email,
     name,
     email,
+    pictureVersion: null,
     role: "member",
     conflict: false,
     active,

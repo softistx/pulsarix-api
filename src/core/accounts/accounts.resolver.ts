@@ -1,5 +1,6 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { permissionsOfAccount, requireViewer } from "../access";
+import { pictureVersionOf } from "../auth/profile";
 import { consumeOrRefuse, throttleIp } from "../shared/throttle";
 import { liveOf } from "./accounts.utils";
 
@@ -27,6 +28,8 @@ export const accounts: Resolvers = {
       (await liveOf(viewer, ctx))?.locale ?? null,
     hasPicture: async (viewer, _, ctx) =>
       Boolean((await liveOf(viewer, ctx))?.picture),
+    pictureVersion: async (viewer, _, ctx) =>
+      pictureVersionOf((await liveOf(viewer, ctx))?.picture),
     permissions: () => [...permissionsOfAccount()],
   },
   Mutation: {

@@ -2,6 +2,7 @@ import type { CoreMongo } from "../../config/db";
 import type { Role } from "../access";
 import type { Auth } from "../auth";
 import type { LiveProfiles } from "../auth/live-profile";
+import { type LiveProfile, pictureVersionOf } from "../auth/profile";
 import { exhausted } from "../shared/errors";
 import { retryWriteConflicts } from "../shared/locked";
 import type { Organisation } from "../tenancy";
@@ -19,6 +20,7 @@ export interface MemberView {
   id: string;
   name: string;
   email: string;
+  pictureVersion: string | null;
   role: Role | null;
   conflict: boolean;
   active: boolean;
@@ -53,11 +55,12 @@ export class MembersService {
   private view(
     account: { id: string; name: string; email: string; active: boolean },
     roles: readonly Role[],
-    liveName?: string | null,
+    live?: LiveProfile,
   ): MemberView {
     return {
       id: account.id,
-      name: liveName || account.name,
+      name: live?.name || account.name,
+      pictureVersion: pictureVersionOf(live?.picture),
       email: account.email,
       role: roles.length === 1 ? (roles[0] ?? null) : null,
       conflict: roles.length > 1,
@@ -79,7 +82,7 @@ export class MembersService {
       .flatMap((account) => {
         const mine = roles.get(account.id);
         return mine
-          ? [this.view(account, mine, live.get(account.id)?.name)]
+          ? [this.view(account, mine, live.get(account.id))]
           : [];
       })
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -154,6 +157,6 @@ export class MembersService {
     ]);
     if (!account || roles.length === 0) throw memberNotFound();
     const live = await this.profiles.profiles([account.id]);
-    return this.view(account, roles, live.get(account.id)?.name);
+    return this.view(account, roles, live.get(account.id));
   }
 }

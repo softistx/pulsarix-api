@@ -20,10 +20,15 @@ type Viewer {
   locale: String
   """
   Whether the profile at Clavix has a picture (read live). It is served by the API's
-  `GET /media/avatar` (through the BFF's `/media` route): the provider's address
-  never reaches the browser.
+  `GET /media/accounts/{id}/picture?v={pictureVersion}` (through the BFF's `/media`
+  route): the provider's address never reaches the browser.
   """
   hasPicture: Boolean!
+  """
+  The picture's version, a number in a string that changes when the picture does
+  (the `v` of its URL, which busts the browser's cache); null without a picture.
+  """
+  pictureVersion: String
   "Whether a TOTP second factor is active: a sign-in then asks for a code."
   hasSecondFactor: Boolean!
   """

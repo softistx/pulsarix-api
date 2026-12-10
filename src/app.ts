@@ -4,6 +4,7 @@ import { serverAuth } from "./config/auth";
 import {
   clavixViewer,
   type MachineReader,
+  serverMachine,
   serverProfiles,
 } from "./config/clavix";
 import {
@@ -20,8 +21,9 @@ import {
 import { serverMedia } from "./config/media";
 import { realtime } from "./config/redis";
 import { type Access, accessOf, type Membership } from "./core/access";
-import { type AvatarFetch, avatarRoutes } from "./core/accounts/avatar.routes";
+import { pictureRoutes } from "./core/accounts/picture.routes";
 import type { Auth } from "./core/auth";
+import { clavixEnv } from "@softistx/alxia-clavix/env";
 import { liveProfiles } from "./core/auth/live-profile";
 import type { Viewer } from "./core/auth/viewer";
 import type { KernelLimits } from "./core/shared/limits";
@@ -90,8 +92,8 @@ export type AppOptions = BaseOptions & {
   webhookSecret?: WebhookSecret;
   // The machine reader of the live Clavix profiles (the server's by default).
   clavixReader?: () => MachineReader;
-  // How GET /media/avatar reaches the picture's address (`fetch`); a spec gives a fake.
-  avatarFetch?: AvatarFetch;
+  // How the account pictures reach their address (`fetch`); a spec gives a fake.
+  pictureFetch?: typeof fetch;
   // How /mcp reads its caller (Clavix tokens for its own resource by default,
   // src/mcp/mcp.clavix.ts); a spec gives its own.
   mcp?: McpAuth;
@@ -144,6 +146,12 @@ export function createApp(options: AppOptions = {}) {
   const profiles = clavixReader
     ? liveProfiles(() => (query) => clavixReader().user(query))
     : serverProfiles();
+  const pictures = pictureRoutes({
+    machine: () => (clavixReader ?? serverMachine)(),
+    issuer: () => clavixEnv({ resource: true }).issuer,
+    membership: auth.membership,
+    ...(options.pictureFetch && { fetch: options.pictureFetch }),
+  });
   const app = createBase({
     ...options,
     ...(clavix && { clavix }),
@@ -151,10 +159,11 @@ export function createApp(options: AppOptions = {}) {
   return (
     app
       .plugin(probes())
-      // The account's own picture, from the address Clavix gave it
-      // (src/core/accounts/avatar.routes.ts); the /media guard below is the
+      // An account's picture, from the address Clavix gave it
+      // (src/core/accounts/picture.routes.ts); the /media guard below is the
       // organisation's files, not this.
-      .use(avatarRoutes(profiles, options.avatarFetch))
+      .use(pictures.viewer)
+      .plugin(pictures.route)
       // A body past 100 KiB is refused (413) before it is read, for /graphql
       // below: a query is a few kilobytes (alxia's production guide, "Cap the body").
       .bodyLimit(BODY_LIMIT)
