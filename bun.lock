@@ -30,7 +30,7 @@
         "@softistx/janus": "^0.90.0",
         "@softistx/janus-mail": "^0.26.35",
         "@softistx/janus-mongo": "^0.35.8",
-        "@softistx/janus-oauth": "^0.35.4",
+        "@softistx/janus-oauth": "^0.35.5",
         "@softistx/janus-social": "^0.16.0",
         "@softistx/janus-webhooks": "^0.18.7",
         "@softistx/mail": "^1.8.1",
@@ -57,7 +57,7 @@
         "@types/bun": "^1.4.5",
         "@types/nodemailer": "^8.0.2",
         "intl-messageformat": "^12.2.1",
-        "mongodb-memory-server-core": "^11.4.0",
+        "mongodb-memory-server-core": "^11.5.0",
         "redis-memory-server": "^0.18.1",
         "typescript": "^7.0.2",
       },
@@ -348,7 +348,7 @@
 
     "@softistx/janus-mongo": ["@softistx/janus-mongo@0.35.8", "", { "peerDependencies": { "@softistx/janus": "^0.90.0", "@softistx/mongo": ">=0.27.0 <1", "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-8Tb4QhKcnJPngnSRX4t8Lv52YTix7gEIKaywL/vMfEMYynBTuzRgV9h6AYojDGZCt+5qCYT06gsg9XECMTZj7Q=="],
 
-    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.35.4", "", { "dependencies": { "jose": "^6.3.0" }, "peerDependencies": { "@softistx/janus": "^0.90.0", "@softistx/janus-graphql": "^0.38.14", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-65QRarFqMSBtXe/BHVW6zRBf00jh7tj6LGnLyeySEGreGcgOu6iL7aDEYFl6/Zwk1WfuHkZBnI/eGNHb85WqdQ=="],
+    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.35.5", "", { "dependencies": { "jose": "^6.3.1" }, "peerDependencies": { "@softistx/janus": "^0.90.0", "@softistx/janus-graphql": "^0.38.14", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-Qs9L3MQo819hcShYgl1pkTMZad9hItKu/3hae9/mJh2bp3LPWCHIs3D0DkBJmzPDcyLCfJHVfBgtmhulKwoClg=="],
 
     "@softistx/janus-social": ["@softistx/janus-social@0.16.0", "", { "dependencies": { "oauth4webapi": "^3.8.9" }, "peerDependencies": { "@softistx/janus": "^0.90.0", "@softistx/janus-mongo": "^0.35.8", "@softistx/mongo": ">=0.27.0 <1", "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-mongo", "@softistx/mongo", "mongodb"], "bin": { "clavix-export": "dist/bin/clavix-export.js" } }, "sha512-je/6s83rI0YdyUUBY0WHVjckajShr/cXllW+MBT+N2Inu7B8wR4uTR/3n6fzkIDX45l8ACaBfB1DV237CIZRZA=="],
 
@@ -710,7 +710,7 @@
 
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
-    "jose": ["jose@6.3.0", "", {}, "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg=="],
+    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
@@ -776,7 +776,7 @@
 
     "mongodb-connection-string-url": ["mongodb-connection-string-url@7.0.2", "", { "dependencies": { "@types/whatwg-url": "^13.0.0", "whatwg-url": "^14.1.0" } }, "sha512-ZoS07RoFqpKYQwAk59qmrx8+jJHNHU30UjlU96QktiGn1ltvDr+vCznLX5DiUBLEpMAHatHNWV1nM/74ul66kA=="],
 
-    "mongodb-memory-server-core": ["mongodb-memory-server-core@11.4.0", "", { "dependencies": { "async-mutex": "^0.5.0", "camelcase": "^6.3.0", "debug": "^4.4.3", "find-cache-dir": "^3.3.2", "follow-redirects": "^1.16.3", "https-proxy-agent": "^7.0.6", "mongodb": "~7.5.0", "new-find-package-json": "^2.0.0", "semver": "^7.8.5", "tar-stream": "^3.2.1", "tslib": "^2.9.1", "yauzl": "^3.4.0" } }, "sha512-I4pmBybIQeTzeIfVO/CGyrgqVMZM/rBeYSvVgJTcYD9W+AUj4G8vNHvTPyX89/qI1ip1GiQoaqZxySylRbBHxQ=="],
+    "mongodb-memory-server-core": ["mongodb-memory-server-core@11.5.0", "", { "dependencies": { "async-mutex": "^0.5.0", "camelcase": "^6.3.0", "debug": "^4.4.3", "find-cache-dir": "^3.3.2", "follow-redirects": "^1.16.3", "https-proxy-agent": "^7.0.6", "mongodb": "~7.5.0", "new-find-package-json": "^2.0.0", "semver": "^7.8.5", "tar-stream": "^3.2.1", "tslib": "^2.9.1", "yauzl": "^3.4.0" } }, "sha512-pxZhfIe5mLdQM4Jfo2LLd98vgYftI4g+lfjPmpFjz1cb2F8rMdlQNWSJkrqnMltU25FaLuMqIps0x22AincK2A=="],
 
     "ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
 
@@ -1095,6 +1095,8 @@
     "@graphql-tools/wrap/@whatwg-node/promise-helpers": ["@whatwg-node/promise-helpers@1.3.2", "", { "dependencies": { "tslib": "^2.6.3" } }, "sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA=="],
 
     "@inquirer/core/signal-exit": ["signal-exit@4.1.0", "", {}, "sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw=="],
+
+    "@modelcontextprotocol/sdk/jose": ["jose@6.3.0", "", {}, "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg=="],
 
     "@whatwg-node/disposablestack/@whatwg-node/promise-helpers": ["@whatwg-node/promise-helpers@1.3.2", "", { "dependencies": { "tslib": "^2.6.3" } }, "sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA=="],
 
