@@ -96,11 +96,15 @@ export function clavixMcp(
       }
       const { claims } = result;
       const issuer = String(claims.iss ?? settings.issuer);
+      const subject = String(claims.sub ?? "");
+      const clientId = String(claims["client_id"] ?? "");
       const principal: ClavixPrincipal = {
-        subject: String(claims.sub ?? ""),
+        subject,
         tenant: verifier.tenantOf(issuer) ?? "",
         issuer,
-        clientId: String(claims["client_id"] ?? ""),
+        // The library's own rule: a machine token's `sub` is its client id.
+        kind: subject === clientId ? "machine" : "user",
+        clientId,
         scopes: String(claims["scope"] ?? "")
           .split(" ")
           .filter(Boolean),
