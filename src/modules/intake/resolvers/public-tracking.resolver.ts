@@ -28,6 +28,8 @@ export const trackingQuery = {
       impact: request.impact,
       type: request.type,
       thread: request.thread,
+      handler: request.handler,
+      timeline: request.timeline,
       canReply: request.canReply,
       canReopen: request.canReopen,
       resolvedAt: request.resolvedAt,

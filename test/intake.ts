@@ -1,5 +1,6 @@
 import { createMemoryMailer } from "@softistx/mail";
 import { coreMongo, tenancy } from "../src/config/db";
+import type { LiveProfiles } from "../src/core/auth/live-profile";
 import { clientHeader } from "../src/http/csrf";
 import type { Media } from "../src/modules/attachments/public";
 import {
@@ -147,6 +148,8 @@ export async function intakeKit(
     server?: boolean;
     // The file store the PUT route of the report files writes to.
     media?: Media;
+    // The live Clavix profiles the handler of a request is named from.
+    profiles?: LiveProfiles;
   } = {},
 ) {
   const site = nextSite();
@@ -162,6 +165,7 @@ export async function intakeKit(
         mailer,
         from: { name: "pulsarix", address: "noreply@pulsarix.test" },
         uiOrigin,
+        ...(options.profiles && { profiles: options.profiles }),
         ticketSecret: TICKET_SECRET,
         log: () => {},
         publish: async (event) => {

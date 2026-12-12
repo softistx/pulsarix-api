@@ -30,6 +30,37 @@ query clientReportStatus($token: String) {
         thumbnailUrl
       }
     }
+    handler {
+      name
+      avatarUrl
+      isOrganisation
+    }
+    timeline {
+      __typename
+      ... on RequestMessage {
+        id
+        from
+        body
+        at
+        files {
+          id
+          name
+          thumbnailUrl
+        }
+      }
+      ... on RequestEvent {
+        id
+        kind
+        at
+        state
+        reason
+        handler {
+          name
+          avatarUrl
+          isOrganisation
+        }
+      }
+    }
     canReply
     canReopen
     resolvedAt

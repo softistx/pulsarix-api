@@ -31,6 +31,11 @@ export function publicSchema(): GraphQLSchema {
     // @stream: the schema does not declare them.
     incremental: false,
     resolvers: {
+      // A message has a sender, an event a kind.
+      ThreadItem: {
+        __resolveType: (item: object) =>
+          "kind" in item ? "RequestEvent" : "RequestMessage",
+      },
       Query: { ...reporterQuery, ...trackingQuery },
       Mutation: { ...reporterMutation, ...trackingMutation },
     },

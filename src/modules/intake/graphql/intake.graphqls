@@ -433,6 +433,16 @@ type Mutation {
     input: ReplyToClientReportInput!
     projectId: ID!
   ): ClientReport!
+
+  """
+  Tells the reporter of a request, on their open widget, that the caller is
+  writing to them ("Ada is writing…", worth 3 seconds). Needs `issue:write`.
+  Call it while typing: a call within 2 seconds of the last one for the same
+  request does nothing. Returns whether a signal went out (false when
+  throttled, declined, or the request has no identified reporter). 404
+  `intake.errors.not-found`; 409 `intake.errors.wrong-project`.
+  """
+  typingToClientReporter(id: ID!, projectId: ID!): Boolean!
 }
 
 extend type Issue {

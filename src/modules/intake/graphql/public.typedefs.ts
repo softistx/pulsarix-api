@@ -112,6 +112,9 @@ export const publicTypeDefs = /* GraphQL */ `
     type: String
     "The reporter's messages and the team's public replies, oldest first."
     thread: [RequestMessage!]!
+    handler: PublicHandler!
+    "The messages and the system events, interleaved, oldest first."
+    timeline: [ThreadItem!]!
     canReply: Boolean!
     canReopen: Boolean!
     resolvedAt: String
@@ -125,6 +128,47 @@ export const publicTypeDefs = /* GraphQL */ `
     ALL
   }
 
+  "Who handles a request: a member by first name and picture, else the organisation."
+  type PublicHandler {
+    "A member's first name, or the organisation's name."
+    name: String!
+    "A member's picture, a path of the app's /media route; null for the organisation or a member without one."
+    avatarUrl: String
+    isOrganisation: Boolean!
+  }
+
+  enum RequestEventKind {
+    "The request was accepted, or its handler changed."
+    HANDLED
+    "Its state changed."
+    STATE
+  }
+
+  enum RequestEventState {
+    IN_PROGRESS
+    RESOLVED
+    "With the reason, when the team made it public."
+    DECLINED
+    CLOSED
+    REOPENED
+  }
+
+  "A system event of a request's thread: who handles it, or how its state changed."
+  type RequestEvent {
+    id: ID!
+    kind: RequestEventKind!
+    at: String!
+    "The handler a HANDLED event names."
+    handler: PublicHandler
+    "The state a STATE event moves to."
+    state: RequestEventState
+    "Why it was declined, when the team wrote it knowing it is shown."
+    reason: String
+  }
+
+  "An entry of the thread: a message or a system event."
+  union ThreadItem = RequestMessage | RequestEvent
+
   "One request in the reporter's list."
   type RequestSummary {
     id: ID!
@@ -136,6 +180,7 @@ export const publicTypeDefs = /* GraphQL */ `
     declineReason: String
     "The team's replies not read yet."
     unread: Int!
+    handler: PublicHandler!
   }
 
   type RequestCounts {
@@ -181,7 +226,10 @@ export const publicTypeDefs = /* GraphQL */ `
     createdAt: String!
     declineReason: String
     unread: Int!
+    handler: PublicHandler!
     thread: [RequestMessage!]!
+    "The messages and the system events, interleaved, oldest first."
+    timeline: [ThreadItem!]!
     files: [RequestFile!]!
     canReply: Boolean!
     canReopen: Boolean!

@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { ObjectId } from "mongodb";
+import { serverProfiles } from "../../config/clavix";
 import { type AppTenancy, coreMongo } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
@@ -34,13 +35,16 @@ export const serverTicketSecret = () =>
 // `overrides` is for specs: the limits and mailer a spec has no Redis or SMTP for.
 export function serverIntake(
   tenancy: Pick<AppTenancy, "resolve" | "databaseOf">,
-  overrides: Partial<Pick<IntakeDeps, "limits" | "mailer" | "log">> = {},
+  overrides: Partial<
+    Pick<IntakeDeps, "limits" | "mailer" | "log" | "profiles">
+  > = {},
 ) {
   return new PublicIntake({
     core: coreMongo,
     tenancy,
     limits: realtime.limits as unknown as IntakeLimits | undefined,
     mailer,
+    profiles: serverProfiles(),
     ...overrides,
     from: { name: "pulsarix", address: env.MAIL_FROM },
     uiOrigin: env.UI_ORIGIN,

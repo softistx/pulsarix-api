@@ -14,6 +14,7 @@ import {
   openSession,
   type RequestUpdate,
   type Session,
+  TYPING_MS,
   verifyIdentity,
 } from "../services";
 import { callerOf, keyOf, preflight, refusal } from "./requests.http";
@@ -48,8 +49,10 @@ interface LiveStream {
 
 // GET /public/live/requests?key=pk_live_...: server-sent events for the
 // reporter's requests. `unread {count}` first and after each change;
-// `request.updated {id, publicState, unread}` when a request changed (the team
-// replied, accepted, resolved, or the reporter did in another tab); comment
+// `request.updated {id, publicState, unread, handler, events}` when a request
+// changed (the team replied, accepted, resolved, or the reporter did in another
+// tab; `events` are the system events since the last frame); `typing {id,
+// typist, expiresAt}` while a member writes to a request; comment
 // pings; `expired {}` and the end of the stream when the token expires.
 export function liveRequestRoutes(intake: PublicIntake, log = console.warn) {
   return alxia().all(LIVE_REQUESTS_PATH, async ({ request, ip }) => {
@@ -90,8 +93,9 @@ export function liveRequestRoutes(intake: PublicIntake, log = console.warn) {
 // re-checked against its key, ended by the token's expiry, and fed by the
 // reporter's channel until it closes.
 function openLiveStream(live: LiveStream): Response {
-  const { request, session, held, caller, log } = live;
+  const { intake, request, session, held, caller, log } = live;
   const source = realtime.channels.reporterRequestChanged.stream(held);
+  const typing = realtime.channels.reporterTyping.stream(held);
   open.set(held, (open.get(held) ?? 0) + 1);
   const encoder = new TextEncoder();
   let finish = () => {};
@@ -110,6 +114,7 @@ function openLiveStream(live: LiveStream): Response {
         open.set(held, Math.max(0, (open.get(held) ?? 1) - 1));
         if ((open.get(held) ?? 0) === 0) open.delete(held);
         void source.return(undefined);
+        void typing.return(undefined);
         try {
           controller.close();
         } catch {}
@@ -128,8 +133,9 @@ function openLiveStream(live: LiveStream): Response {
       send(": open\n\n");
       try {
         await source.ready?.();
-        const ledger = await openLedger(session);
+        const ledger = await openLedger(session, intake.now());
         send(frame("unread", { count: ledger.total() }));
+        void forwardTyping(typing, send, () => closed, log);
         for await (const event of source) {
           if (closed) break;
           const changed = await ledger.update(event.reportId);
@@ -159,6 +165,34 @@ function openLiveStream(live: LiveStream): Response {
       ...(caller.origin ? corsHeaders(caller.origin) : {}),
     },
   });
+}
+
+// `typing {id, typist, expiresAt}`: a member is writing to one of the reporter's
+// requests; the signal lapses at `expiresAt` (TYPING_MS after it was sent).
+async function forwardTyping(
+  typing: AsyncIterable<{
+    reportId: string;
+    typist: { name: string; avatarUrl: string | null; isOrganisation: boolean };
+    at: string;
+  }>,
+  send: (text: string) => void,
+  closed: () => boolean,
+  log: (message: string, error?: unknown) => void,
+) {
+  try {
+    for await (const signal of typing) {
+      if (closed()) break;
+      send(
+        frame("typing", {
+          id: signal.reportId,
+          typist: signal.typist,
+          expiresAt: new Date(Date.parse(signal.at) + TYPING_MS).toISOString(),
+        }),
+      );
+    }
+  } catch (error) {
+    if (!closed()) log("public typing stream failed", error);
+  }
 }
 
 // The two clocks that end a stream: the periodic re-check of its key and

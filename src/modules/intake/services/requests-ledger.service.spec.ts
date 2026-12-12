@@ -24,6 +24,7 @@ describe("the live stream's unread ledger", () => {
     if (!first) throw new Error("report missing");
     const session = {
       mongo: w.mongo,
+      handlers: { profiles: undefined, organisation: async () => "" },
       reporter: { keyId: first.widgetKeyId, reporterKey: first.reporterKey },
     } as unknown as Session;
 

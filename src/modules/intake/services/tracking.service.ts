@@ -10,6 +10,7 @@ import type {
 } from "../models";
 import { declineReasonShown } from "../utils/reports.utils";
 import { parseTrackingToken } from "../utils/token.utils";
+import { handlerSourceOf } from "./handler.service";
 import { publicStateOf } from "./public-state.service";
 import { repliesOf } from "./replies.service";
 import { detailOf, type RequestDetail } from "./requests-read.service";
@@ -92,6 +93,7 @@ export async function scopeOf(
       key,
       mongo,
       organisationId,
+      handlers: handlerSourceOf(intake, organisationId),
       reporter: {
         keyId: key._id,
         reporterKey: report.reporterKey ?? `tracking:${report.id}`,

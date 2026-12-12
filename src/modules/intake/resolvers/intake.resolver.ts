@@ -10,6 +10,7 @@ import {
   replyToClientRequest,
   requestById,
   teamThread,
+  typingSignals,
 } from "../services";
 import { attachmentsOn } from "../utils/attachments.utils";
 import { keysOf, reportsOf, triageOf } from "./support";
@@ -50,6 +51,19 @@ export const intakeResolvers: Resolvers = {
       (await reportsOf(ctx)).unlink(id, issueId, projectId),
     linkClientReport: async (_, { id, issueId, projectId }, ctx) =>
       (await reportsOf(ctx)).link(id, issueId, projectId),
+    typingToClientReporter: async (_, { id, projectId }, ctx) => {
+      const { mongo, viewerId, organisationName, profiles } =
+        await triageOf(ctx);
+      return typingSignals.signal(
+        mongo,
+        {
+          viewerId,
+          handlers: { profiles, organisation: async () => organisationName },
+        },
+        id,
+        projectId,
+      );
+    },
     replyToClientReport: async (_, { id, input, projectId }, ctx) => {
       const { mongo, viewerId, organisationId } = await triageOf(ctx);
       return replyToClientRequest(

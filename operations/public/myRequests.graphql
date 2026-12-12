@@ -9,6 +9,11 @@ query myRequests($publicKey: String!, $filter: RequestFilter, $first: Int, $afte
       createdAt
       declineReason
       unread
+      handler {
+        name
+        avatarUrl
+        isOrganisation
+      }
     }
     counts {
       open

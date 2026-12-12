@@ -209,3 +209,25 @@ describe("the live stream", () => {
     for (const stream of open) await stream.close();
   });
 });
+
+describe("the live stream, system events", () => {
+  test("request.updated carries the handler and only the new events", async () => {
+    const w = await world();
+    const a = await w.file("ada");
+    const ada = await w.stream("ada");
+    await ada.next("unread");
+    await w.accept(a);
+    const frame = (await ada.next("request.updated")) as {
+      handler: { isOrganisation: boolean };
+      events: { kind: string }[];
+    };
+    expect(frame.handler.isOrganisation).toBe(true);
+    expect(frame.events.map((e) => e.kind)).toEqual(["HANDLED"]);
+    await w.data("ada", "resolveRequest", { id: a });
+    const next = (await ada.next("request.updated")) as {
+      events: { kind: string; state: string }[];
+    };
+    expect(next.events.map((e) => e.state)).toEqual(["RESOLVED"]);
+    await ada.close();
+  });
+});

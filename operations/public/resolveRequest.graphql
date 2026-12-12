@@ -8,5 +8,10 @@ mutation resolveRequest($publicKey: String!, $id: ID!) {
     createdAt
     declineReason
     unread
+    handler {
+      name
+      avatarUrl
+      isOrganisation
+    }
   }
 }
