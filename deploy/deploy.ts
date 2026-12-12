@@ -8,7 +8,8 @@
  * database's validators and indexes on first use (MONGO_AUTO_SYNC).
  *
  *   bun deploy/deploy.ts [--env deploy/.env] [--prefix staging]
- *                        [--no-pull] [--ui] [--widget] [--backup]
+ *                        [--no-pull] [--ui] [--widget]
+ *                        [--widget-rollback [<release>]] [--backup]
  *                        [--timeout 300] [--dry-run]
  *
  *   --env      the stack's env file (default deploy/.env); it must exist and be
@@ -30,6 +31,18 @@
  *              sheet, since the stack already needs the UI checkout. When the build
  *              wrote icons/duotone.svg, /widget/v1/icons/duotone.svg must answer
  *              200 too (older widgets have no sheet: not checked)
+ *              Each widget deploy also snapshots its build in
+ *              <widget checkout>/releases/<id> (the last 5 are kept, the live one
+ *              always), then smoke-tests the PUBLIC https://UI_HOSTNAME/widget/v1/loader.js
+ *              and the bundle it names (a unique ?smoke= query defeats Cloudflare's
+ *              cache of a 404): 200, a JavaScript content type, the PulsarixWidget
+ *              marker. On failure it rolls back to the previous release by itself,
+ *              drops the failed one and exits 1
+ *   --widget-rollback [<release>]
+ *              restore the previous widget release, or the named one (its full id
+ *              or its bundle hash, see the releases directory), by copying it into
+ *              `dist` in place (no restart), then smoke-test it. Takes only --env,
+ *              --prefix and --dry-run
  *   --backup   also build and start the offsite backup (compose profile `backup`)
  *              and require its BACKUP_S3_* settings; without it the backup is
  *              off and nothing about it is required
@@ -85,14 +98,30 @@ import {
   planWidgetSync,
   widgetPaths,
 } from "./widget";
+import {
+  isReleaseId,
+  pickRollbackTarget,
+  pruneReleases,
+  releaseId,
+  releasesDir,
+  smokeTest,
+} from "./widget-releases";
 
 const args = Bun.argv.slice(2);
+if (args.includes("--help") || args.includes("-h")) {
+  // The usage is this file's header comment.
+  const src = await Bun.file(import.meta.path).text();
+  const header = src.slice(src.indexOf("/**") + 3, src.indexOf("*/"));
+  console.log(header.replace(/^ \* ?/gm, "").trim());
+  process.exit(0);
+}
 const known = new Set([
   "--env",
   "--prefix",
   "--no-pull",
   "--ui",
   "--widget",
+  "--widget-rollback",
   "--backup",
   "--timeout",
   "--dry-run",
@@ -109,8 +138,26 @@ const options = {
   backup: args.includes("--backup"),
   timeout,
 };
+const releaseFs = {
+  list: async (dir: string) => readdir(dir).catch(() => [] as string[]),
+  remove: (path: string) => rm(path, { recursive: true, force: true }),
+};
 const step = (name: string, detail = "") =>
   console.log(`  ${name.padEnd(9)} ${detail}`);
+
+if (args.includes("--widget-rollback")) {
+  for (const f of ["--widget", "--ui", "--backup", "--timeout", "--no-pull"])
+    if (args.includes(f))
+      fail(
+        `--widget-rollback takes only --env, --prefix and --dry-run, not ${f}`,
+      );
+  const at = args.indexOf("--widget-rollback");
+  const next = args[at + 1];
+  await rollbackWidget(
+    next !== undefined && !next.startsWith("--") ? next : undefined,
+  );
+  process.exit(0);
+}
 
 if (args.includes("--widget")) {
   for (const f of ["--ui", "--backup", "--timeout"])
@@ -332,6 +379,10 @@ async function deployWidget(): Promise<void> {
           command: `REQUIRE_ICONS=1 ICON_SPRITES_DIR=${sprites} bun scripts/build.ts`,
         },
         {
+          name: "snapshot",
+          detail: `the build into ${releasesDir(root)}/<id>; the last 5 releases are kept`,
+        },
+        {
           name: "copy",
           detail: `into ${dist} in place, loader.js and manifest.json last; the mount keeps working, no restart`,
         },
@@ -349,6 +400,11 @@ async function deployWidget(): Promise<void> {
           name: "check",
           detail: `/widget/v1/${ICON_SHEET} answers 200 when the build wrote it`,
           command: `${probe.join(" ")} ${sheetUrl}`,
+        },
+        {
+          name: "smoke",
+          detail: `public loader.js and its bundle: 200, JavaScript, PulsarixWidget marker; on failure roll back by itself and exit 1`,
+          command: `fetch https://${values["UI_HOSTNAME"] ?? "<UI_HOSTNAME>"}/widget/v1/loader.js?smoke=<nonce>`,
         },
       ]),
     );
@@ -397,20 +453,19 @@ async function deployWidget(): Promise<void> {
         () => undefined,
       ),
     );
-    const { copy, stale } = planWidgetSync({ built, existing, keep });
-    for (const f of copy) {
-      const target = join(dist, f);
-      await mkdir(dirname(target), { recursive: true });
-      const tmp = `${target}.tmp`;
-      await Bun.write(tmp, Bun.file(join(scratch, "dist", f)));
-      await rename(tmp, target);
-    }
-    step("copy", `${copy.length} files into ${dist}`);
-    for (const f of stale) await rm(join(dist, f), { force: true });
-    step(
-      "clean",
-      `${stale.length} stale file(s)${keep ? `, kept ${keep}` : ""}`,
+    const id = releaseId(
+      new Date(),
+      manifestWidget(
+        await readFile(join(scratch, "dist", "manifest.json"), "utf8").catch(
+          () => undefined,
+        ),
+      ),
     );
+    const releases = releasesDir(root);
+    await mkdir(releases, { recursive: true });
+    await cp(join(scratch, "dist"), join(releases, id), { recursive: true });
+    step("snapshot", `${join(releases, id)}`);
+    await syncInto(join(scratch, "dist"), dist, built, existing, keep);
 
     const res = await $`${probe} ${url}`.quiet().nothrow();
     if (res.exitCode !== 0 || res.stdout.length === 0)
@@ -437,7 +492,159 @@ async function deployWidget(): Promise<void> {
       "healthy",
       `/widget/v1/loader.js answers through ${container} and is the new build (${res.stdout.length} bytes); ${sheet}`,
     );
+    const verdict = await publicSmoke(values);
+    if (!verdict.ok) {
+      console.error(`error: smoke test failed: ${verdict.reason}`);
+      const back = await restoreRelease(root, dist, undefined, id);
+      await rm(join(releases, id), { recursive: true, force: true });
+      if (back) {
+        const again = await publicSmoke(values);
+        console.error(
+          `rolled back to ${back}; smoke test after the rollback: ${again.ok ? "ok" : `FAILED (${again.reason})`}`,
+        );
+      } else
+        console.error(
+          "no earlier release to roll back to: the failed build is still served",
+        );
+      process.exit(1);
+    }
+    step("smoke", `public loader.js and ${verdict.bundle} are healthy`);
+    const pruned = await pruneReleases(releaseFs, releases, [id]);
+    step(
+      "release",
+      `live ${id} (${verdict.bundle}); ${pruned.length} old release(s) pruned`,
+    );
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
+}
+
+/**
+ * Copies a build's files into `dist` in place (each through a temporary name
+ * and a rename, loader.js and manifest.json last), then removes the stale ones.
+ */
+async function syncInto(
+  from: string,
+  dist: string,
+  built: string[],
+  existing: string[],
+  keep: string | undefined,
+): Promise<void> {
+  const { copy, stale } = planWidgetSync({ built, existing, keep });
+  for (const f of copy) {
+    const target = join(dist, f);
+    await mkdir(dirname(target), { recursive: true });
+    const tmp = `${target}.tmp`;
+    await Bun.write(tmp, Bun.file(join(from, f)));
+    await rename(tmp, target);
+  }
+  step("copy", `${copy.length} files into ${dist}`);
+  for (const f of stale) await rm(join(dist, f), { force: true });
+  step("clean", `${stale.length} stale file(s)${keep ? `, kept ${keep}` : ""}`);
+}
+
+/** The public smoke test: real fetch, unique query against Cloudflare's cache. */
+async function publicSmoke(values: Record<string, string>) {
+  const host = values["UI_HOSTNAME"];
+  if (!host)
+    return {
+      ok: false as const,
+      reason: "UI_HOSTNAME is not set in the env file",
+    };
+  return smokeTest({
+    base: `https://${host}`,
+    nonce: `${Date.now()}`,
+    fetch: async (url) => {
+      const res = await fetch(url, {
+        headers: { "cache-control": "no-cache" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      return {
+        status: res.status,
+        contentType: res.headers.get("content-type") ?? "",
+        body: await res.text(),
+      };
+    },
+  });
+}
+
+/**
+ * Restores a kept release into `dist` in place. `named` is a release id or a
+ * bundle hash; unnamed, the one before the live bundle. `exclude` is a release
+ * that must not be chosen (the one that just failed). Returns the id restored,
+ * or undefined when there is nothing to restore (and says why).
+ */
+async function restoreRelease(
+  root: string,
+  dist: string,
+  named: string | undefined,
+  exclude?: string,
+  dryRun = false,
+): Promise<string | undefined> {
+  const dir = releasesDir(root);
+  const ids = (await releaseFs.list(dir)).filter(
+    (n) => isReleaseId(n) && n !== exclude,
+  );
+  const releases = await Promise.all(
+    ids.map(async (id) => ({
+      id,
+      widget: manifestWidget(
+        await readFile(join(dir, id, "manifest.json"), "utf8").catch(
+          () => undefined,
+        ),
+      ),
+    })),
+  );
+  const live = manifestWidget(
+    await readFile(join(dist, "manifest.json"), "utf8").catch(() => undefined),
+  );
+  const target = pickRollbackTarget({ releases, live, named });
+  if (!target.ok) {
+    console.error(`error: ${target.reason}`);
+    return undefined;
+  }
+  const from = join(dir, target.id);
+  const built = await listFiles(from);
+  if (!built.includes("loader.js") || !built.includes("manifest.json")) {
+    console.error(
+      `error: release ${target.id} has no loader.js or manifest.json`,
+    );
+    return undefined;
+  }
+  if (dryRun) {
+    step(
+      "rollback",
+      `would restore ${target.id} (${built.length} files) into ${dist}; live is ${live ?? "unknown"}`,
+    );
+    return target.id;
+  }
+  await syncInto(from, dist, built, await listFiles(dist), live);
+  return target.id;
+}
+
+/** `--widget-rollback [<release>]`: see the header. */
+async function rollbackWidget(named: string | undefined): Promise<void> {
+  const envFile = flagValue(args, "--env") ?? `${DEPLOY_DIR}/.env`;
+  const values = existsSync(envFile)
+    ? parseEnv(await Bun.file(envFile).text())
+    : {};
+  const { dist, root } = widgetPaths(values, DEPLOY_DIR);
+  if (!existsSync(root)) fail(`no widget checkout at ${root}`);
+  const dry = args.includes("--dry-run");
+  if (dry)
+    console.log(
+      `dry run: nothing is written (releases ${releasesDir(root)}, served dist ${dist})`,
+    );
+  const restored = await restoreRelease(root, dist, named, undefined, dry);
+  if (!restored) process.exit(1);
+  if (dry) return;
+  const verdict = await publicSmoke(values);
+  if (!verdict.ok) {
+    console.error(
+      `error: rolled back to ${restored} but the smoke test failed: ${verdict.reason}`,
+    );
+    process.exit(1);
+  }
+  step("smoke", `public loader.js and ${verdict.bundle} are healthy`);
+  step("rollback", `live ${restored} (${verdict.bundle})`);
 }
