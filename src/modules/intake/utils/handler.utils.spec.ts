@@ -22,13 +22,13 @@ describe("firstNameOf", () => {
 });
 
 describe("avatarPathOf", () => {
-  test("is on the app's /media route, and null without a picture", () => {
-    expect(avatarPathOf("acc1", profile())).toBeNull();
+  test("is on the request's own route, and null without a picture", () => {
+    expect(avatarPathOf("req1", profile())).toBeNull();
     const path = avatarPathOf(
-      "acc1",
+      "req1",
       profile({ picture: "https://id.example.test/p/1.png" }),
     );
-    expect(path).toStartWith("/media/accounts/acc1/picture?v=");
+    expect(path).toStartWith("/public/requests/req1/handler-avatar?v=");
     expect(path).not.toContain("example.test");
   });
 });

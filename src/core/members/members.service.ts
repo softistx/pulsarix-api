@@ -1,8 +1,8 @@
+import { pictureVersionOf } from "@softistx/alxia-clavix/picture";
 import type { CoreMongo } from "../../config/db";
 import type { Role } from "../access";
 import type { Auth } from "../auth";
 import type { LiveProfiles } from "../auth/live-profile";
-import { pictureVersionOf } from "@softistx/alxia-clavix/picture";
 import type { LiveProfile } from "../auth/profile";
 import { exhausted } from "../shared/errors";
 import { retryWriteConflicts } from "../shared/locked";
@@ -82,9 +82,7 @@ export class MembersService {
     return accounts
       .flatMap((account) => {
         const mine = roles.get(account.id);
-        return mine
-          ? [this.view(account, mine, live.get(account.id))]
-          : [];
+        return mine ? [this.view(account, mine, live.get(account.id))] : [];
       })
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   }

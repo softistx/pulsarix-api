@@ -132,7 +132,7 @@ export const publicTypeDefs = /* GraphQL */ `
   type PublicHandler {
     "A member's first name, or the organisation's name."
     name: String!
-    "A member's picture, a path of the app's /media route; null for the organisation or a member without one."
+    "The handler's picture, a path on the request's own handler-avatar route (read with the reporter's credential, fetched as a blob); null for the organisation, a member without one, or a past handler or typist."
     avatarUrl: String
     isOrganisation: Boolean!
   }

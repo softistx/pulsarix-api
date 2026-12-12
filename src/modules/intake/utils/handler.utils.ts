@@ -12,14 +12,16 @@ export function firstNameOf(profile: LiveProfile): string | null {
   return profile.name?.trim().split(/\s+/)[0] || null;
 }
 
-// The picture of an account on the app's own /media route (the version in the
-// query busts the cache when the picture changes); null without a picture.
+// The picture of the member handling a request, on the request's own public
+// route (the route resolves the current handler itself, so no account id is in
+// the URL); the version in the query busts the cache when the picture changes.
+// Null without a picture.
 export function avatarPathOf(
-  accountId: string,
+  requestId: string,
   profile: LiveProfile,
 ): string | null {
   const version = pictureVersionOf(profile.picture);
   return version
-    ? `/media/accounts/${encodeURIComponent(accountId)}/picture?v=${encodeURIComponent(version)}`
+    ? `/public/requests/${encodeURIComponent(requestId)}/handler-avatar?v=${encodeURIComponent(version)}`
     : null;
 }

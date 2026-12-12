@@ -106,8 +106,9 @@ describe("the system events and the handler of a request", () => {
       isOrganisation: false,
     });
     expect(request.handler.avatarUrl).toMatch(
-      new RegExp(`^/media/accounts/${member}/picture\\?v=\\d+$`),
+      new RegExp(`^/public/requests/${id}/handler-avatar\\?v=\\d+$`),
     );
+    expect(text).not.toContain(member);
     expect(
       eventsOf(request.timeline).some(
         (e) => e.kind === "HANDLED" && e.handler?.name === "Grace",

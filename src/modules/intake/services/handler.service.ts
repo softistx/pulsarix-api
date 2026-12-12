@@ -66,18 +66,20 @@ export async function journalOf(
 }
 
 // A member by first name and picture, or the organisation when the profile
-// has no usable name.
+// has no usable name. `avatarOf` is the request whose handler-avatar route
+// serves the picture; null gives no picture (initials).
 export async function handlerOf(
   source: HandlerSource,
   accountId: string | null,
   profiles: ReadonlyMap<string, LiveProfile>,
+  avatarOf: string | null = null,
 ): Promise<PublicHandler> {
   const profile = accountId ? profiles.get(accountId) : undefined;
   const name = profile ? firstNameOf(profile) : null;
   if (accountId && profile && name) {
     return {
       name,
-      avatarUrl: avatarPathOf(accountId, profile),
+      avatarUrl: avatarOf ? avatarPathOf(avatarOf, profile) : null,
       isOrganisation: false,
     };
   }
@@ -88,13 +90,12 @@ export async function handlerOf(
   };
 }
 
-// The handler of each of the reports, keyed by report id: one read of the
-// links, one of the issues, one of the journal, one of the profiles.
-export async function handlersOf(
+// The account handling each of the reports, keyed by report id: the member
+// most recently assigned among its linked issues, null when none.
+export async function handlerAccountsOf(
   mongo: IntakeMongo,
-  source: HandlerSource,
   reports: readonly ClientReportDocument[],
-): Promise<Map<string, PublicHandler>> {
+): Promise<Map<string, string | null>> {
   const linked = await linkedIssueIds(mongo, reports);
   const issueIds = [...linked.values()].flat();
   const issues = issueIds.length
@@ -105,7 +106,7 @@ export async function handlersOf(
     : [];
   const rows = await journalOf(mongo, issueIds, ["assigneeId"]);
   const assignee = new Map(issues.map((issue) => [issue.id, issue.assigneeId]));
-  const accounts = new Map(
+  return new Map(
     reports.map((report) => [
       report.id,
       currentHandler(
@@ -119,6 +120,16 @@ export async function handlersOf(
       ),
     ]),
   );
+}
+
+// The handler of each of the reports, keyed by report id: one read of the
+// links, one of the issues, one of the journal, one of the profiles.
+export async function handlersOf(
+  mongo: IntakeMongo,
+  source: HandlerSource,
+  reports: readonly ClientReportDocument[],
+): Promise<Map<string, PublicHandler>> {
+  const accounts = await handlerAccountsOf(mongo, reports);
   const wanted = [...accounts.values()].filter(
     (id): id is string => id !== null,
   );
@@ -131,9 +142,24 @@ export async function handlersOf(
         async (report) =>
           [
             report.id,
-            await handlerOf(source, accounts.get(report.id) ?? null, profiles),
+            await handlerOf(
+              source,
+              accounts.get(report.id) ?? null,
+              profiles,
+              report.id,
+            ),
           ] as const,
       ),
     ),
   );
+}
+
+// The account whose picture a request's handler avatar shows: the current
+// handler of the report, null when the organisation stands in.
+export async function handlerAccountOf(
+  mongo: IntakeMongo,
+  report: ClientReportDocument,
+): Promise<string | null> {
+  const accounts = await handlerAccountsOf(mongo, [report]);
+  return accounts.get(report.id) ?? null;
 }

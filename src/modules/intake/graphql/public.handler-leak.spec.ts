@@ -44,4 +44,19 @@ describe("the public schema and the handler", () => {
       expect(names).not.toContain(forbidden);
     }
   });
+
+  test("no field or argument names an account, and no description points at the account media route", () => {
+    const names = Object.values(schema.getTypeMap())
+      .filter((type) => type instanceof GraphQLObjectType)
+      .filter((type) => !type.name.startsWith("__"))
+      .flatMap((type) =>
+        Object.values((type as GraphQLObjectType).getFields()).flatMap(
+          (field) => [field.name, ...field.args.map((arg) => arg.name)],
+        ),
+      );
+    expect(
+      names.filter((name) => /account|member|assignee/i.test(name)),
+    ).toEqual([]);
+    expect(publicTypeDefs).not.toContain("/media/accounts");
+  });
 });
