@@ -98,6 +98,25 @@ in the checkout by hand on a running stack: it recreates `dist`, the mount goes 
 folder fails `up` (the mount never creates it empty). Traefik already sends every path but `/public/`
 to the UI, so no router changes.
 
+### Widget releases, rollback and smoke test
+
+A bad widget build would reach every host at once, so the deploy keeps a way back:
+
+- **Releases.** Each `--widget` deploy snapshots its build in `releases/<id>` of the widget checkout,
+  beside `dist` (`<id>` is `20261212T101500Z-<bundle hash>`). The last 5 are kept, and the live one is
+  never pruned. `dist` is still updated in place, never recreated, so the bind mount stays valid.
+- **Smoke test.** After the copy, the deploy fetches the public
+  `https://UI_HOSTNAME/widget/v1/loader.js` and the `widget.<hash>.js` bundle it imports, each with a
+  unique `?smoke=` query so Cloudflare (which caches a 404) answers from the origin. It expects 200, a
+  JavaScript content type, the `PulsarixWidget` marker in the loader and a non-trivial bundle. On
+  failure it restores the previous release by itself, drops the failed one, and exits 1 with the reason.
+- **Rollback by hand.** `bun deploy/deploy.ts --widget-rollback [<release>]` restores the release
+  before the live one, or the named one (its full id or its bundle hash), by copying it into `dist` in
+  place, then runs the same smoke test. `--dry-run` shows the target without writing. Run it on the
+  host in `pulsarix-api`, e.g. `flock /tmp/deploy.lock bun deploy/deploy.ts --widget-rollback`.
+  Rolling back twice goes one release further back. A rollback publishes nothing to npm: apps load the
+  hosted widget, so they follow `dist` at once (the loader's own short cache aside).
+
 ## The widget settings of the UI
 
 The `ui` service reads `PULSARIX_PROJECT_KEY`, `PULSARIX_IDENTITY_SECRET` and `PULSARIX_API_BASE`
