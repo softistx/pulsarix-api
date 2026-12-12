@@ -3,6 +3,8 @@ import type { PublicState } from "../../projects/public";
 import { REQUEST_FILES_PATH } from "../intake.http";
 import type { ClientReportDocument } from "../models";
 import { declineReasonShown } from "../utils/reports.utils";
+import { handlersOf, type PublicHandler } from "./handler.service";
+import { eventsOf, type RequestEvent } from "./request-events.service";
 import type { Scope } from "./requests-session.service";
 import { publicStatesOf, unreadOf } from "./requests-state.service";
 import type { PublicIntake } from "./submit.service";
@@ -26,12 +28,15 @@ export interface RequestSummary {
   createdAt: string;
   declineReason: string | null;
   unread: number;
+  // Who handles it: a member by first name, else the organisation.
+  handler: PublicHandler;
 }
 
 export const summaryOf = (
   report: ClientReportDocument,
   publicState: PublicState,
   unread: number,
+  handler: PublicHandler,
 ): RequestSummary => ({
   id: report.id,
   title: report.title,
@@ -41,6 +46,7 @@ export const summaryOf = (
   createdAt: report.createdAt.toISOString(),
   declineReason: declineReasonShown(report),
   unread,
+  handler,
 });
 
 export const reportsOf = (session: Scope) =>
@@ -54,15 +60,19 @@ export const reportsOf = (session: Scope) =>
     limit: MAX_REQUESTS,
   });
 
+export interface RequestMessage {
+  id: string;
+  from: "reporter" | "team";
+  body: string;
+  at: string;
+  files: { id: string; name: string; thumbnailUrl: string | null }[];
+}
+
 export interface RequestDetail extends RequestSummary {
   description: string;
-  thread: {
-    id: string;
-    from: "reporter" | "team";
-    body: string;
-    at: string;
-    files: { id: string; name: string; thumbnailUrl: string | null }[];
-  }[];
+  thread: RequestMessage[];
+  // The messages and the system events, interleaved, oldest first.
+  timeline: (RequestMessage | RequestEvent)[];
   // The files the report was sent with.
   files: { id: string; name: string; thumbnailUrl: string | null }[];
   canReply: boolean;
@@ -114,7 +124,7 @@ export async function detailOf(
   path: string,
 ): Promise<RequestDetail> {
   const { mongo } = session;
-  const [states, unread, thread, files] = await Promise.all([
+  const [states, unread, thread, files, handlers, events] = await Promise.all([
     publicStatesOf(mongo, [report]),
     unreadOf(mongo, [report]),
     readThread(mongo, report),
@@ -126,23 +136,28 @@ export async function detailOf(
       },
       sort: { _id: 1 },
     }),
+    handlersOf(mongo, session.handlers, [report]),
+    eventsOf(mongo, session.handlers, report),
   ]);
   const state = states.get(report.id) ?? "received";
   const settled = settledAt(report, state);
-  return {
-    ...summaryOf(report, state, unread.get(report.id) ?? 0),
-    description: report.description,
-    thread: thread.map((entry) => ({
-      id: entry.id,
-      from: entry.from,
-      body: entry.body,
-      at: entry.at.toISOString(),
-      files: entry.files.map((file) => ({
-        id: file.id,
-        name: file.name,
-        thumbnailUrl: thumbnailUrl(path, file),
-      })),
+  const messages: RequestMessage[] = thread.map((entry) => ({
+    id: entry.id,
+    from: entry.from,
+    body: entry.body,
+    at: entry.at.toISOString(),
+    files: entry.files.map((file) => ({
+      id: file.id,
+      name: file.name,
+      thumbnailUrl: thumbnailUrl(path, file),
     })),
+  }));
+  const handler = handlers.get(report.id) as PublicHandler;
+  return {
+    ...summaryOf(report, state, unread.get(report.id) ?? 0, handler),
+    description: report.description,
+    thread: messages,
+    timeline: [...messages, ...events].sort((a, b) => a.at.localeCompare(b.at)),
     files: files.map((file) => ({
       id: file.id,
       name: file.fileName,
@@ -165,13 +180,15 @@ export async function summaryOfOwned(
 ): Promise<RequestSummary> {
   const report = await session.mongo.db.clientReports.findById(id);
   if (!report) throw new Error("the request vanished");
-  const [states, unread] = await Promise.all([
+  const [states, unread, handlers] = await Promise.all([
     publicStatesOf(session.mongo, [report]),
     unreadOf(session.mongo, [report]),
+    handlersOf(session.mongo, session.handlers, [report]),
   ]);
   return summaryOf(
     report,
     states.get(report.id) ?? "received",
     unread.get(report.id) ?? 0,
+    handlers.get(report.id) as PublicHandler,
   );
 }

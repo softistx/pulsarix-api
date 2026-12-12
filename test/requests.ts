@@ -27,8 +27,8 @@ export const DAY = 86_400_000;
 
 export type Data = Record<string, Record<string, unknown>>;
 
-export async function world() {
-  const kit = await intakeKit();
+export async function world(options: Parameters<typeof intakeKit>[0] = {}) {
+  const kit = await intakeKit(options);
   const secret = (
     await kit.asOwner.call<{
       generateWidgetIdentitySecret: { secret: string };

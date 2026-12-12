@@ -48,6 +48,20 @@ type MyRequests {
   unread: Int!
 }
 
+"""
+Who handles a request: a member by first name and picture, else the organisation.
+"""
+type PublicHandler {
+  """
+  The handler's picture, a path on the request's own handler-avatar route (read with the reporter's credential, fetched as a blob); null for the organisation, a member without one, or a past handler or typist.
+  """
+  avatarUrl: String
+  isOrganisation: Boolean!
+
+  """A member's first name, or the organisation's name."""
+  name: String!
+}
+
 """What a reporter sees of a request: the status's name never leaves."""
 enum PublicState {
   declined
@@ -113,14 +127,54 @@ type RequestDetail {
   description: String!
   emailsOn: Boolean!
   files: [RequestFile!]!
+  handler: PublicHandler!
   id: ID!
   impact: String
   publicState: PublicState!
   resolvedAt: String
   thread: [RequestMessage!]!
+
+  """The messages and the system events, interleaved, oldest first."""
+  timeline: [ThreadItem!]!
   title: String!
   type: String
   unread: Int!
+}
+
+"""
+A system event of a request's thread: who handles it, or how its state changed.
+"""
+type RequestEvent {
+  at: String!
+
+  """The handler a HANDLED event names."""
+  handler: PublicHandler
+  id: ID!
+  kind: RequestEventKind!
+
+  """Why it was declined, when the team wrote it knowing it is shown."""
+  reason: String
+
+  """The state a STATE event moves to."""
+  state: RequestEventState
+}
+
+enum RequestEventKind {
+  """The request was accepted, or its handler changed."""
+  HANDLED
+
+  """Its state changed."""
+  STATE
+}
+
+enum RequestEventState {
+  CLOSED
+
+  """With the reason, when the team made it public."""
+  DECLINED
+  IN_PROGRESS
+  REOPENED
+  RESOLVED
 }
 
 type RequestFile {
@@ -166,6 +220,7 @@ input RequestReplyInput {
 type RequestSummary {
   createdAt: String!
   declineReason: String
+  handler: PublicHandler!
   id: ID!
   impact: String
   publicState: PublicState!
@@ -202,6 +257,9 @@ type SubmittedReport {
   tracking: Boolean!
 }
 
+"""An entry of the thread: a message or a system event."""
+union ThreadItem = RequestEvent | RequestMessage
+
 type TrackedFile {
   id: ID!
   name: String!
@@ -230,6 +288,7 @@ type TrackedReport {
   description: String!
   emailsOn: Boolean!
   files: [TrackedFile!]!
+  handler: PublicHandler!
   id: ID!
   impact: String
   publicState: PublicState!
@@ -239,6 +298,9 @@ type TrackedReport {
 
   """The reporter's messages and the team's public replies, oldest first."""
   thread: [RequestMessage!]!
+
+  """The messages and the system events, interleaved, oldest first."""
+  timeline: [ThreadItem!]!
   title: String!
   type: String
 }

@@ -1,4 +1,6 @@
 import { health } from "@softistx/alxia";
+import { clavixEnv } from "@softistx/alxia-clavix/env";
+import { clavixPictureHandler } from "@softistx/alxia-clavix/picture";
 import { graphql } from "@softistx/alxia-graphql";
 import { serverAuth } from "./config/auth";
 import {
@@ -23,7 +25,6 @@ import { realtime } from "./config/redis";
 import { type Access, accessOf, type Membership } from "./core/access";
 import { pictureRoutes } from "./core/accounts/picture.routes";
 import type { Auth } from "./core/auth";
-import { clavixEnv } from "@softistx/alxia-clavix/env";
 import { liveProfiles } from "./core/auth/live-profile";
 import type { Viewer } from "./core/auth/viewer";
 import type { KernelLimits } from "./core/shared/limits";
@@ -43,6 +44,7 @@ import {
   serverTicketSecret,
 } from "./modules/intake/intake.server";
 import { unsubscribeRoutes } from "./modules/intake/intake.unsubscribe";
+import { handlerAvatarRoutes } from "./modules/intake/routes/avatar.routes";
 import { liveRequestRoutes } from "./modules/intake/routes/live.routes";
 import { publicRoutes } from "./modules/intake/routes/public-graphql.routes";
 import { requestFileRoutes } from "./modules/intake/routes/requests.routes";
@@ -152,6 +154,19 @@ export function createApp(options: AppOptions = {}) {
     membership: auth.membership,
     ...(options.pictureFetch && { fetch: options.pictureFetch }),
   });
+  // The handler's picture, served after the route proved the request is the
+  // reporter's: the route is the authorisation, so the picture handler's own
+  // check is open.
+  let pictureOf: ReturnType<typeof clavixPictureHandler> | undefined;
+  const handlerPicture = (request: Request, accountId: string) => {
+    pictureOf ??= clavixPictureHandler({
+      machine: (clavixReader ?? serverMachine)(),
+      issuer: clavixEnv({ resource: true }).issuer,
+      authorize: () => true,
+      ...(options.pictureFetch && { fetch: options.pictureFetch }),
+    });
+    return pictureOf(request, accountId);
+  };
   const app = createBase({
     ...options,
     ...(clavix && { clavix }),
@@ -203,6 +218,9 @@ export function createApp(options: AppOptions = {}) {
       // (the identity token in a header, the key in the query).
       .plugin(liveRequestRoutes(intake))
       .plugin(requestFileRoutes(intake, media))
+      // The picture of the member handling a request, authorised as the
+      // thumbnails are; the route finds the account, never the URL.
+      .plugin(handlerAvatarRoutes(intake, handlerPicture))
       // The MCP endpoint and its RFC 9728 document (src/mcp): its own gate, a
       // Clavix token for its own resource, never the /graphql one. Not
       // mounted for a spec that gives a `resolveViewer` and no `mcp`.

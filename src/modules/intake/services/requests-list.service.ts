@@ -1,6 +1,7 @@
 import { invalid } from "../../../core/shared/errors";
 import type { PublicState } from "../../projects/public";
 import type { ClientReportDocument } from "../models";
+import { handlersOf, type PublicHandler } from "./handler.service";
 import {
   type RequestSummary,
   reportsOf,
@@ -105,11 +106,17 @@ export async function myRequests(
     (report) => keyOf(report) > from.key && report.id !== from.id,
   );
   const page = rest.slice(0, first);
+  const handlers = await handlersOf(session.mongo, session.handlers, page);
   const last = page.at(-1);
   const hasNextPage = rest.length > first;
   return {
     nodes: page.map((report) =>
-      summaryOf(report, stateOf(report), unread.get(report.id) ?? 0),
+      summaryOf(
+        report,
+        stateOf(report),
+        unread.get(report.id) ?? 0,
+        handlers.get(report.id) as PublicHandler,
+      ),
     ),
     counts,
     unread: [...unread.values()].reduce((sum, n) => sum + n, 0),

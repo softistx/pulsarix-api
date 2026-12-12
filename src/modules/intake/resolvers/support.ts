@@ -61,5 +61,7 @@ export async function triageOf(ctx: Context) {
     mongo,
     viewerId: requireViewer(ctx).id,
     organisationId: tenant._id.toHexString(),
+    organisationName: tenant.name,
+    profiles: ctx.profiles,
   };
 }

@@ -5,6 +5,7 @@ import {
 } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
 import { originAllowed } from "../rules/origins.rules";
+import { type HandlerSource, handlerSourceOf } from "./handler.service";
 import { type Identity, verifyIdentity } from "./identity.service";
 import type { Caller, IntakeMongo, PublicIntake } from "./submit.service";
 import type { Reporter } from "./thread.service";
@@ -24,6 +25,8 @@ export interface Scope {
   mongo: IntakeMongo;
   reporter: Reporter;
   organisationId: string;
+  // Who handles the reporter's requests (services/handler.service.ts).
+  handlers: HandlerSource;
 }
 
 export interface Session extends Scope {
@@ -64,5 +67,6 @@ export async function openSession(
     reporter,
     identity,
     organisationId: key.organisationId.toHexString(),
+    handlers: handlerSourceOf(intake, key.organisationId.toHexString()),
   };
 }

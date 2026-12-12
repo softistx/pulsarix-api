@@ -1,4 +1,5 @@
 export * from "./attachments.utils";
+export * from "./handler.utils";
 export * from "./mail.utils";
 export * from "./replies.utils";
 export * from "./reports.utils";

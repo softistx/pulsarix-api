@@ -8,5 +8,10 @@ mutation trackingReopen {
     createdAt
     declineReason
     unread
+    handler {
+      name
+      avatarUrl
+      isOrganisation
+    }
   }
 }

@@ -143,3 +143,26 @@ export const requestsChanged = defineChannel({
   fallback: "local",
   onNoLocalReader: "drop",
 });
+
+// `reporter.typing`: a member is writing to a reporter's request. Keyed like
+// `reporter.request`, so a stream hears its own reporter's requests only. It
+// carries the typist as the reporter may know them (first name and picture,
+// as a request's handler is told), never an account id or a last name. The
+// signal is worth 3 seconds: the widget lets it lapse (`TYPING_MS`).
+export const reporterTyping = defineChannel({
+  name: "reporter.typing",
+  schema: z.object({
+    keyId: z.string(),
+    reporterKey: z.string(),
+    reportId: z.string(),
+    typist: z.object({
+      name: z.string(),
+      avatarUrl: z.string().nullable(),
+      isOrganisation: z.boolean(),
+    }),
+    at: z.string(),
+  }),
+  key: (event) => `${event.keyId}:${event.reporterKey}`,
+  fallback: "local",
+  onNoLocalReader: "drop",
+});

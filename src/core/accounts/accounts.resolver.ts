@@ -1,6 +1,6 @@
+import { pictureVersionOf } from "@softistx/alxia-clavix/picture";
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { permissionsOfAccount, requireViewer } from "../access";
-import { pictureVersionOf } from "@softistx/alxia-clavix/picture";
 import { consumeOrRefuse, throttleIp } from "../shared/throttle";
 import { liveOf } from "./accounts.utils";
 

@@ -51,6 +51,8 @@ export const persistedOperations = {
         impact
         type
         thread { id from body at files { id name thumbnailUrl } }
+        handler { name avatarUrl isOrganisation }
+        timeline { __typename ... on RequestMessage { id from body at files { id name thumbnailUrl } } ... on RequestEvent { id kind at state reason handler { name avatarUrl isOrganisation } } }
         canReply
         canReopen
         resolvedAt
@@ -70,6 +72,7 @@ export const persistedOperations = {
         createdAt
         declineReason
         unread
+        handler { name avatarUrl isOrganisation }
       }
         counts { open resolved declined all }
         unread
@@ -84,6 +87,8 @@ export const persistedOperations = {
       request(publicKey: $publicKey, id: $id) {
         id title description publicState impact type createdAt declineReason unread
         thread { id from body at files { id name thumbnailUrl } }
+        handler { name avatarUrl isOrganisation }
+        timeline { __typename ... on RequestMessage { id from body at files { id name thumbnailUrl } } ... on RequestEvent { id kind at state reason handler { name avatarUrl isOrganisation } } }
         files { id name thumbnailUrl }
         canReply canReopen resolvedAt emailsOn
       }
@@ -108,6 +113,7 @@ export const persistedOperations = {
         createdAt
         declineReason
         unread
+        handler { name avatarUrl isOrganisation }
       }
     }
   `,
@@ -122,6 +128,7 @@ export const persistedOperations = {
         createdAt
         declineReason
         unread
+        handler { name avatarUrl isOrganisation }
       }
     }
   `,
@@ -159,6 +166,7 @@ export const persistedOperations = {
         createdAt
         declineReason
         unread
+        handler { name avatarUrl isOrganisation }
       }
     }
   `,
@@ -173,6 +181,7 @@ export const persistedOperations = {
         createdAt
         declineReason
         unread
+        handler { name avatarUrl isOrganisation }
       }
     }
   `,

@@ -72,6 +72,10 @@ export const TRACKING_FILES_PATH = "/public/tracking/files";
 // the identity token and the key, as the live stream is.
 export const REQUEST_FILES_PATH = "/public/requests/files";
 export const LIVE_REQUESTS_PATH = "/public/live/requests";
+// The current handler's picture of one request (routes/avatar.routes.ts):
+// `/public/requests/<requestId>/handler-avatar`, never an account id.
+export const REQUEST_PATH = "/public/requests";
+export const HANDLER_AVATAR = "handler-avatar";
 
 // A JSON answer, built as a plain `Response` (what an alxia `all` route ends
 // with): no body for `undefined`, the content type for anything else.

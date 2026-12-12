@@ -1,5 +1,7 @@
 import { ObjectId } from "mongodb";
 import type { PublicState } from "../../projects/public";
+import { handlersOf, type PublicHandler } from "./handler.service";
+import { eventsOf, type RequestEvent } from "./request-events.service";
 import { reportsOf } from "./requests-read.service";
 import type { Session } from "./requests-session.service";
 import { publicStatesOf, unreadOf } from "./requests-state.service";
@@ -10,6 +12,10 @@ export interface RequestUpdate {
   id: string;
   publicState: PublicState;
   unread: number;
+  handler: PublicHandler;
+  // The system events that happened since the stream last told this request
+  // (or since it opened), oldest first.
+  events: RequestEvent[];
 }
 
 // The unread count of each of the reporter's requests, read once when the
@@ -26,7 +32,12 @@ export interface UnreadLedger {
 const sum = (counts: Iterable<number>) =>
   [...counts].reduce((total, n) => total + n, 0);
 
-export async function openLedger(session: Session): Promise<UnreadLedger> {
+export async function openLedger(
+  session: Session,
+  opened: Date = new Date(),
+): Promise<UnreadLedger> {
+  // The newest event each request has told, the stream's opening before any.
+  const told = new Map<string, number>();
   const reports = await reportsOf(session);
   const counts = new Map(await unreadOf(session.mongo, reports));
   return {
@@ -44,16 +55,24 @@ export async function openLedger(session: Session): Promise<UnreadLedger> {
         counts.delete(id);
         return null;
       }
-      const [states, unread] = await Promise.all([
+      const [states, unread, handlers, events] = await Promise.all([
         publicStatesOf(session.mongo, [report]),
         unreadOf(session.mongo, [report]),
+        handlersOf(session.mongo, session.handlers, [report]),
+        eventsOf(session.mongo, session.handlers, report),
       ]);
       counts.set(id, unread.get(id) ?? 0);
+      const since = told.get(id) ?? opened.getTime();
+      const fresh = events.filter((event) => Date.parse(event.at) > since);
+      const newest = fresh.at(-1);
+      if (newest) told.set(id, Date.parse(newest.at));
       return {
         update: {
           id,
           publicState: states.get(id) ?? "received",
           unread: unread.get(id) ?? 0,
+          handler: handlers.get(id) as PublicHandler,
+          events: fresh,
         },
         total: sum(counts.values()),
       };

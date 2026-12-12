@@ -1,6 +1,7 @@
 import type { Address, Mailer } from "@softistx/mail";
 import type { ObjectId } from "mongodb";
 import type { AppTenancy, CoreMongo, ModuleMongo } from "../../config/db";
+import type { LiveProfiles } from "../../core/auth/live-profile";
 import type { Locale } from "../../i18n/locale";
 import type { IntakeLimits, Limiter } from "./intake.limits.types";
 import type { ClientReportDocument, ReportFileRole } from "./models";
@@ -49,6 +50,9 @@ export interface IntakeDeps {
   publishFile?: (event: ReportFileReceived) => Promise<void>;
   // The live event of a reporter's message (`clientReportMessageReceived`).
   publishMessage?: (event: MessagePosted) => Promise<void>;
+  // The live Clavix profiles the handler of a request is named from (first
+  // name and picture only); without them the organisation stands in.
+  profiles?: LiveProfiles;
   now?: () => Date;
   log?: (message: string, error: unknown) => void;
 }
