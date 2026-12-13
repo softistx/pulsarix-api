@@ -86,8 +86,7 @@ export async function pruneReleases(
 }
 
 export type RollbackTarget =
-  | { ok: true; id: string }
-  | { ok: false; reason: string };
+  { ok: true; id: string } | { ok: false; reason: string };
 
 /**
  * The release a rollback restores. Named: the exact id, or a unique id
@@ -159,8 +158,7 @@ export function bundleOf(loader: string): string | undefined {
 const isJs = (type: string) => /javascript|ecmascript/i.test(type);
 
 export type SmokeVerdict =
-  | { ok: true; bundle: string }
-  | { ok: false; reason: string };
+  { ok: true; bundle: string } | { ok: false; reason: string };
 
 /** The decision alone: loader and bundle responses in, verdict out. */
 export function decideSmoke(input: {

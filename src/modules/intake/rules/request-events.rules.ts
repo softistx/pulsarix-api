@@ -6,11 +6,7 @@ import { combineMapped } from "./client-state.rules";
 // the request's linked issues and from the report's own marks, never stored.
 
 export type EventState =
-  | "IN_PROGRESS"
-  | "RESOLVED"
-  | "DECLINED"
-  | "CLOSED"
-  | "REOPENED";
+  "IN_PROGRESS" | "RESOLVED" | "DECLINED" | "CLOSED" | "REOPENED";
 
 // A journal row as the replay reads it: one change of one linked issue.
 export interface JournalRow {

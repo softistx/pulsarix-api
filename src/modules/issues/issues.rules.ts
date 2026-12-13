@@ -2,9 +2,7 @@ import type { IssueType } from "./issues.model";
 
 // Why a (type, parent type) pair is refused; the codes of issues.errors.ts.
 export type ParentRefusal =
-  | "parent-not-allowed"
-  | "parent-type-invalid"
-  | "parent-required";
+  "parent-not-allowed" | "parent-type-invalid" | "parent-required";
 
 // The parent rules (plan §20.3): an Epic has no parent; a Story, a Task or a
 // Bug may have an Epic as parent; a Sub-task must have a Story, a Task or a
