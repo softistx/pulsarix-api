@@ -108,10 +108,7 @@ export type AuthApp = ReturnType<typeof authApp>;
 export type { Http };
 
 export type LinkKind =
-  | "resetPassword"
-  | "magicLink"
-  | "invitation"
-  | "verifyEmail";
+  "resetPassword" | "magicLink" | "invitation" | "verifyEmail";
 
 const paths: Record<LinkKind, string> = {
   resetPassword: "/auth/reset-password",
