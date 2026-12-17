@@ -121,12 +121,12 @@ describe("docker-compose.yaml", () => {
     expect(apiEnv["MONGO_AUTO_SYNC"]).toBe("true");
   });
 
-  test("only the intake endpoint is routed to the API, on the one hostname, above the UI", () => {
+  test("only the intake endpoint, the Clavix webhook and the MCP routes are routed to the API, on the one hostname, above the UI", () => {
     const labels = compose.services["api"]?.labels ?? [];
     expect(labels).toContain("traefik.enable=true");
     const rule = labels.find((l) => l.includes(".rule="));
     expect(rule).toContain(
-      `Host(\`${v("UI_HOSTNAME:?")}\`) && PathPrefix(\`/public/\`)`,
+      `Host(\`${v("UI_HOSTNAME:?")}\`) && (PathPrefix(\`/public/\`) || Path(\`/webhooks/clavix\`) || Path(\`/mcp\`) || PathPrefix(\`/.well-known/oauth-protected-resource\`))`,
     );
     expect(labels.some((l) => l.endsWith(".priority=100"))).toBe(true);
     expect(
