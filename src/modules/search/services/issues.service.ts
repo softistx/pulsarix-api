@@ -1,3 +1,4 @@
+import { wordsFilter } from "../../../core/shared/search-words";
 import { type IssueDocument, splitIssueKey } from "../../issues/public";
 import { issueKeyOf, ranked, type SearchMongo } from "../search.utils";
 
@@ -13,7 +14,6 @@ export async function searchIssues(
   const key = issueKeyOf(query);
   const exact = key ? await exactIssue(mongo, key) : undefined;
   return ranked(
-    query,
     first,
     {
       text: (limit) =>
@@ -22,9 +22,9 @@ export async function searchIssues(
           sort: { score: { $meta: "textScore" } } as never,
           limit,
         }),
-      contains: (pattern, limit) =>
+      contains: (limit) =>
         mongo.db.issues.findMany({
-          filter: { $or: [{ title: pattern }, { key: pattern }] } as never,
+          filter: (wordsFilter(query, ["title", "key"]) ?? {}) as never,
           sort: { updatedAt: -1 } as never,
           limit,
         }),

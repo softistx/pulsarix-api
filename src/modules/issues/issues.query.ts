@@ -2,7 +2,7 @@ import { InvalidCursorError, toObjectId } from "@softistx/mongo";
 import type { ObjectId } from "mongodb";
 import { invalid } from "../../core/shared/errors";
 import { idOrInvalid } from "../../core/shared/ids";
-import { escapeRegex } from "../../core/shared/regex";
+import { wordsFilter } from "../../core/shared/search-words";
 import type { IssueDocument, IssueType, Priority } from "./issues.model";
 import { activeSprintOf } from "./issues.registry";
 import type { IssuesMongo } from "./issues.types";
@@ -197,7 +197,7 @@ export async function listIssues(
     ...(f.reporterId && { reporterId: f.reporterId }),
     ...(f.watching && { watcherIds: viewerId }),
     ...(f.clientWaiting && { clientWaiting: true }),
-    ...(text && { title: { $regex: escapeRegex(text), $options: "i" } }),
+    ...(text && wordsFilter(text, ["title"])),
     ...(due && { dueDate: due }),
     ...(start && { startDate: start }),
   };

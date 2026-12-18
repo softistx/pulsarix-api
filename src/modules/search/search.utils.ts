@@ -2,7 +2,6 @@ import type { Permission } from "@softistx/alxia-access";
 import type { ModuleMongo } from "../../config/db";
 import { can, requirePermission } from "../../core/access";
 import type { MemberView } from "../../core/members";
-import { escapeRegex } from "../../core/shared/regex";
 import type { Context } from "../../http/context";
 
 export type SearchMongo = ModuleMongo<"search">;
@@ -57,11 +56,10 @@ interface Searchable {
 // text index matches whole words, and a command palette types prefixes. A
 // document found twice keeps its first place.
 export async function ranked<D extends Searchable>(
-  query: string,
   first: number,
   find: {
     text(limit: number): Promise<D[]>;
-    contains(pattern: RegExp, limit: number): Promise<D[]>;
+    contains(limit: number): Promise<D[]>;
   },
   head: D[] = [],
 ): Promise<D[]> {
@@ -74,12 +72,7 @@ export async function ranked<D extends Searchable>(
   };
   add(await find.text(first + head.length));
   if (found.length < first) {
-    add(
-      await find.contains(
-        new RegExp(escapeRegex(query), "i"),
-        first + head.length,
-      ),
-    );
+    add(await find.contains(first + head.length));
   }
   return found;
 }
