@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { invalid } from "../../../core/shared/errors";
-import { escapeRegex } from "../../../core/shared/regex";
+import { wordsFilter } from "../../../core/shared/search-words";
 import type { ClientReportDocument, ReportState } from "../models";
 
 // The team's organisation-wide list of requests (A25).
@@ -43,8 +43,8 @@ export function inboxFilter(
     all.push({ clientWaiting: { $ne: true } });
   const text = filter?.text?.trim();
   if (text) {
-    const pattern = new RegExp(escapeRegex(text), "i");
-    all.push({ $or: [{ title: pattern }, { description: pattern }] });
+    const words = wordsFilter(text, ["title", "description"]);
+    if (words) all.push(words);
   }
   return all;
 }

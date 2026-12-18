@@ -1,3 +1,4 @@
+import { wordsFilter } from "../../../core/shared/search-words";
 import type { ProjectDocument } from "../../projects/public";
 import { projectKeyOf, ranked, type SearchMongo } from "../search.utils";
 
@@ -15,7 +16,6 @@ export async function searchProjects(
     ? await mongo.db.projects.findFirst({ previousKeys: key })
     : undefined;
   return ranked(
-    query,
     first,
     {
       text: (limit) =>
@@ -24,9 +24,9 @@ export async function searchProjects(
           sort: { score: { $meta: "textScore" } } as never,
           limit,
         }),
-      contains: (pattern, limit) =>
+      contains: (limit) =>
         mongo.db.projects.findMany({
-          filter: { $or: [{ name: pattern }, { key: pattern }] } as never,
+          filter: (wordsFilter(query, ["name", "key"]) ?? {}) as never,
           sort: { updatedAt: -1 } as never,
           limit,
         }),
