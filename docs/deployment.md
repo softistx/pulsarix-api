@@ -70,7 +70,7 @@ burndown's daily point; a missed run is made up by the next).
 
 ## The API image
 
-Bun 1.4.4 (the version CI uses), **glibc** (`oven/bun:1.4.4-slim`, Debian), linux x64 and arm64.
+Bun 1.5.0 (the version CI uses), **glibc** (`oven/bun:1.5.0-slim`, Debian), linux x64 and arm64.
 The bundle (`dist/server.js`) leaves `@napi-rs/canvas` and `pdfjs-dist` external (the PDF
 renderer resolves `pdfjs-dist` at run time for its fonts); the image installs just those two,
 at the lockfile's versions, for its own platform. `@softistx/image/pdf` needs its native

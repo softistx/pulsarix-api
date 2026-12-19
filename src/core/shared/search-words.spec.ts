@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_SEARCH_WORDS, searchPatterns, wordsFilter } from "./search-words";
+import { MAX_SEARCH_WORDS, wordsFilter } from "./search-words";
 
 // Whether `text` matches the query as a Mongo `$and` of `$or` would.
 function matches(query: string, text: string) {
@@ -28,12 +28,17 @@ describe("search words", () => {
   });
 
   test("escapes metacharacters and never anchors", () => {
-    expect(matches("a.c", "abc")).toBe(false);
-    expect(searchPatterns("abc")[0]?.source.startsWith("^")).toBe(false);
+    expect(() => wordsFilter("a(b [x", ["name"])).not.toThrow();
+    expect(matches("a(b", "a(b")).toBe(true);
+    const clauses = wordsFilter("abc", ["name"])?.["$and"] as {
+      $or: { name: RegExp }[];
+    }[];
+    expect(clauses[0]?.$or[0]?.name.source.startsWith("^")).toBe(false);
   });
 
   test("keeps at most four words, none for a blank text", () => {
-    expect(searchPatterns("a b c d e f")).toHaveLength(MAX_SEARCH_WORDS);
+    const clauses = wordsFilter("a b c d e f", ["name"])?.["$and"] as unknown[];
+    expect(clauses).toHaveLength(MAX_SEARCH_WORDS);
     expect(wordsFilter("   ", ["name"])).toBeNull();
   });
 });
