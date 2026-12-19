@@ -28,8 +28,9 @@ describe("search words", () => {
   });
 
   test("escapes metacharacters and never anchors", () => {
-    expect(() => wordsFilter("a(b [x", ["name"])).not.toThrow();
-    expect(matches("a(b", "a(b")).toBe(true);
+    expect(matches("a+c", "abc")).toBe(false);
+    expect(matches("a.c", "abc")).toBe(false);
+    expect(matches("(", "a(b")).toBe(true);
     const clauses = wordsFilter("abc", ["name"])?.["$and"] as {
       $or: { name: RegExp }[];
     }[];
