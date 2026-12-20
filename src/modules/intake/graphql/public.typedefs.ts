@@ -63,7 +63,8 @@ export const publicTypeDefs = /* GraphQL */ `
 
   input SubmitClientReportInput {
     title: String!
-    description: String!
+    "Optional: left out or blank, it is stored empty."
+    description: String
     email: String
     pageUrl: String
     locale: String

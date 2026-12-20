@@ -91,12 +91,30 @@ describe("submitting a report", () => {
     expect(stored?.["title"]).toBe("<b>Hi</b> there");
   });
 
+  test("the description is optional: left out, null or blank, it is stored empty", async () => {
+    const kit = await intakeKit();
+    const { description: _given, ...without } = goodReport();
+    for (const input of [
+      without,
+      goodReport({ description: null }),
+      goodReport({ description: "  \u0000 " }),
+    ]) {
+      (
+        kit.limits as ReturnType<typeof countingLimits>
+      ).intakeIpKey.counts.clear();
+      const { response } = await kit.submit(input);
+      expect(response.status).toBe(200);
+    }
+    const stored = await reportsOf(kit);
+    expect(stored).toHaveLength(3);
+    for (const report of stored) expect(report["description"]).toBe("");
+  });
+
   test("invalid input is refused with its fields, and nothing is stored", async () => {
     const kit = await intakeKit();
     const cases: [Record<string, unknown>, string][] = [
       [goodReport({ title: "   " }), "title"],
       [goodReport({ title: "x".repeat(201) }), "title"],
-      [goodReport({ description: "" }), "description"],
       [goodReport({ description: "x".repeat(10_001) }), "description"],
       [goodReport({ email: "not an email" }), "email"],
       [goodReport({ locale: "de" }), "locale"],

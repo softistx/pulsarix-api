@@ -232,7 +232,8 @@ type RequestSummary {
 }
 
 input SubmitClientReportInput {
-  description: String!
+  """Optional: left out or blank, it is stored empty."""
+  description: String
   email: String
 
   """At most 1 screenshot and 3 files."""
