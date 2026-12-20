@@ -12,7 +12,7 @@ Everything is scoped to one organisation, chosen by the connector URL (\`/mcp?or
 
 ## Working the queue
 
-1. Triage the intake: \`clientReports\` lists the requests reporters sent (\`clientReportCounts\` gives the numbers per state). Read one with \`clientReport\`, then accept it (\`acceptClientReport\`), decline it (\`declineClientReport\`) or answer the reporter (\`replyToClientReport\`).
+1. Triage the intake: \`clientReports\` lists the requests reporters sent (\`clientReportCounts\` gives the numbers per state). Read one with \`clientReport\`; to see an attachment, read \`files { downloadUrl }\`, download that link (it needs no header and lasts 10 minutes) and open the image; then accept it (\`acceptClientReport\`), decline it (\`declineClientReport\`) or answer the reporter (\`replyToClientReport\`).
 2. Turn a request into work: \`createIssue\`, or \`createIssuesFromClientReport\`; \`linkClientReport\` attaches a request to an existing issue.
 3. Work the issues: \`issues\` and \`issue\` read them; \`updateIssue\` changes a title, text, assignee or priority; \`moveIssue\` changes its status (the statuses of its project come from \`projects\`); \`planIssues\` puts issues in a sprint.
 4. Comment with \`addComment\` (\`comments\` reads the thread).

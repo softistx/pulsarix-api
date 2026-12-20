@@ -1,8 +1,11 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
+import { env } from "../../../config/env";
 import { requirePermission } from "../../../core/access";
 import { dataLoaders } from "../../data-loaders";
+import { serverTicketSecret } from "../intake.secret";
 import {
   countRequests,
+  fileDownloadUrl,
   filePreviewUrl,
   fileUrl,
   listRequests,
@@ -124,5 +127,15 @@ export const intakeResolvers: Resolvers = {
     reportId: (file) => file.reportId.toHexString(),
     url: (file) => fileUrl(file),
     previewUrl: (file) => filePreviewUrl(file),
+    // The inbox's permission, whatever parent the file comes from: a link is a
+    // read of the file, so it is as guarded as `files` on a report.
+    downloadUrl: async (file, { size }, ctx) => {
+      const { tenant } = await requirePermission(ctx, "issue:write");
+      return fileDownloadUrl(file, size ?? "full", {
+        organisationId: tenant._id.toHexString(),
+        origin: env.UI_ORIGIN,
+        secret: serverTicketSecret(),
+      });
+    },
   },
 };

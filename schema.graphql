@@ -474,6 +474,16 @@ the PDF, served as a download. Its name and its content come from a stranger.
 """
 type ClientReportFile {
   createdAt: DateTime!
+  """
+  A signed, absolute link to the file, for a client that cannot send the
+  session headers (an MCP agent): `GET` it, with no header, to read the
+  bytes. It is valid for 10 minutes, bound to this file and `size`, and is the
+  link's only credential: share it with nobody. Needs `issue:write`, like the
+  inbox, so a quarantined file has one too. `file-not-found` when the file has
+  no stored bytes or no `preview`. A bad or expired link answers 403
+  `intake.errors.download-link-invalid`.
+  """
+  downloadUrl(size: ClientReportFileSize = full): String!
   fileName: String!
   height: Int
   id: ID!
@@ -510,6 +520,16 @@ enum ClientReportFileRole {
   """Sent by the reporter in a reply of their request thread."""
   reply
   screenshot
+}
+
+"""
+Which rendition of a file `downloadUrl` links: `full` is the whole picture
+(WebP) or the PDF itself; `preview` is the 256 px square thumbnail, only for a
+file that has one.
+"""
+enum ClientReportFileSize {
+  full
+  preview
 }
 
 """

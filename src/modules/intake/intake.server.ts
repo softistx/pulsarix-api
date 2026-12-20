@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import type { ObjectId } from "mongodb";
 import { serverProfiles } from "../../config/clavix";
 import { type AppTenancy, coreMongo } from "../../config/db";
@@ -7,6 +6,7 @@ import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
 import { logTransportCode } from "../../mail/bumail";
 import type { Media } from "../attachments/public";
+import { serverTicketSecret } from "./intake.secret";
 import {
   eraseAll,
   type IntakeDeps,
@@ -17,17 +17,7 @@ import {
 } from "./services";
 import { unsubscribeSecret } from "./utils/mail.utils";
 
-// The key the upload tickets are signed with: INTAKE_TICKET_SECRET, else a
-// key derived from API_PROXY_SECRET (always set in production), else a fixed
-// development one.
-export const serverTicketSecret = () =>
-  env.INTAKE_TICKET_SECRET ??
-  createHmac(
-    "sha256",
-    env.API_PROXY_SECRET ?? "pulsarix development ticket secret",
-  )
-    .update("pulsarix intake upload ticket")
-    .digest("hex");
+export { serverTicketSecret };
 
 // The public intake as the server runs it: the core database, the given
 // tenancy store, the Redis rate limits (none without Redis: the endpoint then

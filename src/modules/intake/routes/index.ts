@@ -1,4 +1,5 @@
 export * from "./avatar.routes";
+export * from "./downloads.routes";
 export * from "./files.routes";
 export * from "./live.routes";
 export * from "./public-graphql.routes";

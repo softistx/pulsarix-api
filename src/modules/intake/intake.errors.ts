@@ -126,6 +126,11 @@ export const ticketInvalid = () =>
 export const ticketExpired = () =>
   fail("intake.errors.ticket-expired", { status: 410 });
 
+// 403: a download link is damaged, forged, for another purpose or past its
+// 10 minutes (one answer for all, so a stranger learns nothing).
+export const downloadLinkInvalid = () =>
+  fail("intake.errors.download-link-invalid", { status: 403 });
+
 // 409: the slot was filled already (or is being filled).
 export const ticketUsed = () =>
   fail("intake.errors.ticket-used", { status: 409 });
