@@ -15,7 +15,12 @@ const text = (max: number) =>
 
 export const submitInput = z.object({
   title: text(200),
-  description: text(10_000),
+  // Optional: absent, null or blank is stored as an empty text.
+  description: z
+    .string()
+    .nullish()
+    .transform((value) => stripControl(value ?? "").trim())
+    .pipe(z.string().max(10_000)),
   email: z
     .string()
     .transform((value) => value.trim())

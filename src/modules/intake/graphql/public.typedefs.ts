@@ -63,7 +63,8 @@ export const publicTypeDefs = /* GraphQL */ `
 
   input SubmitClientReportInput {
     title: String!
-    description: String!
+    "Optional: left out or blank, it is stored empty."
+    description: String
     email: String
     pageUrl: String
     locale: String
@@ -178,6 +179,8 @@ export const publicTypeDefs = /* GraphQL */ `
     type: String
     createdAt: String!
     declineReason: String
+    "A one-line preview of the description (about 140 characters); null when it is empty."
+    excerpt: String
     "The team's replies not read yet."
     unread: Int!
     handler: PublicHandler!

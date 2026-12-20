@@ -69,6 +69,25 @@ describe("the inbox", () => {
     ).toBe("issues.errors.not-found");
   });
 
+  test("a report without a description becomes an issue with an empty description", async () => {
+    const kit = await intakeKit();
+    const id = await send(kit, {
+      title: "Only a title",
+      description: undefined,
+    });
+    const accepted = await kit.asOwner.call<{
+      acceptClientReport: { issueId: string };
+    }>(Accept, { id });
+    expect(accepted.acceptClientReport.issueId).toBeTruthy();
+    const issue = await kit.asOwner.call<{
+      issue: { title: string; description: string };
+    }>(IssueByKey, { key: "ABC-1" });
+    expect(issue.issue).toMatchObject({
+      title: "Only a title",
+      description: "",
+    });
+  });
+
   test("declining keeps the reason for the team", async () => {
     const kit = await intakeKit();
     const id = await send(kit);

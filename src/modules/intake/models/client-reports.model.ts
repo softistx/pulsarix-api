@@ -33,7 +33,7 @@ export const clientReports = defineCollection({
     projectId: objectId(),
     widgetKeyId: objectId(),
     title: z.string().trim().min(1).max(200),
-    description: z.string().trim().min(1).max(10_000),
+    description: z.string().trim().max(10_000).default(""),
     email: z.string().max(254).nullable().default(null),
     // The reporter an identity token vouched for (plan §19): the SHA-256 of
     // the key id and the token's `sub`, never the raw user id; the name as the
