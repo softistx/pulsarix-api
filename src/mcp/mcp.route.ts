@@ -2,6 +2,7 @@ import { graphqlOpenTools } from "@softistx/ai-graphql/open";
 import { mcpServer } from "@softistx/ai-mcp/server";
 import * as validation from "@softistx/graphql-validation";
 import { schema } from "../http/schema";
+import type { Media } from "../modules/attachments/public";
 import {
   type McpAuth,
   METADATA_PATHS,
@@ -15,6 +16,7 @@ import {
 } from "./mcp.executor";
 import { instructions } from "./mcp.instructions";
 import { mcpExclusions, mcpVisibleFor } from "./mcp.policy";
+import { reportFileTool } from "./mcp.report-file";
 
 // The largest body /mcp reads: an MCP call is a few kilobytes.
 export const MCP_BODY_LIMIT = 256 * 1024;
@@ -48,7 +50,11 @@ export function withOrganisation(request: Request): Request {
 // this resource (401 + `WWW-Authenticate: Bearer resource_metadata=…`, 503
 // while Clavix or the account store cannot answer); the scopes (`mcp:read` for
 // a read tool, `mcp:write` for `graphql_mutate`, 403 `insufficient_scope`).
-export function mcpEndpoint(deps: { mcp: McpAuth; contextOf: McpContextOf }) {
+export function mcpEndpoint(deps: {
+  mcp: McpAuth;
+  contextOf: McpContextOf;
+  media?: Media | undefined;
+}) {
   const { all } = graphqlOpenTools<McpRunContext>({
     schema,
     validation,
@@ -57,7 +63,13 @@ export function mcpEndpoint(deps: { mcp: McpAuth; contextOf: McpContextOf }) {
     visibleFor: mcpVisibleFor,
   });
   const server = mcpServer<McpRunContext, string | undefined>({
-    tools: all,
+    // `report_file` needs the file store: without S3_* it is not listed.
+    tools: [
+      ...all,
+      ...(deps.media
+        ? [reportFileTool({ media: deps.media, contextOf: deps.contextOf })]
+        : []),
+    ],
     name: "pulsarix",
     version: "1.0.0",
     instructions,

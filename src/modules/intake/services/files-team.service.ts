@@ -2,7 +2,7 @@ import type { ObjectId } from "mongodb";
 import type { ModuleMongo } from "../../../config/db";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { issueNotFound } from "../../issues/public";
-import { fileNotFound } from "../intake.errors";
+import { fileNotFound, reportNotFound } from "../intake.errors";
 import { fileKindName, pdfSize, previewSize } from "../intake.files.kinds";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportFileDocument } from "../models";
@@ -57,6 +57,28 @@ export function fileDownloadUrl(
     },
     now,
   );
+}
+
+// One stored file of one report, as the team reads it (`report_file` over MCP):
+// `report-not-found` for a report that is missing or erased, `file-not-found`
+// for a file that is not this report's or has no stored bytes. Quarantined
+// files are included: the caller holds `issue:write`.
+export async function reportFileOf(
+  mongo: IntakeMongo,
+  reportId: string,
+  fileId: string,
+): Promise<ClientReportFileDocument> {
+  const report = await mongo.db.clientReports.findById(
+    idOrInvalid(reportId, "reportId"),
+  );
+  if (!report || report.erasedAt) throw reportNotFound();
+  const file = await mongo.db.clientReportFiles.findFirst({
+    _id: idOrInvalid(fileId, "fileId"),
+    reportId: report._id,
+    state: { $in: [...STORED] },
+  });
+  if (!file?.storageKey) throw fileNotFound();
+  return file;
 }
 
 // How many files of each report are still to come: a slot reserved (`pending`)

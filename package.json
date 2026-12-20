@@ -31,7 +31,7 @@
     "@napi-rs/canvas": "^1.2.1",
     "@softistx/ai-core": "^0.10.0",
     "@softistx/ai-graphql": "^0.8.7",
-    "@softistx/ai-mcp": "^0.6.4",
+    "@softistx/ai-mcp": "^0.7.0",
     "@softistx/alxia": "^0.29.2",
     "@softistx/alxia-access": "^0.3.1",
     "@softistx/alxia-clavix": "^0.14.1",
