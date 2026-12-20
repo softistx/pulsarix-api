@@ -68,6 +68,9 @@ export function answerOf(
 // (routes/tracking.routes.ts); the token stays out of the URL, which logs keep.
 export const TRACKING_HEADER = "x-pulsarix-tracking";
 export const TRACKING_FILES_PATH = "/public/tracking/files";
+// The signed read link of a report file (routes/downloads.routes.ts), what
+// `ClientReportFile.downloadUrl` hands an agent that has no session headers.
+export { DOWNLOAD_FILES_PATH } from "./utils/file-tickets.utils";
 // The identified reporter's thumbnails (routes/requests.routes.ts), read with
 // the identity token and the key, as the live stream is.
 export const REQUEST_FILES_PATH = "/public/requests/files";

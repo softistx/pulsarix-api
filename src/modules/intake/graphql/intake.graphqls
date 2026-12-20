@@ -228,6 +228,16 @@ enum ClientReportFileRole {
 }
 
 """
+Which rendition of a file `downloadUrl` links: `full` is the whole picture
+(WebP) or the PDF itself; `preview` is the 256 px square thumbnail, only for a
+file that has one.
+"""
+enum ClientReportFileSize {
+  full
+  preview
+}
+
+"""
 Where a stored file stands: `quarantined` (readable by those who triage only)
 or `released` (its report was accepted: readable by readers of the issue).
 """
@@ -261,6 +271,16 @@ type ClientReportFile {
   url: String!
   "A 256 px square thumbnail (WebP); null for a PDF that could not be drawn."
   previewUrl: String
+  """
+  A signed, absolute link to the file, for a client that cannot send the
+  session headers (an MCP agent): `GET` it, with no header, to read the
+  bytes. It is valid for 10 minutes, bound to this file and `size`, and is the
+  link's only credential: share it with nobody. Needs `issue:write`, like the
+  inbox, so a quarantined file has one too. `file-not-found` when the file has
+  no stored bytes or no `preview`. A bad or expired link answers 403
+  `intake.errors.download-link-invalid`.
+  """
+  downloadUrl(size: ClientReportFileSize = full): String!
   createdAt: DateTime!
 }
 

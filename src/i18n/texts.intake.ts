@@ -46,6 +46,8 @@ export const intakeTexts: Record<Locale, Record<string, string>> = {
     "intake.errors.ticket-expired":
       "This upload took too long. Send the report again.",
     "intake.errors.ticket-used": "This file was already sent.",
+    "intake.errors.download-link-invalid":
+      "This download link is not valid or has expired.",
     "intake.errors.upload-mismatch":
       "This is not the file that was announced with the report.",
     "intake.errors.quarantine-full":
@@ -103,6 +105,8 @@ export const intakeTexts: Record<Locale, Record<string, string>> = {
     "intake.errors.ticket-expired":
       "Cet envoi a pris trop de temps. Envoyez de nouveau le signalement.",
     "intake.errors.ticket-used": "Ce fichier a déjà été envoyé.",
+    "intake.errors.download-link-invalid":
+      "Ce lien de téléchargement n'est pas valide ou a expiré.",
     "intake.errors.upload-mismatch":
       "Ce n'est pas le fichier annoncé avec le signalement.",
     "intake.errors.quarantine-full":

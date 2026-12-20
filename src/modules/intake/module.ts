@@ -95,6 +95,7 @@ export const intakeModule = defineModule({
     "ticket-invalid",
     "ticket-expired",
     "ticket-used",
+    "download-link-invalid",
     "upload-mismatch",
     "quarantine-full",
     "file-not-found",

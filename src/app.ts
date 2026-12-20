@@ -45,6 +45,7 @@ import {
 } from "./modules/intake/intake.server";
 import { unsubscribeRoutes } from "./modules/intake/intake.unsubscribe";
 import { handlerAvatarRoutes } from "./modules/intake/routes/avatar.routes";
+import { downloadFileRoutes } from "./modules/intake/routes/downloads.routes";
 import { liveRequestRoutes } from "./modules/intake/routes/live.routes";
 import { publicRoutes } from "./modules/intake/routes/public-graphql.routes";
 import { requestFileRoutes } from "./modules/intake/routes/requests.routes";
@@ -208,6 +209,9 @@ export function createApp(options: AppOptions = {}) {
       .plugin(uploadRoutes(intake, media))
       // The reporter's own thumbnails, for the tracking page (UI server only).
       .plugin(trackingFileRoutes(intake, media))
+      // One report file by the signed, 10-minute link of `downloadUrl` (an MCP
+      // agent's read): GET /public/report-files/<ticket>.
+      .plugin(downloadFileRoutes(intake, media))
       // One-click unsubscribe of the reporter's e-mails (a signed link).
       .plugin(
         unsubscribeRoutes(tenancy, () =>

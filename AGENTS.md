@@ -66,7 +66,7 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
 
 - GraphQL on `/graphql` is the team's transport. The widget's public surface is
   `/public/graphql` plus these `/public/*` routes, the only others: `/public/media/report-files`,
-  `/public/live/requests`, `/public/tracking/files`, `/public/requests/files` and
+  `/public/live/requests`, `/public/tracking/files`, `/public/report-files` (the signed read link, 10 minutes), `/public/requests/files` and
   `/public/unsubscribe` (intake). Other than the `@softistx/alxia-media` routes under `/media/*` and `POST /webhooks/clavix` (Standard
   Webhooks signed, mounted only with `CLAVIX_WEBHOOK_SECRET_FILE`) and `GET /media/avatar` (the viewer's own picture,
   streamed from the address Clavix gave, read live and never stored, never a URL in the schema; the PR argues the departure: no bucket copy yet),
