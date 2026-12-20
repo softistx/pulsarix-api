@@ -26,7 +26,12 @@ describe("My requests and one request", () => {
     const mine = (await w.data("ada", "myRequests", { filter: "ALL" }))[
       "myRequests"
     ] as unknown as {
-      nodes: { id: string; unread: number; publicState: string }[];
+      nodes: {
+        id: string;
+        unread: number;
+        publicState: string;
+        excerpt: string | null;
+      }[];
       counts: { open: number; all: number };
       unread: number;
       emailsOn: boolean;
@@ -38,6 +43,8 @@ describe("My requests and one request", () => {
     expect(mine.unread).toBe(1);
     expect(mine.nodes[0]?.id).toBe(a1);
     expect(mine.emailsOn).toBe(true);
+    // The list carries a one-line preview of the description, never the text.
+    expect(mine.nodes[0]?.excerpt).toBe("I click it and nothing happens.");
 
     const detail = (await w.data("ada", "request", { id: a1 }))[
       "request"

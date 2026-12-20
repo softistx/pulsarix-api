@@ -71,6 +71,7 @@ export const persistedOperations = {
         type
         createdAt
         declineReason
+        excerpt
         unread
         handler { name avatarUrl isOrganisation }
       }

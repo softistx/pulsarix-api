@@ -69,3 +69,16 @@ export function newReportFields(input: {
     erasedAt: null,
   };
 }
+
+// The one-line preview of a description for lists: whitespace collapsed, cut
+// on a word at about 140 characters with an ellipsis; null when empty.
+export const EXCERPT_MAX = 140;
+export function excerptOf(description: string): string | null {
+  const text = description.replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  if (text.length <= EXCERPT_MAX) return text;
+  const cut = text.slice(0, EXCERPT_MAX);
+  const space = cut.lastIndexOf(" ");
+  const head = space > EXCERPT_MAX / 2 ? cut.slice(0, space) : cut;
+  return `${head.replace(/[\s.,;:!?-]+$/, "")}…`;
+}

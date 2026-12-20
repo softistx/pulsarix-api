@@ -8,6 +8,7 @@ query myRequests($publicKey: String!, $filter: RequestFilter, $first: Int, $afte
       type
       createdAt
       declineReason
+      excerpt
       unread
       handler {
         name

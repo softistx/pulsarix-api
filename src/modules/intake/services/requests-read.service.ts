@@ -2,7 +2,7 @@ import type { ObjectId } from "mongodb";
 import type { PublicState } from "../../projects/public";
 import { REQUEST_FILES_PATH } from "../intake.http";
 import type { ClientReportDocument } from "../models";
-import { declineReasonShown } from "../utils/reports.utils";
+import { declineReasonShown, excerptOf } from "../utils/reports.utils";
 import { handlersOf, type PublicHandler } from "./handler.service";
 import { eventsOf, type RequestEvent } from "./request-events.service";
 import type { Scope } from "./requests-session.service";
@@ -27,6 +27,8 @@ export interface RequestSummary {
   type: ClientReportDocument["type"];
   createdAt: string;
   declineReason: string | null;
+  // A one-line preview of the description; null when it is empty.
+  excerpt: string | null;
   unread: number;
   // Who handles it: a member by first name, else the organisation.
   handler: PublicHandler;
@@ -45,6 +47,7 @@ export const summaryOf = (
   type: report.type ?? null,
   createdAt: report.createdAt.toISOString(),
   declineReason: declineReasonShown(report),
+  excerpt: excerptOf(report.description),
   unread,
   handler,
 });
