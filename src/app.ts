@@ -233,6 +233,7 @@ export function createApp(options: AppOptions = {}) {
           ? group.use(
               mcpRoutes({
                 mcp,
+                media,
                 // The resolvers' context for the caller, without the /graphql
                 // token re-check (an MCP request is one POST, no stream).
                 contextOf: (request: Request, viewer: Viewer) =>

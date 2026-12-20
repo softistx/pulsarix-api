@@ -9,7 +9,7 @@
         "@napi-rs/canvas": "^1.2.1",
         "@softistx/ai-core": "^0.10.0",
         "@softistx/ai-graphql": "^0.8.7",
-        "@softistx/ai-mcp": "^0.6.4",
+        "@softistx/ai-mcp": "^0.7.0",
         "@softistx/alxia": "^0.29.2",
         "@softistx/alxia-access": "^0.3.1",
         "@softistx/alxia-clavix": "^0.14.1",
@@ -258,7 +258,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@modelcontextprotocol/sdk": ["@modelcontextprotocol/sdk@1.32.2", "", { "dependencies": { "@hono/node-server": "^1.19.9 || ^2.0.5", "ajv": "^8.17.1", "ajv-formats": "^3.0.1", "content-type": "^1.0.5", "cors": "^2.8.5", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.0", "express": "^5.2.1", "express-rate-limit": "^8.2.1", "hono": "^4.11.4", "jose": "^6.1.3", "json-schema-typed": "^8.0.2", "pkce-challenge": "^5.0.0", "raw-body": "^3.0.0", "zod": "^3.25 || ^4.0", "zod-to-json-schema": "^3.25.1" }, "peerDependencies": { "@cfworker/json-schema": "^4.1.1" }, "optionalPeers": ["@cfworker/json-schema"] }, "sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw=="],
+    "@modelcontextprotocol/sdk": ["@modelcontextprotocol/sdk@1.32.3", "", { "dependencies": { "@hono/node-server": "^1.19.9 || ^2.0.5", "ajv": "^8.17.1", "ajv-formats": "^3.0.1", "content-type": "^1.0.5", "cors": "^2.8.5", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.0", "express": "^5.2.1", "express-rate-limit": "^8.2.1", "hono": "^4.11.4", "jose": "^6.1.3", "json-schema-typed": "^8.0.2", "pkce-challenge": "^5.0.0", "raw-body": "^3.0.0", "zod": "^3.25 || ^4.0", "zod-to-json-schema": "^3.25.1" }, "peerDependencies": { "@cfworker/json-schema": "^4.1.1" }, "optionalPeers": ["@cfworker/json-schema"] }, "sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w=="],
 
     "@mongodb-js/saslprep": ["@mongodb-js/saslprep@1.6.5", "", { "dependencies": { "sparse-bitfield": "^3.0.3" } }, "sha512-MTNAZgvIvwTvtlrO2kvvdbI2NsGwBsEvBgTOSu8QelLlqbILl5xu7HyketKDgbvfsKFVkCTbAbZrWZKEuJlJsw=="],
 
@@ -300,7 +300,7 @@
 
     "@softistx/ai-graphql": ["@softistx/ai-graphql@0.8.7", "", { "peerDependencies": { "@graphql-codegen/plugin-helpers": ">=5 <9", "@softistx/ai-core": "^0.10.0", "@softistx/graphql-codegen-zod": ">=0.5.0 <0.7.0", "@softistx/graphql-validation": ">=0.10.0 <0.12.0", "graphql": "^16.8.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["@graphql-codegen/plugin-helpers", "@softistx/graphql-codegen-zod", "@softistx/graphql-validation"] }, "sha512-AX9TgFg5evqifz0xnEpZ2b0Yo0bJtP08R2DcKJOzZb0iX+2ccCOiMcd87ZDIC0ggL43Lkz8FpYxg/RVj8fkjXQ=="],
 
-    "@softistx/ai-mcp": ["@softistx/ai-mcp@0.6.4", "", { "dependencies": { "@modelcontextprotocol/sdk": "~1.32.2" }, "peerDependencies": { "@softistx/ai-core": "^0.10.0", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-uXMexxlX8Lg+mOwFTOabyaM4mXbOWVjrbVa2AHU7Bmg7BOTFffkkhIJfe0tcFGdtkZ6MeSKGqFL5GQ13WqIoXg=="],
+    "@softistx/ai-mcp": ["@softistx/ai-mcp@0.7.0", "", { "dependencies": { "@modelcontextprotocol/sdk": "~1.32.3" }, "peerDependencies": { "@softistx/ai-core": "^0.10.0", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-crR4K7PKbEI7WyfSAkzQEqQNUYU71uV+9FVmuqpmrknIzT0izeXb+mtCZIOxoMUWQCMCW5iJ2+CCjGLneikkaQ=="],
 
     "@softistx/alxia": ["@softistx/alxia@0.29.2", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-atPP38HFwJLvvl6lF1Mx/OYtjdK4he/xYR6iBXys6vtqegPRqiiZHKMN4JhqOe2BGcXJOmi2Ko0jpVNxnmWg5w=="],
 
