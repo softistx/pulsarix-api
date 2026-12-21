@@ -34,11 +34,14 @@ const config: CodegenConfig = {
           Project: "@/modules/projects/projects.model#ProjectDocument",
           Status: "@/modules/projects/projects.model#StatusDocument",
           Label: "@/modules/projects/projects.model#LabelDocument",
+          IssueTemplate:
+            "@/modules/projects/projects.model#IssueTemplateDocument",
           Issue: "@/modules/issues/issues.model#IssueDocument",
           Sprint: "@/modules/sprints/sprints.model#SprintDocument",
           IssueConnection: "@/modules/issues/issues.query#IssuePage",
           RoadmapRow:
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
+          IssueLink: "@/modules/links/links.utils#IssueLinkView",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           Attachment:

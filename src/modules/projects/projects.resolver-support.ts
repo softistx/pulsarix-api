@@ -1,6 +1,11 @@
 import { requirePermission } from "../../core/access";
 import type { Context } from "../../http/context";
-import { LabelsService, ProjectsService, StatusesService } from "./services";
+import {
+  LabelsService,
+  ProjectsService,
+  StatusesService,
+  TemplatesService,
+} from "./services";
 
 // The services of the request's organisation, once the guard let the viewer in.
 async function scoped(
@@ -17,6 +22,7 @@ async function scoped(
     ),
     statuses: new StatusesService(mongo),
     labels: new LabelsService(mongo),
+    templates: new TemplatesService(mongo),
   };
 }
 

@@ -1,0 +1,57 @@
+"What a link says of its two ends: the issue it starts from `blocks`, `duplicates` or `relatesTo` the other (`relatesTo` reads the same from both)."
+enum IssueLinkKind {
+  blocks
+  duplicates
+  relatesTo
+}
+
+"How a link reads from the issue asked: `blocks` / `duplicates` when it starts here, `blockedBy` / `duplicatedBy` when it ends here."
+enum IssueLinkDirection {
+  blocks
+  blockedBy
+  duplicates
+  duplicatedBy
+  relatesTo
+}
+
+"A link of an issue, read from that issue: `issue` is the other end."
+type IssueLink {
+  id: ID!
+  direction: IssueLinkDirection!
+  issue: Issue!
+}
+
+input AddIssueLinkInput {
+  kind: IssueLinkKind!
+  "The issue the link goes to, in any project of the organisation."
+  targetId: ID!
+}
+
+extend type Issue {
+  """
+  The issue's links in every direction, the oldest first. A link whose other
+  issue is in a project the viewer cannot see is left out. Needs `issue:read`.
+  """
+  links: [IssueLink!]!
+  "True when an issue that blocks this one is neither done nor cancelled."
+  blocked: Boolean!
+}
+
+type Mutation {
+  """
+  Links the issue to another one of the organisation, as the issue reads it
+  (`kind: blocks` makes it block the target). Needs `issue:write`. Both issues
+  are journalled and told live. 400 `issues.errors.link-self` (on `targetId`);
+  409 `issues.errors.link-exists` when the link is there already, `relatesTo`
+  in either order included; 404 `issues.errors.not-found` for an issue that
+  does not exist or sits in a project the viewer cannot see; 409
+  `issues.errors.project-archived` when either project is archived.
+  """
+  addIssueLink(issueId: ID!, input: AddIssueLinkInput!): IssueLink!
+
+  """
+  Removes a link and answers its id. Needs `issue:write`. 404
+  `issues.errors.link-not-found`; 409 `issues.errors.project-archived`.
+  """
+  removeIssueLink(id: ID!): ID!
+}

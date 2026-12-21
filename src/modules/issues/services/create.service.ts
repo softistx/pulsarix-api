@@ -10,7 +10,13 @@ import { type IssueDocument, pointTypes } from "../issues.model";
 import type { Changed, CreateIssueInput, IssuesMongo } from "../issues.types";
 import { invalidField } from "../issues.validation";
 import { createIssues } from "../utils/checks.utils";
-import { CREATED, isSet, newIssue, optionalId } from "../utils/fields.utils";
+import {
+  CREATED,
+  isSet,
+  newIssue,
+  optionalId,
+  withTemplate,
+} from "../utils/fields.utils";
 import type { IssuesProject } from "./issues-project.service";
 
 // The creation of an issue: its number, its status, its place in the column.
@@ -46,13 +52,29 @@ export class IssueCreation {
     });
   }
 
+  private templateOf(
+    tx: IssuesMongo,
+    projectId: ObjectId,
+    given: CreateIssueInput,
+  ) {
+    return tx.db.issueTemplates.findFirst({
+      projectId,
+      type: given.type ?? "task",
+    });
+  }
+
   private async createIn(
     tx: IssuesMongo,
     project: ProjectDocument,
     changed: Changed,
-    input: CreateIssueInput,
+    given: CreateIssueInput,
   ): Promise<IssueDocument> {
     const projectId = project._id;
+    // What the creator left out comes from the type's template.
+    const input = withTemplate(
+      given,
+      await this.templateOf(tx, projectId, given),
+    );
     const statusId = optionalId(input.statusId, "statusId");
     const status = statusId
       ? await tx.db.statuses.findById(statusId)

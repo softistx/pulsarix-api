@@ -1,7 +1,11 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import { grouped } from "../../core/shared/ids";
-import type { LabelDocument, StatusDocument } from "./projects.model";
+import type {
+  IssueTemplateDocument,
+  LabelDocument,
+  StatusDocument,
+} from "./projects.model";
 import type { ProjectsMongo } from "./projects.usage";
 import { LABELS_ORDER, STATUSES_ORDER } from "./projects.utils";
 
@@ -25,6 +29,13 @@ export function projectsLoaders(mongoOf: () => Promise<ProjectsMongo>) {
       const rows = await (await mongoOf()).db.labels.findMany({
         filter: projectIn(ids),
         ...LABELS_ORDER,
+      });
+      return grouped(ids, rows, (row) => row.projectId.toHexString());
+    }),
+    templates: new DataLoader<string, IssueTemplateDocument[]>(async (ids) => {
+      const rows = await (await mongoOf()).db.issueTemplates.findMany({
+        filter: projectIn(ids),
+        sort: { type: 1 },
       });
       return grouped(ids, rows, (row) => row.projectId.toHexString());
     }),

@@ -32,6 +32,10 @@ export const projectsResolvers: Resolvers = {
       (await manager(ctx)).labels.update(id, input, projectId),
     deleteLabel: async (_, { id, projectId }, ctx) =>
       (await manager(ctx)).labels.delete(id, projectId),
+    setIssueTemplate: async (_, { projectId, type, input }, ctx) =>
+      (await manager(ctx)).templates.set(projectId, type, input),
+    clearIssueTemplate: async (_, { projectId, type }, ctx) =>
+      (await manager(ctx)).templates.clear(projectId, type),
   },
   Project: {
     id: (project) => project.id,
@@ -43,6 +47,13 @@ export const projectsResolvers: Resolvers = {
       dataLoaders(ctx).projects.statuses.load(project.id),
     labels: (project, _, ctx) =>
       dataLoaders(ctx).projects.labels.load(project.id),
+    templates: (project, _, ctx) =>
+      dataLoaders(ctx).projects.templates.load(project.id),
+  },
+  IssueTemplate: {
+    id: (template) => template.id,
+    projectId: (template) => template.projectId.toHexString(),
+    labelIds: (template) => template.labelIds.map((id) => id.toHexString()),
   },
   Status: {
     id: (status) => status.id,

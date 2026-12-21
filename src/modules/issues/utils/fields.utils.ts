@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongodb";
 import { idOrInvalid } from "../../../core/shared/ids";
+import type { IssueTemplateDocument } from "../../projects/public";
 import {
   type IssueDocument,
   type Priority,
@@ -8,6 +9,11 @@ import {
 } from "../issues.model";
 import type { CreateIssueInput, UpdateIssueInput } from "../issues.types";
 import { distinct } from "../issues.validation";
+
+type TemplateOf = Pick<
+  IssueTemplateDocument,
+  "description" | "priority" | "labelIds"
+>;
 
 // The fields whose change the activity journal records. A move is the status
 // and the rank.
@@ -40,6 +46,24 @@ export function optionalId(
   path: string,
 ): ObjectId | null {
   return id ? idOrInvalid(id, path) : null;
+}
+
+// The input of a creation with its type's template under it (plan §20, A31):
+// each field the creator left out (a blank description included) takes the
+// template's; a field given keeps its own, an empty list of labels included.
+export function withTemplate(
+  input: CreateIssueInput,
+  template: TemplateOf | undefined,
+): CreateIssueInput {
+  if (!template) return input;
+  return {
+    ...input,
+    description: input.description?.trim()
+      ? input.description
+      : template.description,
+    priority: input.priority ?? template.priority,
+    labelIds: input.labelIds ?? template.labelIds.map((id) => id.toHexString()),
+  };
 }
 
 // The fields of a new issue.

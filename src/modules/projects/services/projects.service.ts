@@ -15,6 +15,7 @@ import {
   projectKey,
 } from "../projects.model";
 import { defaultWorkflow, nextPreviousKeys } from "../projects.rules";
+import { defaultTemplates } from "../projects.templates";
 import {
   checkSprintsOff,
   keyChanged,
@@ -74,6 +75,25 @@ export class ProjectsService {
     return found;
   }
 
+  // The workflow and the templates a new project starts with.
+  private async seed(tx: ProjectsMongo, project: ProjectDocument) {
+    await tx.db.statuses.createMany(
+      defaultWorkflow.map((status, order) => ({
+        ...status,
+        publicState: defaultPublicState[status.category],
+        projectId: project._id,
+        order,
+      })),
+    );
+    const settings = await tx.db.settings.findFirst({ _id: "main" });
+    await tx.db.issueTemplates.createMany(
+      defaultTemplates(settings?.defaultLocale ?? "en").map((template) => ({
+        ...template,
+        projectId: project._id,
+      })),
+    );
+  }
+
   async create(input: CreateProjectInput): Promise<ProjectDocument> {
     const key = input.key.trim().toUpperCase();
     const name = input.name.trim();
@@ -109,14 +129,7 @@ export class ProjectsService {
               leadId: input.leadId ?? null,
               icon: input.icon ?? null,
             });
-            await tx.db.statuses.createMany(
-              defaultWorkflow.map((status, order) => ({
-                ...status,
-                publicState: defaultPublicState[status.category],
-                projectId: project._id,
-                order,
-              })),
-            );
+            await this.seed(tx, project);
             return project;
           }),
         exhausted,
