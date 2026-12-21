@@ -206,6 +206,12 @@ input AddCommentInput {
   public: Boolean
 }
 
+input AddIssueLinkInput {
+  kind: IssueLinkKind!
+  """The issue the link goes to, in any project of the organisation."""
+  targetId: ID!
+}
+
 """
 An issue assigned to the viewer, with what Home shows beside it: its status,
 its project's key, and whether it is late (due before the start of today in the
@@ -892,6 +898,8 @@ An issue of a project. Its `key` (`ABC-12`) is the project's key and its
 """
 type Issue {
   assigneeId: ID
+  """True when an issue that blocks this one is neither done nor cancelled."""
+  blocked: Boolean!
   """
   What reporters did to its requests: resolved or reopened (the latest), and deleted once one erased their data.
   """
@@ -918,6 +926,11 @@ type Issue {
   id: ID!
   key: String!
   labelIds: [ID!]!
+  """
+  The issue's links in every direction, the oldest first. A link whose other
+  issue is in a project the viewer cannot see is left out. Needs `issue:read`.
+  """
+  links: [IssueLink!]!
   number: Int!
   parentId: ID
   """
@@ -1037,6 +1050,33 @@ input IssueFilter {
   unassigned: Boolean
   """Only the issues the viewer watches."""
   watching: Boolean
+}
+
+"""A link of an issue, read from that issue: `issue` is the other end."""
+type IssueLink {
+  direction: IssueLinkDirection!
+  id: ID!
+  issue: Issue!
+}
+
+"""
+How a link reads from the issue asked: `blocks` / `duplicates` when it starts here, `blockedBy` / `duplicatedBy` when it ends here.
+"""
+enum IssueLinkDirection {
+  blockedBy
+  blocks
+  duplicatedBy
+  duplicates
+  relatesTo
+}
+
+"""
+What a link says of its two ends: the issue it starts from `blocks`, `duplicates` or `relatesTo` the other (`relatesTo` reads the same from both).
+"""
+enum IssueLinkKind {
+  blocks
+  duplicates
+  relatesTo
 }
 
 enum IssuePriority {
@@ -1237,6 +1277,16 @@ type Mutation {
   issue of another one is refused with 409 `comments.errors.wrong-project`.
   """
   addComment(input: AddCommentInput!, issueId: ID!, projectId: ID!): Comment!
+  """
+  Links the issue to another one of the organisation, as the issue reads it
+  (`kind: blocks` makes it block the target). Needs `issue:write`. Both issues
+  are journalled and told live. 400 `issues.errors.link-self` (on `targetId`);
+  409 `issues.errors.link-exists` when the link is there already, `relatesTo`
+  in either order included; 404 `issues.errors.not-found` for an issue that
+  does not exist or sits in a project the viewer cannot see; 409
+  `issues.errors.project-archived` when either project is archived.
+  """
+  addIssueLink(input: AddIssueLinkInput!, issueId: ID!): IssueLink!
   """
   Hides the project from the default list; nothing is deleted. Needs `project:manage`.
   """
@@ -1510,6 +1560,11 @@ type Mutation {
   spent. Same refusals as `confirmSecondFactor`.
   """
   recoverSecondFactor(challenge: String! @constraint(maxLength: 200), recoveryCode: String! @constraint(maxLength: 40)): SignInPayload!
+  """
+  Removes a link and answers its id. Needs `issue:write`. 404
+  `issues.errors.link-not-found`; 409 `issues.errors.project-archived`.
+  """
+  removeIssueLink(id: ID!): ID!
   """
   Takes a member out of the organisation (their account stays, and any other
   organisation they belong to). Same permission, proof and owner rules as

@@ -2,6 +2,7 @@ import { can, requirePermission } from "../core/access";
 import type { Context } from "../http/context";
 import { intakeLoaders } from "./intake/data-loaders";
 import { issuesLoaders } from "./issues/issues.data-loader";
+import { linksLoaders } from "./links/links.data-loader";
 import { projectsLoaders } from "./projects/projects.data-loader";
 import { sprintsLoaders } from "./sprints/sprints.data-loader";
 import { scoped as timeScoped } from "./time/public";
@@ -17,6 +18,9 @@ function build(ctx: Context) {
       async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     issues: issuesLoaders(
+      async () => (await requirePermission(ctx, "issue:read")).mongo,
+    ),
+    links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,
     ),
     sprints: sprintsLoaders(

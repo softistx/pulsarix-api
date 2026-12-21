@@ -43,3 +43,15 @@ export const pointsNotAllowed = () =>
 
 export const typeBreaksChildren = () =>
   fail("issues.errors.type-breaks-children", { status: 409, field: "type" });
+
+// The issue links (plan §20.7): an issue linked to itself (400, on
+// `targetId`), a link that exists already, the reverse of a symmetric kind
+// included (409), and a link that does not exist (404).
+export const linkSelf = () =>
+  fail("issues.errors.link-self", { status: 400, field: "targetId" });
+
+export const linkExists = () =>
+  fail("issues.errors.link-exists", { status: 409, field: "targetId" });
+
+export const linkNotFound = () =>
+  fail("issues.errors.link-not-found", { status: 404 });
