@@ -13,6 +13,7 @@ import {
   projectNotFound,
   projectWrongProject,
 } from "../projects.errors";
+import { lockProject } from "../projects.lock";
 import { colour, type LabelDocument } from "../projects.model";
 import { labelRemoved, type ProjectsMongo } from "../projects.usage";
 import { LABELS_ORDER } from "../projects.utils";
@@ -104,7 +105,14 @@ export class LabelsService {
     await retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
+          // Serialised with a template being set.
+          await lockProject(tx, label.projectId);
           await labelRemoved(tx, label.id);
+          // The templates that named it stop naming it.
+          await tx.db.issueTemplates.updateMany(
+            { labelIds: label._id },
+            { $pull: { labelIds: label._id } },
+          );
           await tx.db.labels.hardDelete(label._id);
         }),
       exhausted,

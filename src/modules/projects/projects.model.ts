@@ -155,3 +155,41 @@ export const labels = defineCollection({
   ],
 });
 export type LabelDocument = ReadDocumentOf<typeof labels>;
+
+// The issue types and priorities a template is for. They are the issues
+// module's values, written out here because projects does not import issues.
+export const templateType = z.enum(["epic", "story", "task", "bug", "subTask"]);
+export type TemplateType = z.infer<typeof templateType>;
+export const templatePriority = z.enum([
+  "none",
+  "low",
+  "medium",
+  "high",
+  "urgent",
+]);
+export type TemplatePriority = z.infer<typeof templatePriority>;
+
+// What a new issue of a type starts with, for each field its creator leaves
+// out (plan §20, A31): at most one per project and type. The description is a
+// plain string, as the issues' own.
+export const issueTemplates = defineCollection({
+  name: "issueTemplates",
+  schema: z.object({
+    _id: id(),
+    projectId: objectId(),
+    type: templateType,
+    description: z.string().max(50_000).default(""),
+    priority: templatePriority.default("none"),
+    labelIds: z.array(objectId()).default([]),
+  }),
+  timestamps: true,
+  actors,
+  indexes: [
+    {
+      key: { projectId: 1, type: 1 },
+      unique: true,
+      name: "issueTemplates_projectIdTypeUnique",
+    },
+  ],
+});
+export type IssueTemplateDocument = ReadDocumentOf<typeof issueTemplates>;
