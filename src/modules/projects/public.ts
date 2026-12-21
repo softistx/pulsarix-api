@@ -4,6 +4,7 @@ export { isProjectArchived } from "./projects.archived";
 export { projectNotFound } from "./projects.errors";
 export { lockProject } from "./projects.lock";
 export type {
+  IssueTemplateDocument,
   LabelDocument,
   ProjectDocument,
   PublicState,

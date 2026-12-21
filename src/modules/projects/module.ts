@@ -1,7 +1,7 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { defineCodes } from "../../i18n/define-codes";
 import projectsTypeDefs from "./projects.graphqls" with { type: "text" };
-import { labels, projects, statuses } from "./projects.model";
+import { issueTemplates, labels, projects, statuses } from "./projects.model";
 import { projectsResolvers } from "./projects.resolver";
 
 // The projects of an organisation with their workflow (statuses) and labels,
@@ -9,7 +9,7 @@ import { projectsResolvers } from "./projects.resolver";
 export const projectsModule = defineModule({
   name: "projects",
   dependsOn: ["access", "organisations"],
-  collections: { projects, statuses, labels },
+  collections: { projects, statuses, labels, issueTemplates },
   typeDefs: [projectsTypeDefs],
   resolvers: projectsResolvers as never,
   permissions: ["project:read", "project:manage"],

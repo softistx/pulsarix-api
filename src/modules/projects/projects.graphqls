@@ -27,6 +27,8 @@ type Project {
   "The project's workflow, in order."
   statuses: [Status!]!
   labels: [Label!]!
+  "What a new issue of each type starts with; a type without a template is not listed. Bug and Story have one from the start."
+  templates: [IssueTemplate!]!
 }
 
 enum ProjectVisibility {
@@ -78,6 +80,28 @@ type Label {
   name: String!
   "`#rrggbb`."
   colour: String!
+}
+
+"""
+What a new issue of `type` takes for each field its creator leaves out (a
+description that is blank counts as left out): its description, its priority
+and its labels. At most one per project and type.
+"""
+type IssueTemplate {
+  id: ID!
+  projectId: ID!
+  type: IssueType!
+  description: String!
+  priority: IssuePriority!
+  "Labels of the project; a label that is deleted leaves the template."
+  labelIds: [ID!]!
+}
+
+"A field left out is the empty one: no description, priority `none`, no label."
+input IssueTemplateInput {
+  description: String @constraint(maxLength: 50000)
+  priority: IssuePriority
+  labelIds: [ID!] @constraint(maxItems: 50)
 }
 
 "`key` is stored in capitals. `leadId` must be a member."
@@ -202,4 +226,20 @@ type Mutation {
   another one is refused with 409 `projects.errors.wrong-project`.
   """
   deleteLabel(id: ID!, projectId: ID!): ID!
+  """
+  Sets the template of an issue type, whole (a field left out is the empty
+  one), replacing the one it had. Needs `project:manage`. 404
+  `projects.errors.not-found`; 404 `projects.errors.label-not-found` when a
+  label is not the project's.
+  """
+  setIssueTemplate(
+    projectId: ID!
+    type: IssueType!
+    input: IssueTemplateInput!
+  ): IssueTemplate!
+  """
+  Removes the template of an issue type; answers whether there was one. Needs
+  `project:manage`. 404 `projects.errors.not-found`.
+  """
+  clearIssueTemplate(projectId: ID!, type: IssueType!): Boolean!
 }

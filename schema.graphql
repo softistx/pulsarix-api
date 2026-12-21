@@ -1122,6 +1122,30 @@ enum IssueSortField {
   updatedAt
 }
 
+"""
+What a new issue of `type` takes for each field its creator leaves out (a
+description that is blank counts as left out): its description, its priority
+and its labels. At most one per project and type.
+"""
+type IssueTemplate {
+  description: String!
+  id: ID!
+  """Labels of the project; a label that is deleted leaves the template."""
+  labelIds: [ID!]!
+  priority: IssuePriority!
+  projectId: ID!
+  type: IssueType!
+}
+
+"""
+A field left out is the empty one: no description, priority `none`, no label.
+"""
+input IssueTemplateInput {
+  description: String @constraint(maxLength: 50000)
+  labelIds: [ID!] @constraint(maxItems: 50)
+  priority: IssuePriority
+}
+
 """A timer started on an issue."""
 type IssueTimer {
   startedAt: DateTime!
@@ -1307,6 +1331,11 @@ type Mutation {
   `invalid` issue on `currentPassword`, a `too-short` issue on `newPassword`).
   """
   changePassword(input: ChangePasswordInput!): Boolean!
+  """
+  Removes the template of an issue type; answers whether there was one. Needs
+  `project:manage`. 404 `projects.errors.not-found`.
+  """
+  clearIssueTemplate(projectId: ID!, type: IssueType!): Boolean!
   """
   Closes the active sprint: the done and cancelled issues stay with it, the
   others move as `unfinished` says; `completedPoints` is set. Needs
@@ -1648,6 +1677,13 @@ type Mutation {
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
+  """
+  Sets the template of an issue type, whole (a field left out is the empty
+  one), replacing the one it had. Needs `project:manage`. 404
+  `projects.errors.not-found`; 404 `projects.errors.label-not-found` when a
+  label is not the project's.
+  """
+  setIssueTemplate(input: IssueTemplateInput!, projectId: ID!, type: IssueType!): IssueTemplate!
   """
   Turns the second-factor requirement of the request's organisation on or off.
   Needs `organisation:manage` (admin, owner) and a recent proof of identity (403
@@ -2014,6 +2050,10 @@ type Project {
   sprintsEnabled: Boolean!
   """The project's workflow, in order."""
   statuses: [Status!]!
+  """
+  What a new issue of each type starts with; a type without a template is not listed. Bug and Story have one from the start.
+  """
+  templates: [IssueTemplate!]!
   updatedAt: DateTime!
   """Who sees the project; `organisation` is every member."""
   visibility: ProjectVisibility!
