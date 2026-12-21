@@ -4,6 +4,9 @@ export { assertProjectWritable } from "./issues.archived";
 export {
   badPlacement,
   issueNotFound,
+  linkExists,
+  linkNotFound,
+  linkSelf,
   projectArchived,
 } from "./issues.errors";
 export type { ClientMarker, IssueDocument, IssueType } from "./issues.model";

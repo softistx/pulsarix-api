@@ -39,6 +39,7 @@ const config: CodegenConfig = {
           IssueConnection: "@/modules/issues/issues.query#IssuePage",
           RoadmapRow:
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
+          IssueLink: "@/modules/links/links.utils#IssueLinkView",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           Attachment:

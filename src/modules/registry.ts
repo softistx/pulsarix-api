@@ -13,6 +13,7 @@ import { commentsModule } from "./comments/module";
 import { dashboardModule } from "./dashboard/module";
 import { intakeModule } from "./intake/module";
 import { issuesModule } from "./issues/module";
+import { linksModule } from "./links/module";
 import { notificationsModule } from "./notifications/module";
 import { projectsModule } from "./projects/module";
 import { searchModule } from "./search/module";
@@ -30,6 +31,7 @@ const registered = [
   invitationsModule,
   projectsModule,
   issuesModule,
+  linksModule,
   commentsModule,
   attachmentsModule,
   activityModule,

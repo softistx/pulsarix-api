@@ -61,5 +61,8 @@ export const issuesModule = defineModule({
     "type-breaks-children",
     "points-off-scale",
     "points-not-allowed",
+    "link-self",
+    "link-exists",
+    "link-not-found",
   ]),
 });
