@@ -27,7 +27,7 @@
     "verify:pr": "bun run generate && bun run schema:print --check && bun run schema:print:public --check && bun run check:ci && bun run typecheck && bun run test:affected origin/develop && bun run build"
   },
   "dependencies": {
-    "@graphql-tools/merge": "^10.0.10",
+    "@graphql-tools/merge": "^10.0.11",
     "@napi-rs/canvas": "^1.2.1",
     "@softistx/ai-core": "^0.10.0",
     "@softistx/ai-graphql": "^0.8.7",
@@ -74,7 +74,7 @@
     "@graphql-codegen/cli": "7.4.6",
     "@graphql-codegen/typescript": "6.1.2",
     "@graphql-codegen/typescript-resolvers": "6.1.1",
-    "@graphql-tools/utils": "^13.2.3",
+    "@graphql-tools/utils": "^13.2.4",
     "@softistx/graphql-codegen-zod": "^0.6.2",
     "@types/bun": "^1.5.0",
     "@types/nodemailer": "^8.0.2",
