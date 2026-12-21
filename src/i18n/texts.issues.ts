@@ -21,6 +21,9 @@ export const issuesTexts: Record<Locale, Record<string, string>> = {
       "Story points must be 1, 2, 3, 5, 8, 13 or 21.",
     "issues.errors.points-not-allowed":
       "Only a story, a task or a bug carries story points.",
+    "issues.errors.link-self": "An issue cannot be linked to itself.",
+    "issues.errors.link-exists": "These issues are already linked this way.",
+    "issues.errors.link-not-found": "This link does not exist.",
     "issues.errors.project-archived":
       "This project is archived: its issues, comments and files can no longer be changed. Unarchive it first.",
   },
@@ -42,6 +45,9 @@ export const issuesTexts: Record<Locale, Record<string, string>> = {
       "Les points doivent valoir 1, 2, 3, 5, 8, 13 ou 21.",
     "issues.errors.points-not-allowed":
       "Seule une story, une tâche ou un bug porte des points.",
+    "issues.errors.link-self": "Un ticket ne peut pas être lié à lui-même.",
+    "issues.errors.link-exists": "Ces tickets sont déjà liés de cette façon.",
+    "issues.errors.link-not-found": "Ce lien n'existe pas.",
     "issues.errors.project-archived":
       "Ce projet est archivé : ses tickets, commentaires et fichiers ne peuvent plus être modifiés. Désarchivez-le d'abord.",
   },
