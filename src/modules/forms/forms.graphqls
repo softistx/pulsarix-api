@@ -1,3 +1,8 @@
+# @listSize is what an operation's cost assumes of each list, from real use: two
+# languages; eight groups of four fields (about a form's 30-field limit); three
+# choices or request types; five options. The default, 10 a level, would refuse
+# every read of a definition.
+
 "A text in one language."
 type LocalizedText {
   language: Language!
@@ -39,14 +44,14 @@ type FormNewField {
   "Left out, the field's label in the form's main language."
   name: String
   kind: CustomFieldKind!
-  options: [FormNewFieldOption!]!
+  options: [FormNewFieldOption!]! @listSize(assumedSize: 5)
 }
 
 "A project field as it was when the version was published."
 type FormCustomField {
   name: String!
   kind: CustomFieldKind!
-  options: [CustomFieldOption!]!
+  options: [CustomFieldOption!]! @listSize(assumedSize: 5)
 }
 
 """
@@ -55,7 +60,7 @@ A choice of the `type` or `impact` field, by its `ClientReportType` or
 """
 type FormChoice {
   id: ID!
-  labels: [LocalizedText!]!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
 type FormField {
@@ -67,34 +72,34 @@ type FormField {
   newField: FormNewField
   "A version's `custom` fields only."
   customField: FormCustomField
-  labels: [LocalizedText!]!
-  helps: [LocalizedText!]!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  helps: [LocalizedText!]! @listSize(assumedSize: 2)
   required: Boolean!
   hidden: Boolean!
   multiline: Boolean!
   "The request types it is shown for; empty is every type."
-  types: [ClientReportType!]!
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
   "The key the host page prefills it by."
   hostKey: String
   "The choices offered by `type` and `impact`."
-  choices: [FormChoice!]!
-  optionLabels: [FormChoice!]!
+  choices: [FormChoice!]! @listSize(assumedSize: 3)
+  optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
 }
 
 type FormGroup {
   id: ID!
   "Empty for an untitled group."
-  title: [LocalizedText!]!
-  help: [LocalizedText!]!
-  types: [ClientReportType!]!
-  fields: [FormField!]!
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  help: [LocalizedText!]! @listSize(assumedSize: 2)
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
+  fields: [FormField!]! @listSize(assumedSize: 4)
 }
 
 type FormDefinition {
-  title: [LocalizedText!]!
-  intro: [LocalizedText!]!
-  thanks: [LocalizedText!]!
-  groups: [FormGroup!]!
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  intro: [LocalizedText!]! @listSize(assumedSize: 2)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
+  groups: [FormGroup!]! @listSize(assumedSize: 8)
 }
 
 "A published state of a form. It never changes."
@@ -129,8 +134,8 @@ type Form {
 "A form a new one can be copied from."
 type FormPresetSummary {
   id: FormPreset!
-  names: [LocalizedText!]!
-  descriptions: [LocalizedText!]!
+  names: [LocalizedText!]! @listSize(assumedSize: 2)
+  descriptions: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
 input CreateFormInput {
@@ -197,14 +202,14 @@ input SaveFormDraftInput {
 
 extend type Project {
   "The project's forms, by name. Needs `project:read`."
-  forms: [Form!]!
+  forms: [Form!]! @listSize(assumedSize: 20)
 }
 
 type Query {
   "Needs `project:read`. 404 `forms.errors.not-found`; 409 `projects.errors.wrong-project`."
   form(id: ID!, projectId: ID!): Form!
   "Needs `project:read`."
-  formPresets: [FormPresetSummary!]!
+  formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
 }
 
 """

@@ -1219,7 +1219,7 @@ A choice of the `type` or `impact` field, by its `ClientReportType` or
 """
 type FormChoice {
   id: ID!
-  labels: [LocalizedText!]!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
 input FormChoiceInput {
@@ -1231,14 +1231,14 @@ input FormChoiceInput {
 type FormCustomField {
   kind: CustomFieldKind!
   name: String!
-  options: [CustomFieldOption!]!
+  options: [CustomFieldOption!]! @listSize(assumedSize: 5)
 }
 
 type FormDefinition {
-  groups: [FormGroup!]!
-  intro: [LocalizedText!]!
-  thanks: [LocalizedText!]!
-  title: [LocalizedText!]!
+  groups: [FormGroup!]! @listSize(assumedSize: 8)
+  intro: [LocalizedText!]! @listSize(assumedSize: 2)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
 input FormDefinitionInput {
@@ -1250,25 +1250,25 @@ input FormDefinitionInput {
 
 type FormField {
   """The choices offered by `type` and `impact`."""
-  choices: [FormChoice!]!
+  choices: [FormChoice!]! @listSize(assumedSize: 3)
   """A version's `custom` fields only."""
   customField: FormCustomField
   """A `custom` field's project field; null while `newField` waits."""
   customFieldId: ID
-  helps: [LocalizedText!]!
+  helps: [LocalizedText!]! @listSize(assumedSize: 2)
   hidden: Boolean!
   """The key the host page prefills it by."""
   hostKey: String
   """Unique in the form, chosen by the client, kept from draft to version."""
   id: ID!
-  labels: [LocalizedText!]!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
   multiline: Boolean!
   newField: FormNewField
-  optionLabels: [FormChoice!]!
+  optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
   required: Boolean!
   source: FormFieldSource!
   """The request types it is shown for; empty is every type."""
-  types: [ClientReportType!]!
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
 }
 
 input FormFieldInput {
@@ -1298,12 +1298,12 @@ enum FormFieldSource {
 }
 
 type FormGroup {
-  fields: [FormField!]!
-  help: [LocalizedText!]!
+  fields: [FormField!]! @listSize(assumedSize: 4)
+  help: [LocalizedText!]! @listSize(assumedSize: 2)
   id: ID!
   """Empty for an untitled group."""
-  title: [LocalizedText!]!
-  types: [ClientReportType!]!
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
 }
 
 input FormGroupInput {
@@ -1321,7 +1321,7 @@ type FormNewField {
   kind: CustomFieldKind!
   """Left out, the field's label in the form's main language."""
   name: String
-  options: [FormNewFieldOption!]!
+  options: [FormNewFieldOption!]! @listSize(assumedSize: 5)
 }
 
 input FormNewFieldInput {
@@ -1352,9 +1352,9 @@ enum FormPreset {
 
 """A form a new one can be copied from."""
 type FormPresetSummary {
-  descriptions: [LocalizedText!]!
+  descriptions: [LocalizedText!]! @listSize(assumedSize: 2)
   id: FormPreset!
-  names: [LocalizedText!]!
+  names: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
 """A published state of a form. It never changes."""
@@ -2791,7 +2791,7 @@ type Project {
   """
   fields(includeArchived: Boolean = false): [CustomField!]!
   """The project's forms, by name. Needs `project:read`."""
-  forms: [Form!]!
+  forms: [Form!]! @listSize(assumedSize: 20)
   """
   A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none.
   """
@@ -2925,7 +2925,7 @@ type Query {
   """
   form(id: ID!, projectId: ID!): Form!
   """Needs `project:read`."""
-  formPresets: [FormPresetSummary!]!
+  formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
   """
   The request's organisation's invitations, newest first, at most 100.
   Organisation admins and owners only (`member:manage`).
