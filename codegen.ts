@@ -36,6 +36,7 @@ const config: CodegenConfig = {
           Label: "@/modules/projects/projects.model#LabelDocument",
           IssueTemplate:
             "@/modules/projects/projects.model#IssueTemplateDocument",
+          CustomField: "@/modules/fields/fields.model#CustomFieldDocument",
           Issue: "@/modules/issues/issues.model#IssueDocument",
           Sprint: "@/modules/sprints/sprints.model#SprintDocument",
           IssueConnection: "@/modules/issues/issues.query#IssuePage",

@@ -1,0 +1,115 @@
+"What a custom field holds. A field's kind never changes."
+enum CustomFieldKind {
+  text
+  number
+  date
+  singleChoice
+  multiChoice
+  person
+}
+
+"A choice of a `singleChoice` or `multiChoice` field. Its id never changes: issues refer to it."
+type CustomFieldOption {
+  id: ID!
+  label: String!
+  "`#rrggbb`."
+  colour: String!
+}
+
+"A field a project adds to its issues."
+type CustomField {
+  id: ID!
+  projectId: ID!
+  "Unique in the project, without regard to case or accents, archived fields included."
+  name: String!
+  kind: CustomFieldKind!
+  "In order; empty unless the kind is a choice."
+  options: [CustomFieldOption!]!
+  "The issue types the field applies to; empty is every type."
+  types: [IssueType!]!
+  "Its place among the project's active fields, from 0, with no gap; meaningless while archived."
+  order: Int!
+  "Null while the field is active."
+  archivedAt: DateTime
+}
+
+"An option of a choice field. Without `id` it is a new one; with `id` it is the field's existing option."
+input CustomFieldOptionInput {
+  id: ID
+  label: String! @constraint(minLength: 1, maxLength: 100)
+  colour: String! @constraint(maxLength: 7)
+}
+
+"""
+`options` are needed (at least one) for `singleChoice` and `multiChoice` and
+refused for the other kinds; `types` left out or empty is every type.
+"""
+input CreateCustomFieldInput {
+  projectId: ID!
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  kind: CustomFieldKind!
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
+  types: [IssueType!] @constraint(maxItems: 20)
+}
+
+"""
+A field left out stays as it is; null is refused. `options` is the whole list,
+in order: an option with its `id` is kept, one without is added, one not listed
+is removed. `types: []` is every type. The kind cannot change.
+"""
+input UpdateCustomFieldInput {
+  name: String @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
+  types: [IssueType!] @constraint(maxItems: 20)
+}
+
+extend type Project {
+  """
+  The project's custom fields: the active ones in order; with
+  `includeArchived`, the archived ones follow, by name. Needs `project:read`.
+  """
+  fields(includeArchived: Boolean = false): [CustomField!]!
+}
+
+type Mutation {
+  """
+  Adds a field after the project's active ones. Needs `project:manage`. 404
+  `projects.errors.not-found`; 409 `fields.errors.name-taken`; 409
+  `fields.errors.too-many` (50 active fields per project, 50 options per
+  field); 409 `fields.errors.option-not-found` (an option given an `id`);
+  400 `validation.errors.invalid-input`.
+  """
+  createCustomField(input: CreateCustomFieldInput!): CustomField!
+  """
+  Needs `project:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken`,
+  `fields.errors.too-many`, `fields.errors.option-not-found`;
+  400 `validation.errors.invalid-input`. The `projectId` is the project the
+  caller works in: a field of another one is refused with 409
+  `projects.errors.wrong-project`.
+  """
+  updateCustomField(
+    id: ID!
+    input: UpdateCustomFieldInput!
+    projectId: ID!
+  ): CustomField!
+  """
+  Sets the order of the active fields: `ids` are ALL of them, each once (400
+  `validation.errors.invalid-input` on `ids` otherwise; 409
+  `fields.errors.archived` when one is archived). Answers them in that order.
+  Needs `project:manage`. 404 `projects.errors.not-found`.
+  """
+  reorderCustomFields(projectId: ID!, ids: [ID!]!): [CustomField!]!
+  """
+  Takes the field out of use; issues keep their values. Archiving an archived
+  field changes nothing. Needs `project:manage`. 404
+  `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
+  """
+  archiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """
+  Brings an archived field back, after the active ones. Needs
+  `project:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.too-many`, `projects.errors.wrong-project`.
+  """
+  unarchiveCustomField(id: ID!, projectId: ID!): CustomField!
+}

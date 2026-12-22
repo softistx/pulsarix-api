@@ -1,7 +1,7 @@
 // What other modules may import from projects.
 
 export { isProjectArchived } from "./projects.archived";
-export { projectNotFound } from "./projects.errors";
+export { projectNotFound, projectWrongProject } from "./projects.errors";
 export { lockProject } from "./projects.lock";
 export type {
   IssueTemplateDocument,
@@ -10,11 +10,14 @@ export type {
   PublicState,
   StatusCategory,
   StatusDocument,
+  TemplateType,
 } from "./projects.model";
 export {
+  colour,
   defaultPublicState,
   publicState,
   publicStateOfStatus,
+  templateType,
 } from "./projects.model";
 export {
   type KeyChange,
