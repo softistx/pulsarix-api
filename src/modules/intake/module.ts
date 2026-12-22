@@ -52,6 +52,7 @@ export const intakeModule = defineModule({
     "organisations",
     "projects",
     "issues",
+    "fields",
     "comments",
     "activity",
     "attachments",

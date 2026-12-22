@@ -3,6 +3,12 @@ import type { ObjectId } from "mongodb";
 import { invalid } from "../../core/shared/errors";
 import { idOrInvalid } from "../../core/shared/ids";
 import { wordsFilter } from "../../core/shared/search-words";
+import {
+  type FieldFilter,
+  storedTypes,
+  withFields,
+} from "./issues.field-filter";
+import { pageByField } from "./issues.field-sort";
 import type { IssueDocument, IssueType, Priority } from "./issues.model";
 import { activeSprintOf } from "./issues.registry";
 import type { IssuesMongo } from "./issues.types";
@@ -29,6 +35,7 @@ export interface IssueFilter {
   startBefore?: Date | null;
   dueAfter?: Date | null;
   dueBefore?: Date | null;
+  fields?: FieldFilter[] | null;
 }
 
 export type IssueSortField =
@@ -41,11 +48,13 @@ export type IssueSortField =
   | "dueDate"
   | "startDate"
   | "createdAt"
-  | "updatedAt";
+  | "updatedAt"
+  | "customField";
 
 export interface IssueSort {
   field: IssueSortField;
   direction: "asc" | "desc";
+  fieldId?: string | null;
 }
 
 // The stored field a sort field orders by (a priority orders by its weight).
@@ -73,17 +82,13 @@ const MAX_PAGE = 100;
 const ids = (given: string[], path: string): ObjectId[] =>
   given.map((id) => idOrInvalid(id, path));
 
-// An issue stored before the types has none: it is a task (`null` matches it).
-const typesIn = (types: IssueType[]): (IssueType | null)[] =>
-  types.includes("task") ? [...types, null] : types;
-
 // The "No Epic" row of the roadmap: Stories, Tasks and Bugs with no parent.
-export const noEpicTypes = typesIn(["story", "task", "bug"]);
+export const noEpicTypes = storedTypes(["story", "task", "bug"]);
 
 // The `type` and `parentId` clauses: `types` (narrowed to the No Epic types
 // by `noEpic`), `parentId`, `rootsOnly` and `noEpic` (no parent).
 const shapeOf = (f: IssueFilter) => {
-  const types = f.types && f.types.length > 0 ? typesIn(f.types) : null;
+  const types = f.types && f.types.length > 0 ? storedTypes(f.types) : null;
   const planable = f.noEpic || isBacklog(f);
   const wanted =
     planable && types
@@ -182,7 +187,7 @@ export async function listIssues(
   const text = f.text?.trim();
   const due = range(f.dueAfter, f.dueBefore);
   const start = range(f.startAfter, f.startBefore);
-  const filter = {
+  const base = {
     projectId,
     ...(statusIds && { statusId: { $in: statusIds } }),
     ...(f.priorities && { priority: { $in: f.priorities } }),
@@ -203,15 +208,26 @@ export async function listIssues(
   };
 
   const sort = args.sort ?? { field: "number", direction: "asc" };
+  const { filter, sortField } = await withFields(mongo, {
+    projectId,
+    base,
+    filters: f.fields ?? [],
+    sort,
+  });
+  const paging = {
+    direction: sort.direction,
+    limit,
+    after: args.after ?? null,
+    scope: `${projectId.toHexString()}:${JSON.stringify([f, sort])}`,
+  };
   try {
-    const page = await mongo.db.issues.paginateByCursor({
-      filter: filter as never,
-      orderBy: orderBy[sort.field],
-      direction: sort.direction,
-      limit,
-      after: args.after ?? null,
-      scope: `${projectId.toHexString()}:${JSON.stringify([f, sort])}`,
-    });
+    const page = sortField
+      ? await pageByField(mongo, { ...paging, filter, field: sortField })
+      : await mongo.db.issues.paginateByCursor({
+          ...paging,
+          filter: filter as never,
+          orderBy: orderBy[sort.field as keyof typeof orderBy],
+        });
     return {
       nodes: page.items,
       endCursor: page.nextCursor,

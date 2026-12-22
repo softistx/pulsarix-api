@@ -13,7 +13,14 @@ registerSprintHooks();
 // the default length.
 export const sprintsModule = defineModule({
   name: "sprints",
-  dependsOn: ["access", "organisations", "projects", "issues", "activity"],
+  dependsOn: [
+    "access",
+    "organisations",
+    "projects",
+    "issues",
+    "fields",
+    "activity",
+  ],
   collections: { sprints, sprintSnapshots },
   typeDefs: [sprintsTypeDefs],
   resolvers: sprintsResolvers as never,

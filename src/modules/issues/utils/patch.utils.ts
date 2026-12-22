@@ -48,6 +48,7 @@ export function patchInput(
       estimateHours: patch.estimateHours,
     }),
     ...(patch.points !== undefined && { points: patch.points }),
+    ...(patch.fields?.length && { fields: patch.fields }),
     ...(labels && {
       labelIds: [
         ...new Set(

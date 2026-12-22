@@ -48,6 +48,7 @@ export function bulkIssues(patch: BulkUpdateIssueInput): FieldIssue[] {
     patch.dueDate,
     patch.estimateHours,
     patch.points,
+    patch.fields?.length ? patch.fields : undefined,
   ];
   if (fields.every((field) => field === undefined)) {
     issues.push({ path: "input", code: "validation.errors.required" });

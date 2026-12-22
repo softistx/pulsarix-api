@@ -18,5 +18,8 @@ export const fieldsModule = defineModule({
     "too-many",
     "option-not-found",
     "archived",
+    "value-invalid",
+    "type-not-allowed",
+    "person-not-member",
   ]),
 });
