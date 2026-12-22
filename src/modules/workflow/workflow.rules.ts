@@ -1,11 +1,22 @@
 import { ObjectId } from "mongodb";
+import type {
+  WorkflowConditionInput,
+  WorkflowEffectInput,
+} from "@/generated/graphql/resolvers";
 import type { TemplateType } from "../projects/public";
 import type { TransitionDocument, WorkflowDocument } from "./workflow.model";
 
 export interface TransitionInput {
   from?: string | null;
   to: string;
+  conditions?: readonly WorkflowConditionInput[] | null;
+  effects?: readonly WorkflowEffectInput[] | null;
 }
+
+export type TransitionRules = Pick<
+  TransitionDocument,
+  "conditions" | "effects"
+>;
 
 export interface Wanted {
   statusIds?: readonly string[] | null;
@@ -60,6 +71,25 @@ export function verdict(
 const isFrom = (from: ObjectId | null | undefined, status: string) =>
   !from || from.toHexString() === status;
 
+// The transition whose conditions and effects a move answers to: the one from
+// that very status, else the one from any. None for a reorder, for an issue
+// its workflow does not cover, or without a matching transition.
+export function governing(
+  workflow: Applicable,
+  from: string,
+  to: string,
+): TransitionDocument | null {
+  if (!workflow || from === to) return null;
+  const inside = members(workflow);
+  if (inside && !inside.has(from)) return null;
+  const toward = workflow.transitions.filter((t) => t.to.toHexString() === to);
+  return (
+    toward.find((t) => t.from?.toHexString() === from) ??
+    toward.find((t) => !t.from) ??
+    null
+  );
+}
+
 // The first input field that does not hold, or null. `all` is the project's
 // statuses' ids; ids compare in any case.
 export function refusedField(
@@ -95,14 +125,17 @@ export function refusedField(
 export function keptTransitions(
   wanted: Wanted,
   previous: readonly TransitionDocument[],
+  parts: readonly TransitionRules[] = [],
 ): TransitionDocument[] {
   const key = (from: unknown, to: unknown) => `${from ?? ""}>${to}`;
   const ids = new Map(previous.map((t) => [key(t.from, t.to), t.id]));
-  return (wanted.transitions ?? []).map((transition) => {
+  return (wanted.transitions ?? []).map((transition, i) => {
     const from = transition.from
       ? new ObjectId(transition.from.toLowerCase())
       : null;
     const to = new ObjectId(transition.to.toLowerCase());
-    return { id: ids.get(key(from, to)) ?? new ObjectId(), from, to };
+    const { conditions = [], effects = [] } = parts[i] ?? {};
+    const id = ids.get(key(from, to)) ?? new ObjectId();
+    return { id, from, to, conditions, effects };
   });
 }

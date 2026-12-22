@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import {
   applicable,
+  governing,
   keptTransitions,
   refusedField,
   verdict,
@@ -17,7 +18,9 @@ const own = { type: null, statusIds: [], transitions: [] };
 const bug = {
   type: "bug" as const,
   statusIds: [a, b],
-  transitions: [{ id: new ObjectId(), from: a, to: b }],
+  transitions: [
+    { id: new ObjectId(), from: a, to: b, conditions: [], effects: [] },
+  ],
 };
 
 describe("applicable", () => {
@@ -80,5 +83,49 @@ describe("keptTransitions", () => {
     );
     expect(kept?.id).toBe(bug.transitions[0]?.id as ObjectId);
     expect(added?.from).toBeNull();
+  });
+
+  test("takes the conditions and effects of its input", () => {
+    const condition = {
+      kind: "childrenDone" as const,
+      field: null,
+      roles: null,
+    };
+    const [kept] = keptTransitions(
+      { transitions: [{ from: A, to: B }] },
+      bug.transitions,
+      [{ conditions: [condition], effects: [] }],
+    );
+    expect(kept?.conditions).toEqual([condition]);
+  });
+});
+
+describe("governing", () => {
+  const transition = (from: ObjectId | null, to: ObjectId) => ({
+    id: new ObjectId(),
+    from,
+    to,
+    conditions: [],
+    effects: [],
+  });
+  const any = transition(null, b);
+  const exact = transition(a, b);
+  const flow = { type: null, statusIds: [], transitions: [any, exact] };
+
+  test("is the exact move's, else the one from any status", () => {
+    expect(governing(flow, A, B)).toBe(exact);
+    expect(governing(flow, C, B)).toBe(any);
+  });
+
+  test("is none for a reorder, no match and no workflow", () => {
+    expect(governing(flow, B, B)).toBeNull();
+    expect(governing(flow, A, C)).toBeNull();
+    expect(governing(null, A, B)).toBeNull();
+  });
+
+  test("is none when leaving a status outside the workflow", () => {
+    const typed = { ...bug, transitions: [any] };
+    expect(governing(typed, C, B)).toBeNull();
+    expect(governing(typed, A, B)).toBe(any);
   });
 });

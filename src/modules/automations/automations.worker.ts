@@ -4,7 +4,7 @@ import { realtime } from "../../config/redis";
 import { enqueueDueDates } from "./automations.due";
 import { type EngineDeps, runAutomations } from "./automations.engine";
 
-function serverEngineDeps(): EngineDeps {
+export function serverEngineDeps(): EngineDeps {
   const auth = serverAuth();
   return {
     mongo: (organisationId) => tenancy.databaseOf(organisationId),

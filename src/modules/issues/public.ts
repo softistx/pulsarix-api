@@ -10,8 +10,11 @@ export {
   projectArchived,
 } from "./issues.errors";
 export type { ClientMarker, IssueDocument, IssueType } from "./issues.model";
-export { planRankOf, typeOf } from "./issues.model";
+export { planRankOf, pointTypes, typeOf } from "./issues.model";
 export {
+  type Moved,
+  type Mover,
+  type MovingIssue,
   registerActiveSprint,
   registerSprintLeft,
   registerStatusGate,

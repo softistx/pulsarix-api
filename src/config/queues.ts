@@ -4,3 +4,4 @@ export * from "../modules/automations/automations.queues";
 export * from "../modules/intake/intake.queues";
 export * from "../modules/notifications/notifications.queues";
 export * from "../modules/sprints/sprints.queues";
+export * from "../modules/workflow/workflow.queues";

@@ -5,7 +5,7 @@ import { registerStatusRemoval } from "../projects/public";
 import { dropStatus } from "./workflow.cleanup";
 import { workflowGate } from "./workflow.gate";
 import workflowTypeDefs from "./workflow.graphqls" with { type: "text" };
-import { workflows } from "./workflow.model";
+import { workflowRuns, workflows } from "./workflow.model";
 import { workflowResolvers } from "./workflow.resolver";
 
 // Both run inside the other module's transaction.
@@ -16,8 +16,16 @@ registerStatusRemoval(dropStatus);
 // follows `project:read`, writing `project:manage`.
 export const workflowModule = defineModule({
   name: "workflow",
-  dependsOn: ["access", "organisations", "projects", "issues"],
-  collections: { workflows },
+  dependsOn: [
+    "access",
+    "organisations",
+    "projects",
+    "issues",
+    "fields",
+    "comments",
+    "automations",
+  ],
+  collections: { workflows, workflowRuns },
   typeDefs: [workflowTypeDefs],
   resolvers: workflowResolvers as never,
   codes: defineCodes("workflow", [
@@ -25,5 +33,6 @@ export const workflowModule = defineModule({
     "stale-version",
     "status-not-in-workflow",
     "transition-not-allowed",
+    "condition-failed",
   ]),
 });

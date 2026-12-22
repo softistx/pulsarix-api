@@ -13,7 +13,7 @@ const Reset = `mutation($projectId: ID!, $type: IssueType) {
   resetWorkflow(projectId: $projectId, type: $type)
 }`;
 const Read = `query($key: String!) { project(key: $key) { workflows { ${shown} } } }`;
-const Offered = `query($key: String!) { issue(key: $key) { transitions { id } } }`;
+const Offered = `query($key: String!) { issue(key: $key) { transitions { status { id } } } }`;
 const Bulk = `mutation($ids: [ID!]!, $input: BulkUpdateIssueInput!, $projectId: ID!) {
   updateIssues(ids: $ids, input: $input, projectId: $projectId) {
     updated { id } failures { id code }
@@ -57,11 +57,10 @@ async function setup() {
     t.asOwner.attempt(Move, { id, statusId, projectId });
   const offered = async (key: string) =>
     (
-      await t.asOwner.call<{ issue: { transitions: { id: string }[] } }>(
-        Offered,
-        { key },
-      )
-    ).issue.transitions.map((s) => s.id);
+      await t.asOwner.call<{
+        issue: { transitions: { status: { id: string } }[] };
+      }>(Offered, { key })
+    ).issue.transitions.map((move) => move.status.id);
   const read = async (key: string) =>
     (
       await t.asOwner.call<{ issue: { statusId: string; priority: string } }>(

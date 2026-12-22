@@ -20,6 +20,7 @@ export async function scoped(ctx: Context, permission: Permission) {
       viewerId,
       tenant._id.toHexString(),
       tenant.timeZone,
+      () => ctx.services.roleOf(tenant._id.toHexString(), viewerId),
     ),
   };
 }

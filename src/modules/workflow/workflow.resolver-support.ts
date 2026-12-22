@@ -1,10 +1,12 @@
 import { requirePermission } from "../../core/access";
 import type { Context } from "../../http/context";
-import { WorkflowService } from "./workflow.service";
+import { type Permission, WorkflowService } from "./workflow.service";
 
-// The service of the request's organisation, once the guard let the viewer
-// manage its projects.
-export async function manager(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
-  return new WorkflowService(mongo);
+// The service of the request's organisation, once the guard let the viewer in.
+export async function scoped(ctx: Context, permission: Permission) {
+  const { mongo, tenant } = await requirePermission(ctx, permission);
+  return new WorkflowService(mongo, async (accountId) => {
+    const organisationId = tenant._id.toHexString();
+    return (await ctx.services.roleOf(organisationId, accountId)) !== null;
+  });
 }
