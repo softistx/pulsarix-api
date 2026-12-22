@@ -2,7 +2,9 @@
 // graphql/public.typedefs.ts). Texts are resolved to one string: the language
 // asked, else the form's main language. The list sizes are the real ones: at
 // most 8 groups and 30 fields a form.
+
 import { publicTypeDefs } from "./public.typedefs";
+import { publicAnswerTypeDefs } from "./public-answers.typedefs";
 
 export const publicFormTypeDefs = /* GraphQL */ `
   extend type Query {
@@ -87,4 +89,5 @@ export const publicFormTypeDefs = /* GraphQL */ `
 `;
 
 // The whole SDL of /public/graphql.
-export const publicSDL = publicTypeDefs + publicFormTypeDefs;
+export const publicSDL =
+  publicTypeDefs + publicFormTypeDefs + publicAnswerTypeDefs;

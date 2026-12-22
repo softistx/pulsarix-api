@@ -1,0 +1,38 @@
+extend type ClientReport {
+  "The custom form the request was sent with, as sent; null without one, or erased."
+  form: ClientReportForm
+}
+
+"A form and its answers as the reporter sent them: labels and options are kept."
+type ClientReportForm {
+  formId: ID!
+  versionId: ID!
+  versionNumber: Int!
+  "The form's name at the sending; empty when the form was deleted since."
+  name: String!
+  "In the form's order."
+  answers: [ClientReportAnswer!]! @listSize(assumedSize: 30)
+}
+
+type ClientReportAnswer {
+  fieldId: ID!
+  source: FormFieldSource!
+  "The title of the field's group."
+  group: String
+  label: String!
+  "Null for a predefined field, whose value is on the request itself."
+  kind: CustomFieldKind
+  "The form does not draw the field: the host page fills it."
+  hidden: Boolean!
+  "The value was supplied by the host page, not typed by the reporter."
+  fromHost: Boolean!
+  text: String
+  number: Float
+  date: DateTime
+  options: [ClientReportAnswerOption!]! @listSize(assumedSize: 10)
+}
+
+type ClientReportAnswerOption {
+  id: ID!
+  label: String!
+}

@@ -7,6 +7,9 @@ import {
 import { registerFormUsage } from "../forms/public";
 import { registerIssueChange } from "../issues/public";
 import intakeTypeDefs from "./graphql/intake.graphqls" with { type: "text" };
+import requestFormTypeDefs from "./graphql/request-form.graphqls" with {
+  type: "text",
+};
 import { clientMessages } from "./intake.comments";
 import { formShownByKey } from "./intake.forms";
 import {
@@ -69,7 +72,7 @@ export const intakeModule = defineModule({
     clientReportMessages,
     clientReports,
   },
-  typeDefs: [intakeTypeDefs],
+  typeDefs: [intakeTypeDefs, requestFormTypeDefs],
   resolvers: intakeResolvers as never,
   // Keys are managed by admins; the inbox is worked with `issue:write`.
   permissions: ["intake:manage"],

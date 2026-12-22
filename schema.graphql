@@ -652,6 +652,10 @@ type ClientReport {
   those who triage read it.
   """
   files: [ClientReportFile!]!
+  """
+  The custom form the request was sent with, as sent; null without one, or erased.
+  """
+  form: ClientReportForm
   id: ID!
   """What the reporter said about the impact, if anything."""
   impact: ClientReportImpact
@@ -702,6 +706,29 @@ type ClientReport {
   """What the reporter said it is, if anything."""
   type: ClientReportType
   userAgent: String
+}
+
+type ClientReportAnswer {
+  date: DateTime
+  fieldId: ID!
+  """The value was supplied by the host page, not typed by the reporter."""
+  fromHost: Boolean!
+  """The title of the field's group."""
+  group: String
+  """The form does not draw the field: the host page fills it."""
+  hidden: Boolean!
+  """Null for a predefined field, whose value is on the request itself."""
+  kind: CustomFieldKind
+  label: String!
+  number: Float
+  options: [ClientReportAnswerOption!]! @listSize(assumedSize: 10)
+  source: FormFieldSource!
+  text: String
+}
+
+type ClientReportAnswerOption {
+  id: ID!
+  label: String!
 }
 
 type ClientReportConnection {
@@ -812,6 +839,19 @@ input ClientReportFilter {
   """Words of the title or the description."""
   text: String @constraint(maxLength: 200)
   types: [ClientReportType!]
+}
+
+"""
+A form and its answers as the reporter sent them: labels and options are kept.
+"""
+type ClientReportForm {
+  """In the form's order."""
+  answers: [ClientReportAnswer!]! @listSize(assumedSize: 30)
+  formId: ID!
+  """The form's name at the sending; empty when the form was deleted since."""
+  name: String!
+  versionId: ID!
+  versionNumber: Int!
 }
 
 """

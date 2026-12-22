@@ -13,6 +13,23 @@ type FileTicket {
   ticket: String!
 }
 
+"""
+One field's answer: the value member of the field's kind, none for a predefined field.
+"""
+input FormAnswerInput {
+  """`YYYY-MM-DD`, or an ISO 8601 date-time."""
+  date: String
+  fieldId: ID!
+
+  """
+  Supplied by the host page. Left out: true for a hidden field, else false.
+  """
+  fromHost: Boolean
+  number: Float
+  optionIds: [ID!]
+  text: String
+}
+
 input MetadataEntryInput {
   key: String!
   value: String!
@@ -152,6 +169,14 @@ type Query {
   clientReportStatus(token: String): TrackedReport!
   myRequests(after: ID, filter: RequestFilter = OPEN, first: Int, publicKey: String!): MyRequests!
   request(id: ID!, publicKey: String!): RequestDetail!
+
+  """
+  The answers of one of the reporter's requests, without those the host supplied to hidden fields.
+  """
+  requestAnswers(id: ID!, publicKey: String!): [RequestAnswer!]!
+
+  """The same for the tracking page."""
+  trackingAnswers(token: String): [RequestAnswer!]!
   widgetConfig(publicKey: String!): WidgetConfig!
 
   """What `widgetConfig` answers, and the published form of the key."""
@@ -188,6 +213,22 @@ enum ReportType {
   bug
   question
   suggestion
+}
+
+type RequestAnswer {
+  date: String
+  fieldId: ID!
+  group: String
+
+  """Null for a predefined field, whose value is on the request itself."""
+  kind: PublicFieldKind
+  label: String!
+  number: Float
+
+  """The labels of the chosen options."""
+  options: [String!]!
+  source: PublicFormSource!
+  text: String
 }
 
 type RequestCounts {
@@ -315,6 +356,9 @@ type RequestSummary {
 }
 
 input SubmitClientReportInput {
+  """At most 30: the form's fields."""
+  answers: [FormAnswerInput!]
+
   """Optional: left out or blank, it is stored empty."""
   description: String
   email: String
@@ -324,6 +368,11 @@ input SubmitClientReportInput {
 
   """How long the form was open before it was sent, in milliseconds."""
   filledInMs: Int!
+
+  """
+  The `formVersionId` of the form the reporter answered; `answers` needs it.
+  """
+  formVersionId: ID
   impact: ReportImpact
   locale: String
   metadata: [MetadataEntryInput!]

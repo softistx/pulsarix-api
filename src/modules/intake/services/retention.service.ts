@@ -26,9 +26,11 @@ export async function eraseReport(
   // The retention job keeps the files and the issue as they are; the
   // reporter's own request ("Delete my data") also removes the files and marks
   // the issue.
-  options: { files?: boolean; mark?: boolean } = {},
+  // The answers to a custom form go with the reporter's request only: the
+  // retention job keeps them, as it keeps the description.
+  options: { files?: boolean; mark?: boolean; answers?: boolean } = {},
 ): Promise<void> {
-  const { files = true, mark = true } = options;
+  const { files = true, mark = true, answers = true } = options;
   const as = mongo.as(SYSTEM_ACTOR);
   // What the reporter wrote in the thread is personal data too: the messages
   // leave both threads (A16).
@@ -62,6 +64,7 @@ export async function eraseReport(
     trackingTokenSealed: null,
     erasedAt: now,
     clientWaiting: false,
+    ...(answers && { form: null }),
   });
   // An erased report no longer makes any of its issues wait, and marks each
   // of them "data erased" (A24).
@@ -92,7 +95,11 @@ export async function eraseSettled(
     limit: 1_000,
   });
   for (const report of due)
-    await eraseReport(mongo, report, now, { files: false, mark: false });
+    await eraseReport(mongo, report, now, {
+      files: false,
+      mark: false,
+      answers: false,
+    });
   return due.length;
 }
 

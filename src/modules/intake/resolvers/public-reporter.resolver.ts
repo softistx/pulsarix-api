@@ -1,6 +1,7 @@
 import type { RequestFilter } from "../rules/requests.rules";
 import type { PublicIntake } from "../services";
 import {
+  answersOfRequest,
   eraseMyData,
   markRequestRead,
   myRequests,
@@ -40,6 +41,15 @@ export const reporterQuery = {
   ) =>
     requestOf(
       ctx.intake,
+      await openSession(ctx.intake, args.publicKey, ctx.caller),
+      args.id,
+    ),
+  requestAnswers: async (
+    _: unknown,
+    args: { publicKey: string; id: string },
+    ctx: PublicContext,
+  ) =>
+    answersOfRequest(
       await openSession(ctx.intake, args.publicKey, ctx.caller),
       args.id,
     ),
