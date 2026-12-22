@@ -10,9 +10,16 @@ export interface WorkflowJob {
 
 export interface WorkflowQueue {
   add(data: WorkflowJob, options: { id: string }): Promise<unknown>;
+  get(id: string): Promise<{ state: string } | undefined>;
+  retry(id: string): Promise<unknown>;
 }
 
+// One id per run, for the move and the sweep: the queue keeps one job of each.
+export const workflowJobId = (runId: string) => `workflow-${runId}`;
+
 let queue: WorkflowQueue | undefined = realtime.queues?.workflowRuns;
+
+export const workflowQueue = () => queue;
 
 // Specs swap the queue; answers the function that puts the server's back.
 export function useWorkflowQueue(next: WorkflowQueue | undefined): () => void {
@@ -26,7 +33,8 @@ export function useWorkflowQueue(next: WorkflowQueue | undefined): () => void {
 // Records the run of a move in its transaction, and answers the job to enqueue
 // once it has committed. Without Redis there is no queue and no effect runs. A
 // job that cannot be enqueued (Redis down, or a crash right after the commit)
-// is lost.
+// leaves its run without an outcome: the sweep (workflow.sweep.ts) enqueues it
+// again.
 export function runRecorder(
   mongo: WorkflowMongo,
   transition: TransitionDocument,
@@ -46,7 +54,7 @@ export function runRecorder(
     return [
       async () => {
         const job = { organisationId, runId: run.id };
-        await target.add(job, { id: `workflow-${run.id}` });
+        await target.add(job, { id: workflowJobId(run.id) });
       },
     ];
   };

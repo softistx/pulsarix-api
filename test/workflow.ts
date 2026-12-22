@@ -10,6 +10,8 @@ export function stubWorkflowQueue() {
     add: async (job) => {
       jobs.push(job);
     },
+    get: async () => undefined,
+    retry: async () => {},
   });
   return { jobs, restore };
 }

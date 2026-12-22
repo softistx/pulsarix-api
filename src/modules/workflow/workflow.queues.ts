@@ -14,3 +14,17 @@ export const workflowRuns = defineQueue({
   keepCompleted: false,
   keepFailed: "7d",
 });
+
+// Every five minutes, the runs whose job was lost are enqueued again.
+export const workflowSweep = defineQueue({
+  name: "workflow-sweep",
+  schema: z.object({}),
+  attempts: 3,
+  backoff: { base: "30s", max: "2m" },
+  timeout: "4m",
+  keepCompleted: false,
+  keepFailed: "7d",
+  schedules: {
+    frequent: { cron: "*/5 * * * *", timezone: "UTC", data: {} },
+  },
+});
