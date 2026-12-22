@@ -128,6 +128,34 @@ and is listed in `.gitignore`: never create it in git, never put these values in
 the compose file. Without it the UI starts with no widget. `provision-widget` (below) makes the
 project and its key.
 
+## The demo and contact forms of the UI
+
+The UI's public demo and contact forms are sent by the UI's own server, so the `ui` service gets
+what follows (nothing to set for the first four):
+
+| Variable                 | Value                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `REDIS_URL`              | the api's own (rate limit and captcha replays); `ui` waits for a healthy one |
+| `BUMAIL_API_URL`         | the api's own (default `http://bumail-app:8090/graphql`)                     |
+| `BUMAIL_API_KEY_FILE`    | the api's key, mounted by the bumail override (see "Mail")                   |
+| `MAIL_FROM`              | the api's own                                                                |
+| `PULSARIX_CONTACT_EMAIL` | where the forms are mailed, default `contact@softistx.com`                   |
+| `CAPTCHA_SECRET_FILE`    | `/run/secrets/pulsarix-captcha-secret`, the captcha signing secret           |
+
+The forms mail through bumail's API whatever `MAIL_TRANSPORT` says, so the bumail key must be in
+place. The captcha secret is a file on the host only (`deploy/secrets/` is ignored by git;
+`CAPTCHA_SECRET_FILE_HOST` in `deploy/.env` moves it). Make it once, before the first `--ui` deploy:
+
+```sh
+mkdir -p deploy/secrets
+(umask 077; openssl rand -base64 48 > deploy/secrets/captcha.secret)
+```
+
+`deploy.ts --ui` (and its `--dry-run`) refuses to go on without it, and hands it to the image's user
+(uid 1000), mode 0600, as it does the bumail key. A deploy without `--ui` does not need it. To rotate
+it, write a new file beside it, rename it over the old one and deploy with `--ui`; the `ui` is
+recreated with the bumail key, else `docker restart pulsarix-ui`.
+
 ## Migrations
 
 There is no migration script; the schema is synced in two places, and the data migrations
@@ -251,11 +279,12 @@ alert keeps using `MAIL_URL`.
   ```
 
 - **The deploy** adds `docker-compose.bumail.yaml` only when that file exists: it sets
-  `BUMAIL_API_KEY_FILE`, mounts the key read-only at `/run/secrets/bumail_key` and joins the api to
+  `BUMAIL_API_KEY_FILE`, mounts the key read-only at `/run/secrets/bumail_key` and joins the api
+  (and the `ui`, see "The demo and contact forms of the UI") to
   the external network `bumail-internal` (bumail has no public API host: `BUMAIL_API_URL` defaults to
   `http://bumail-app:8090/graphql`). Before `up`, `deploy.ts` hands the file to the image's `bun`
   user, mode 0600, through a root one-shot of the built image (no sudo), and after `up` it recreates
-  the api so a rotated key's new inode is mounted. Check the file from inside the container, never
+  the api (and, with `--ui`, the `ui`) so a rotated key's new inode is mounted. Check the file from inside the container, never
   as the host user.
 - **At start-up** the API refuses to boot with `MAIL_TRANSPORT=bumail` and no key, or a key that does
   not start with `bumail_`. It then sends one probe `sendEmail` from a domain no key may use

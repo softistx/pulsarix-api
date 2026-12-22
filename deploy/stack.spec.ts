@@ -180,6 +180,22 @@ describe("docker-compose.yaml", () => {
     expect(Object.keys(apiEnv)).not.toContain("BUMAIL_API_KEY_FILE");
   });
 
+  test("the UI gets what its demo and contact forms need, with the api's own values", () => {
+    const ui = compose.services["ui"];
+    for (const name of ["REDIS_URL", "BUMAIL_API_URL", "MAIL_FROM"])
+      expect(ui?.environment?.[name], name).toBe(apiEnv[name] as string);
+    expect(ui?.environment?.["PULSARIX_CONTACT_EMAIL"]).toBe(
+      v("PULSARIX_CONTACT_EMAIL:-contact@softistx.com"),
+    );
+    expect(ui?.environment?.["CAPTCHA_SECRET_FILE"]).toBe(
+      "/run/secrets/pulsarix-captcha-secret",
+    );
+    expect(ui?.depends_on?.["redis"]?.condition).toBe("service_healthy");
+    expect(composeText).toContain(
+      `pulsarix-captcha-secret:\n    file: ${v("CAPTCHA_SECRET_FILE_HOST:-./secrets/captcha.secret")}`,
+    );
+  });
+
   test("no DNS record is part of the stack", () => {
     expect(composeText).not.toMatch(/cloudflare.*(record|zone)|dns_record/i);
   });

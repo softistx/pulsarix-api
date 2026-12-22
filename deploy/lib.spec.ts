@@ -5,6 +5,9 @@ import {
   bumailKeyChownArgs,
   bumailKeyExists,
   bumailKeyPath,
+  captchaSecretChownArgs,
+  captchaSecretPath,
+  captchaSecretProblem,
   composeEnv,
   composeFiles,
   DEPLOY_DIR,
@@ -211,5 +214,51 @@ describe("the bumail key override", () => {
     expect(override).toMatch(/- proxy\n\s+- bumail-internal/);
     expect(override).toMatch(/bumail-internal:\n\s+external: true/);
     expect(override).toContain("./secrets/bumail.key");
+  });
+
+  test("the override gives the ui the same key, keeping its two networks", () => {
+    const { services } = Bun.YAML.parse(
+      readFileSync(join(DEPLOY_DIR, "docker-compose.bumail.yaml"), "utf8"),
+    ) as { services: Record<string, unknown> };
+    expect(services["ui"]).toEqual({
+      environment: { BUMAIL_API_KEY_FILE: "/run/secrets/bumail_key" },
+      networks: ["proxy", "internal", "bumail-internal"],
+      secrets: ["bumail_key"],
+    });
+  });
+});
+
+describe("the captcha secret (the UI's demo and contact forms)", () => {
+  test("deploy/secrets/captcha.secret unless CAPTCHA_SECRET_FILE_HOST moves it", () => {
+    expect(captchaSecretPath({})).toBe(
+      join(DEPLOY_DIR, "secrets/captcha.secret"),
+    );
+    expect(captchaSecretPath({ CAPTCHA_SECRET_FILE_HOST: "/srv/k/c" })).toBe(
+      "/srv/k/c",
+    );
+  });
+
+  test("a missing file is refused with the command that makes it, a present one is not", () => {
+    expect(captchaSecretProblem({}, () => true)).toBeUndefined();
+    expect(captchaSecretProblem({}, () => false)).toContain(
+      "umask 077; openssl rand -base64 48 > deploy/secrets/captcha.secret",
+    );
+    expect(
+      captchaSecretProblem(
+        { CAPTCHA_SECRET_FILE_HOST: "/srv/k/c" },
+        () => false,
+      ),
+    ).toContain("openssl rand -base64 48 > /srv/k/c");
+  });
+
+  test("handed to the image's user like the bumail key, that file only", () => {
+    const args = captchaSecretChownArgs(
+      { CAPTCHA_SECRET_FILE_HOST: "/srv/k/captcha.secret" },
+      "demo-",
+    );
+    expect(args).toContain("demo-pulsarix-api:local");
+    expect(args).toContain("/srv/k:/s");
+    expect(args.join(" ")).toContain('chmod 0600 "/s/$1"');
+    expect(args.at(-1)).toBe("captcha.secret");
   });
 });
