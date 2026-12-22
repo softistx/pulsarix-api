@@ -4,7 +4,6 @@ import type { AnyDb } from "../../config/db";
 import { AUTOMATION_ACTOR } from "../../core/shared/actors";
 import { typeOf } from "../issues/public";
 import { armedFor, stillDue } from "./automations.due";
-import { type Effect, runEffects } from "./automations.effects";
 import type { AutomationJob } from "./automations.matcher";
 import type {
   AutomationRuleDocument,
@@ -13,10 +12,10 @@ import type {
 import {
   conditionsHold,
   eventKey,
-  outcomeOf,
   sprintTrigger,
   triggerMatches,
 } from "./automations.rules";
+import { runRecorded } from "./automations.run-loop";
 import type { AutomationsMongo } from "./automations.validation";
 
 export interface EngineDeps {
@@ -130,47 +129,25 @@ export async function runAutomations(
   for (const rule of matching) {
     const run = await claim(mongo, rule, job, deps.now?.() ?? new Date());
     if (!run || run.outcome) continue;
-    const steps = [...run.steps];
-    try {
-      await runEffects(
-        {
-          mongo: database,
-          organisationId: job.organisationId,
-          timeZone,
-          isMember: (id) => deps.isMember(job.organisationId, id),
-          projectId,
-          issueId: run.issueId,
-          actorId: AUTOMATION_ACTOR,
-          cause: {
-            activityId:
-              job.source === "activity" ? new ObjectId(job.activityId) : null,
-            key: `automation:${rule.id}:${run.key}`,
-          },
-          now: deps.now,
+    await runRecorded(
+      {
+        mongo: database,
+        organisationId: job.organisationId,
+        timeZone,
+        isMember: (id) => deps.isMember(job.organisationId, id),
+        projectId,
+        issueId: run.issueId,
+        actorId: AUTOMATION_ACTOR,
+        cause: {
+          activityId:
+            job.source === "activity" ? new ObjectId(job.activityId) : null,
+          key: `automation:${rule.id}:${run.key}`,
         },
-        run.actions as Effect[],
-        {
-          from: steps.length,
-          onStep: async (step) => {
-            steps.push(step);
-            await mongo.db.automationRuns.update(run._id, { steps });
-          },
-        },
-      );
-    } catch (error) {
-      // An infrastructure failure: the job is retried. After the last attempt
-      // the run is closed as interrupted, so that it shows.
-      if (lastAttempt) {
-        await mongo.db.automationRuns.update(run._id, {
-          outcome: "failed",
-          error: "automations.errors.interrupted",
-        });
-      }
-      throw error;
-    }
-    await mongo.db.automationRuns.update(run._id, {
-      outcome: outcomeOf(steps),
-      error: steps.find((s) => s.errorCode)?.errorCode ?? null,
-    });
+        now: deps.now,
+      },
+      run,
+      (progress) => mongo.db.automationRuns.update(run._id, progress),
+      lastAttempt,
+    );
   }
 }

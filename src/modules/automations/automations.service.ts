@@ -14,6 +14,7 @@ import { retryWriteConflicts } from "../../core/shared/locked";
 import { assertProjectWritable } from "../issues/public";
 import { projectWrongProject } from "../projects/public";
 import {
+  invalidRule,
   ruleNameTaken,
   ruleNotFound,
   tooManyRules,
@@ -169,7 +170,7 @@ export class AutomationsService {
   }
 
   private parts(projectId: ObjectId) {
-    return new RuleParts(this.mongo, this.isMember, projectId);
+    return new RuleParts(this.mongo, this.isMember, projectId, invalidRule);
   }
 
   private async owned(id: string, projectId: string, path = "id") {

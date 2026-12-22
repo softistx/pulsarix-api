@@ -1,4 +1,4 @@
-import { can, requirePermission } from "../core/access";
+import { can, requirePermission, requireViewer } from "../core/access";
 import type { Context } from "../http/context";
 import { automationsLoaders } from "./automations/automations.data-loader";
 import { fieldsLoaders } from "./fields/fields.data-loader";
@@ -31,6 +31,11 @@ function build(ctx: Context) {
     ),
     workflow: workflowLoaders(
       async () => (await requirePermission(ctx, "project:read")).mongo,
+      async () => {
+        const { tenant } = await requirePermission(ctx, "project:read");
+        const viewerId = requireViewer(ctx).id;
+        return ctx.services.roleOf(tenant._id.toHexString(), viewerId);
+      },
     ),
     links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,

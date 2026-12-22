@@ -1,15 +1,21 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
+import { actionView } from "../automations/public";
 import { dataLoaders } from "../data-loaders";
 import { typeOf } from "../issues/public";
-import { manager } from "./workflow.resolver-support";
-import { applicable, verdict } from "./workflow.rules";
+import { offered } from "./workflow.blocked";
+import { scoped } from "./workflow.resolver-support";
+import { applicable } from "./workflow.rules";
 
 export const workflowResolvers: Resolvers = {
+  Query: {
+    workflowRuns: async (_, { projectId, first, after }, ctx) =>
+      (await scoped(ctx, "project:read")).runs(projectId, first, after),
+  },
   Mutation: {
     setWorkflow: async (_, { projectId, type, input }, ctx) =>
-      (await manager(ctx)).set(projectId, type ?? null, input),
+      (await scoped(ctx, "project:manage")).set(projectId, type ?? null, input),
     resetWorkflow: async (_, { projectId, type }, ctx) =>
-      (await manager(ctx)).reset(projectId, type ?? null),
+      (await scoped(ctx, "project:manage")).reset(projectId, type ?? null),
   },
   Project: {
     workflows: (project, _, ctx) =>
@@ -24,12 +30,7 @@ export const workflowResolvers: Resolvers = {
         loaders.workflow.byProject.load(projectId),
       ]);
       const workflow = applicable(workflows, typeOf(issue));
-      const from = issue.statusId.toHexString();
-      return statuses.filter(
-        (status) =>
-          status.id !== from &&
-          verdict(workflow, from, status.id) === "allowed",
-      );
+      return offered(ctx, issue, workflow, statuses);
     },
   },
   Workflow: {
@@ -50,6 +51,15 @@ export const workflowResolvers: Resolvers = {
         id: t.id.toHexString(),
         from: t.from?.toHexString() ?? null,
         to: t.to.toHexString(),
+        // A transition stored before A37 has neither list.
+        conditions: t.conditions ?? [],
+        effects: (t.effects ?? []).map(actionView),
       })),
+  },
+  WorkflowRun: {
+    id: (run) => run.id,
+    transitionId: (run) => run.transitionId.toHexString(),
+    projectId: (run) => run.projectId.toHexString(),
+    issueId: (run) => run.issueId.toHexString(),
   },
 };

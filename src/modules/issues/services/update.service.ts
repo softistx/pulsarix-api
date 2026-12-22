@@ -86,6 +86,21 @@ export class IssueUpdates {
     );
   }
 
+  // The issue as `input` would leave it, for the move's conditions.
+  private async patchedIssue(issue: IssueDocument, input: UpdateIssueInput) {
+    const writes = await this.writesOf(
+      this.project.mongo,
+      issue.projectId,
+      input.fields,
+    );
+    const patched = {
+      ...issue,
+      ...updatedFields(input, issue),
+      fieldValues: applyFields(issue, writes).fieldValues,
+    } as IssueDocument;
+    return { ...patched, type: typeOf(patched) };
+  }
+
   private writesOf(
     mongo: IssuesMongo,
     projectId: ObjectId,
@@ -209,10 +224,12 @@ export class IssueUpdates {
         throw invalid([invalidField("statusId")]);
       }
       if (!status._id.equals(issue.statusId)) {
+        const patched = patchInput(patch, issue, add, remove);
         await checkMove(
           this.project.mongo,
-          { ...issue, type: typeOf(issue) },
+          await this.patchedIssue(issue, patched),
           status,
+          this.project.mover,
         );
       }
     }

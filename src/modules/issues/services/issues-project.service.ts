@@ -23,6 +23,7 @@ import {
   typeBreaksChildren,
 } from "../issues.errors";
 import { type IssueDocument, type IssueType, typeOf } from "../issues.model";
+import type { Mover } from "../issues.registry";
 import { breaksChildren, parentRefusal } from "../issues.rules";
 import type { Changed, IsMember, IssuesMongo } from "../issues.types";
 import { issueChanged } from "../issues.usage";
@@ -50,7 +51,13 @@ export class IssuesProject {
     readonly viewerId: string,
     readonly organisationId: string,
     readonly timeZone: string,
+    readonly actorRole: Mover["role"],
   ) {}
+
+  // The viewer, as the status gate judges a move.
+  get mover(): Mover {
+    return { organisationId: this.organisationId, role: this.actorRole };
+  }
 
   async byKey(key: string): Promise<IssueDocument> {
     const found = await this.mongo.db.issues.findFirst({

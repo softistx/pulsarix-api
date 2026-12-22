@@ -44,7 +44,7 @@ const valueInput = z.object({
 
 // The effects of automations.effects.ts, as stored; `customKind` is the custom
 // field's kind, for reading the value back.
-const action = z.object({
+export const action = z.object({
   kind: z.enum(["assign", "setField", "move", "comment", "notify"]),
   memberId: z.string().nullable().default(null),
   priority: z
@@ -97,9 +97,9 @@ export const automationRules = defineCollection({
 });
 export type AutomationRuleDocument = ReadDocumentOf<typeof automationRules>;
 
-const outcome = z.enum(["done", "skipped", "failed"]);
+export const outcome = z.enum(["done", "skipped", "failed"]);
 
-const step = z.object({
+export const step = z.object({
   action: z.enum(["assign", "setField", "move", "comment", "notify"]),
   outcome,
   errorCode: z.string().nullable().default(null),

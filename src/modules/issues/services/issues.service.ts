@@ -2,6 +2,7 @@ import type { AnyDb } from "../../../config/db";
 import { changesBetween } from "../../../core/shared/changes";
 import { issueNotFound } from "../issues.errors";
 import type { IssueDocument } from "../issues.model";
+import type { Mover } from "../issues.registry";
 import type {
   BulkUpdateIssueInput,
   BulkUpdateResult,
@@ -31,6 +32,7 @@ export class IssuesService {
     private readonly viewerId: string,
     organisationId: string,
     timeZone: string,
+    actorRole: Mover["role"],
   ) {
     this.project = new IssuesProject(
       mongo,
@@ -38,6 +40,7 @@ export class IssuesService {
       viewerId,
       organisationId,
       timeZone,
+      actorRole,
     );
     this.creation = new IssueCreation(this.project);
     this.moves = new IssueMoves(this.project);
