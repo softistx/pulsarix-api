@@ -58,7 +58,7 @@
     "@softistx/mail": "^1.8.2",
     "@softistx/mail-bumail": "^1.2.2",
     "@softistx/mail-smtp": "^1.2.2",
-    "@softistx/mongo": "^0.35.1",
+    "@softistx/mongo": "^0.35.3",
     "@softistx/redis": "^0.24.2",
     "@softistx/s3": "^0.13.3",
     "@softistx/telemetry": "^0.5.1",
@@ -79,7 +79,7 @@
     "@types/bun": "^1.5.0",
     "@types/nodemailer": "^8.0.2",
     "intl-messageformat": "^12.2.2",
-    "mongodb-memory-server-core": "^11.5.0",
+    "mongodb-memory-server-core": "^11.6.0",
     "redis-memory-server": "^0.18.1",
     "typescript": "^7.1.2"
   }

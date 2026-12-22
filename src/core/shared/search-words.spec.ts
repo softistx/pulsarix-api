@@ -27,6 +27,11 @@ describe("search words", () => {
     expect(matches("garcon", "garçon")).toBe(true);
   });
 
+  test("ignores stacked accents and barred letters", () => {
+    expect(matches("nguyen", "Nguyễn")).toBe(true);
+    expect(matches("duc", "Đức")).toBe(true);
+  });
+
   test("escapes metacharacters and never anchors", () => {
     expect(matches("a+c", "abc")).toBe(false);
     expect(matches("a.c", "abc")).toBe(false);
