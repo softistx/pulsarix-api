@@ -16,7 +16,8 @@
  *              mode 600, or the script refuses to run
  *   --prefix   STACK_PREFIX, overriding the file (a second stack)
  *   --no-pull  skip `git pull` (a checkout on a feature branch)
- *   --ui       also build and start pulsarix-ui (compose profile `ui`)
+ *   --ui       also build and start pulsarix-ui (compose profile `ui`); refused
+ *              without the captcha secret file (docs/deployment.md)
  *   --widget   deploy the widget bundle only (no stack step): pull and install
  *              pulsarix-widget, build it in a scratch copy, copy the result into
  *              the served `dist` in place (the UI container's bind mount keeps
@@ -74,6 +75,8 @@ import {
   API_ROOT,
   bumailKeyChownArgs,
   bumailKeyExists,
+  captchaSecretChownArgs,
+  captchaSecretProblem,
   DEPLOY_DIR,
   ensureReadToken,
   fail,
@@ -201,6 +204,8 @@ if (args.includes("--dry-run")) {
   const problems = existsSync(envFile)
     ? envProblems(values, { backup: options.backup })
     : [`${envFile} is missing: cp deploy/.env.example ${envFile}, fill it`];
+  const captcha = options.ui ? captchaSecretProblem(values) : undefined;
+  if (captcha) problems.push(captcha);
   if (problems.length > 0) {
     console.log(`\nthe real run would stop on:\n  ${problems.join("\n  ")}`);
     process.exit(1);
@@ -217,6 +222,13 @@ const stack = await loadStack(args);
 const problems = envProblems(stack.values, { backup: options.backup });
 if (problems.length > 0)
   fail(`the settings in ${stack.envFile}:\n  ${problems.join("\n  ")}`);
+
+// The UI's demo and contact forms need the captcha secret: refused before
+// anything is pulled or built. Without --ui the file is not asked for.
+const captchaProblem = options.ui
+  ? captchaSecretProblem(stack.values)
+  : undefined;
+if (captchaProblem) fail(captchaProblem);
 
 const proxy = await $`docker network inspect proxy`.quiet().nothrow();
 if (proxy.exitCode !== 0)
@@ -254,6 +266,10 @@ if (bumailKeyExists(stack.values)) {
   step("chown", "the bumail key file to the api image's user, mode 0600");
   await $`docker ${bumailKeyChownArgs(stack.values, stack.namePrefix)}`;
 }
+if (options.ui) {
+  step("chown", "the captcha secret file to the image's user, mode 0600");
+  await $`docker ${captchaSecretChownArgs(stack.values, stack.namePrefix)}`;
+}
 
 step("up", "");
 await stack.compose(
@@ -266,22 +282,25 @@ await stack.compose(
   timeout,
 );
 
-// A rotated key replaces the file by rename: the bind mount of a running api
-// still points to the old inode and `up -d` sees no change, so the api is
-// recreated whenever the key file exists. The file is only tested, never read.
+// A rotated key replaces the file by rename: the bind mount of a running
+// container still points to the old inode and `up -d` sees no change, so the
+// api (and with --ui the ui, which mounts it too) is recreated whenever the key
+// file exists. The file is only tested, never read.
 if (bumailKeyExists(stack.values)) {
-  step("recreate", "api, to mount the current bumail key file");
-  await stack.compose(
-    ...profile,
-    "up",
-    "-d",
-    "--force-recreate",
-    "--no-deps",
-    "--wait",
-    "--wait-timeout",
-    timeout,
-    "api",
-  );
+  for (const service of options.ui ? ["api", "ui"] : ["api"]) {
+    step("recreate", `${service}, to mount the current bumail key file`);
+    await stack.compose(
+      ...profile,
+      "up",
+      "-d",
+      "--force-recreate",
+      "--no-deps",
+      "--wait",
+      "--wait-timeout",
+      timeout,
+      service,
+    );
+  }
 }
 
 await stack.compose(

@@ -86,6 +86,11 @@ secrets:
     file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-webhook-secret
   pulsarix-machine-client-secret:
     file: ${CLAVIX_SECRETS_DIR:-${HOME}/.config/secrets/pulsarix-clavix}/pulsarix-machine-client-secret
+  # Signs the proof-of-work challenges of the UI's public demo and contact
+  # forms: a file on the host, handed to the image's user (0600) by
+  # `deploy.ts --ui`, which refuses to start without it.
+  pulsarix-captcha-secret:
+    file: ${CAPTCHA_SECRET_FILE_HOST:-./secrets/captcha.secret}
 
 x-common: &common
   restart: unless-stopped
@@ -106,15 +111,15 @@ x-routed: &routed
 x-api-env: &api-env
   NODE_ENV: production
   UI_ORIGIN: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
-  MAIL_FROM: ${MAIL_FROM:?}
+  MAIL_FROM: &mail-from ${MAIL_FROM:?}
   MAIL_URL: ${MAIL_URL:?}
   # The mail transport (src/mail/transport.ts): SMTP through MAIL_URL by
   # default; MAIL_TRANSPORT=bumail switches to bumail's mail API, whose service
   # key is the read-only secret file of docker-compose.bumail.yaml (added by
   # deploy.ts when deploy/secrets/bumail.key exists), never a variable.
   MAIL_TRANSPORT: ${MAIL_TRANSPORT:-}
-  BUMAIL_API_URL: ${BUMAIL_API_URL:-http://bumail-app:8090/graphql}
-  REDIS_URL: redis://:${REDIS_PASSWORD:?}@${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-redis:6379
+  BUMAIL_API_URL: &bumail-api-url ${BUMAIL_API_URL:-http://bumail-app:8090/graphql}
+  REDIS_URL: &redis-url redis://:${REDIS_PASSWORD:?}@${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-redis:6379
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
   API_PROXY_SECRET: ${API_PROXY_SECRET:?}
   TOTP_KEYS: ${TOTP_KEYS:?}
@@ -532,9 +537,12 @@ services:
     secrets:
       - pulsarix-client-secret
       - pulsarix-session-secret
+      - pulsarix-captcha-secret
     container_name: ${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui
     depends_on:
       api:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     # The pulsarix widget's own settings (PULSARIX_PROJECT_KEY,
     # PULSARIX_IDENTITY_SECRET, PULSARIX_API_BASE), from a file beside this one
@@ -567,6 +575,14 @@ services:
       CLAVIX_SESSION_SECRET_FILE: /run/secrets/pulsarix-session-secret
       API_PUBLIC_URL: ${PUBLIC_SCHEME:-https}://${UI_HOSTNAME:?}
       API_URL: http://${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api:3000
+      # The public demo and contact forms, sent from the UI's server: Redis
+      # (rate limit, captcha replays), bumail's mail API (its key is the
+      # secret of docker-compose.bumail.yaml) and the captcha signing secret.
+      REDIS_URL: *redis-url
+      BUMAIL_API_URL: *bumail-api-url
+      MAIL_FROM: *mail-from
+      PULSARIX_CONTACT_EMAIL: ${PULSARIX_CONTACT_EMAIL:-contact@softistx.com}
+      CAPTCHA_SECRET_FILE: /run/secrets/pulsarix-captcha-secret
     volumes:
       # pulsarix-widget's built `dist` (`bun run build` there), read only, from
       # WIDGET_DIST (default: the sibling checkout). A missing folder fails

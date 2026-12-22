@@ -24,16 +24,16 @@ export function bumailKeyExists(
 }
 
 /**
- * The `docker run` arguments of the root one-shot that hands the key file to
+ * The `docker run` arguments of the root one-shot that hands a secret file to
  * the API image's user (its `bun` account, looked up in the image rather than
  * assumed), mode 0600, run from the built API image: no sudo, no network, only
- * the key file touched, nothing read.
+ * that file touched, nothing read. The UI image runs as the same uid (1000).
  */
-export function bumailKeyChownArgs(
+export function handToImageUserArgs(
+  path: string,
   values: Record<string, string>,
   namePrefix: string,
 ): string[] {
-  const path = bumailKeyPath(values);
   const image = `${namePrefix}pulsarix-api:${values["TAG"] || "local"}`;
   return [
     "run",
@@ -52,4 +52,12 @@ export function bumailKeyChownArgs(
     "sh",
     basename(path),
   ];
+}
+
+/** `handToImageUserArgs` of the bumail key file. */
+export function bumailKeyChownArgs(
+  values: Record<string, string>,
+  namePrefix: string,
+): string[] {
+  return handToImageUserArgs(bumailKeyPath(values), values, namePrefix);
 }

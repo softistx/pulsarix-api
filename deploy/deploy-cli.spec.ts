@@ -131,6 +131,19 @@ describe("deploy.ts --dry-run", () => {
     expect(existsSync(calls)).toBe(false);
   });
 
+  test("--ui without the captcha secret file exits 1 and names the command", async () => {
+    const file = join(root, "no-captcha.env");
+    const absent = join(root, "absent.secret");
+    writeFileSync(file, `${base}\nCAPTCHA_SECRET_FILE_HOST=${absent}\n`);
+    const ui = await run(["--dry-run", "--ui", "--env", file]);
+    expect(ui.code).toBe(1);
+    expect(ui.out).toContain(`openssl rand -base64 48 > ${absent}`);
+    // An API-only deploy does not ask for it.
+    const api = await run(["--dry-run", "--env", file]);
+    expect(api.code).toBe(0);
+    expect(existsSync(calls)).toBe(false);
+  });
+
   test("--widget --dry-run plans the in-place widget deploy and touches no tool", async () => {
     const { code, out } = await run(["--dry-run", "--widget"]);
     expect(code).toBe(0);
@@ -164,6 +177,18 @@ describe("deploy.ts without --dry-run", () => {
     const { code, err } = await run(["--env", filledFile]);
     expect(code).toBe(1);
     expect(err).toContain("chmod 600");
+    expect(existsSync(calls)).toBe(false);
+  });
+
+  test("--ui refuses a missing captcha secret before any tool runs", async () => {
+    const file = join(root, "private.env");
+    const absent = join(root, "absent.secret");
+    writeFileSync(file, `${base}\nCAPTCHA_SECRET_FILE_HOST=${absent}\n`, {
+      mode: 0o600,
+    });
+    const { code, err } = await run(["--ui", "--env", file]);
+    expect(code).toBe(1);
+    expect(err).toContain(`openssl rand -base64 48 > ${absent}`);
     expect(existsSync(calls)).toBe(false);
   });
 });
