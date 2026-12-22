@@ -50,8 +50,8 @@ describe("a request sent with a form", () => {
     expect(await refused([team, team])).toMatchObject([
       { path: "answers.1", code: invalid },
     ]);
-    expect(await refused([team, { fieldId: "seats" }])).toMatchObject([
-      { path: "answers.1", code: "validation.errors.required" },
+    expect(await refused([{ fieldId: "team" }])).toMatchObject([
+      { path: "answers.0", code: "validation.errors.required" },
     ]);
     for (const answer of [
       { fieldId: "seats", text: "twelve" },
@@ -70,6 +70,21 @@ describe("a request sent with a form", () => {
     expect(
       await refused([team, { fieldId: "title", text: "x" }]),
     ).toMatchObject([{ path: "answers.1", code: invalid }]);
+  });
+
+  test("takes an empty answer to an optional field as none", async () => {
+    const { send, read, red } = await sendingKit();
+    const { id } = await send([
+      { fieldId: "team", optionIds: [red] },
+      { fieldId: "seats" },
+      { fieldId: "plan", text: "" },
+    ]);
+    const stored = await read(id as string);
+    expect(stored?.answers).toHaveLength(2);
+    expect(stored?.answers).toMatchObject([
+      { fieldId: "title" },
+      { fieldId: "team" },
+    ]);
   });
 
   test("refuses answers naming no version, and another project's version", async () => {

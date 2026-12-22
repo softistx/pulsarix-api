@@ -164,17 +164,17 @@ function parsedAnswer(form: AnsweredForm, field: FormField, given: FormAnswer) {
 
 function custom(form: AnsweredForm, asked: Asked): Outcome {
   const { field, given, path } = asked;
-  const missing = refusal(path, "validation.errors.required");
-  if (!given) {
-    const demandedHere = field.required && askable(field, form.projectFields);
-    return demandedHere ? missing : null;
-  }
-  if (!hasValue(given)) return missing;
+  // An empty answer (a host may prefill one) counts as none.
+  const none =
+    field.required && askable(field, form.projectFields)
+      ? refusal(path, "validation.errors.required")
+      : null;
+  if (!given || !hasValue(given)) return none;
   const parsed = parsedAnswer(form, field, given);
   if ("problem" in parsed) {
     return refusal(path, `fields.errors.${parsed.problem}`);
   }
-  if (parsed.value === null) return missing;
+  if (parsed.value === null) return none;
   const kind = field.customField?.kind ?? "text";
   const value: Value = isChoice(kind)
     ? { ...EMPTY, options: optionsOf(form, field, parsed.value as string[]) }
