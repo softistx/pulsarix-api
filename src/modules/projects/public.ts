@@ -25,8 +25,10 @@ export {
   registerKeyChange,
   registerLabelRemoval,
   registerSprintsOffCheck,
+  registerStatusRemoval,
   registerStatusUsage,
   type SprintsOffCheck,
+  type StatusRemoval,
   type StatusUsage,
 } from "./projects.usage";
 export { ProjectsService } from "./services";

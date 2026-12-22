@@ -5,7 +5,7 @@ import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { issueNotFound, pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes, typeOf } from "../issues.model";
-import { sprintLeft } from "../issues.registry";
+import { checkMove, sprintLeft } from "../issues.registry";
 import type {
   BulkUpdateIssueInput,
   BulkUpdateResult,
@@ -207,6 +207,13 @@ export class IssueUpdates {
       const status = await this.project.mongo.db.statuses.findById(statusId);
       if (!status?.projectId.equals(issue.projectId)) {
         throw invalid([invalidField("statusId")]);
+      }
+      if (!status._id.equals(issue.statusId)) {
+        await checkMove(
+          this.project.mongo,
+          { ...issue, type: typeOf(issue) },
+          status,
+        );
       }
     }
     const input = patchInput(patch, issue, add, remove);

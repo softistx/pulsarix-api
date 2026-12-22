@@ -5,6 +5,7 @@ import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
 import { projectsTexts } from "./texts.projects";
 import { sprintsTexts } from "./texts.sprints";
+import { workflowTexts } from "./texts.workflow";
 
 // The text of every error code in each language (ICU messages, interpolating
 // the `params` of the refusal). English is the default, French is offered
@@ -17,6 +18,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...fieldsTexts.en,
     ...automationsTexts.en,
     ...sprintsTexts.en,
+    ...workflowTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
     "auth.errors.unauthenticated": "Sign in to continue.",
@@ -126,6 +128,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...fieldsTexts.fr,
     ...automationsTexts.fr,
     ...sprintsTexts.fr,
+    ...workflowTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",
     "auth.errors.unauthenticated": "Connectez-vous pour continuer.",

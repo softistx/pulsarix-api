@@ -9,6 +9,7 @@ import { projectsLoaders } from "./projects/projects.data-loader";
 import { sprintsLoaders } from "./sprints/sprints.data-loader";
 import { scoped as timeScoped } from "./time/public";
 import { timeLoaders } from "./time/time.data-loader";
+import { workflowLoaders } from "./workflow/workflow.data-loader";
 
 // THE per-request loaders of the modules (DataLoader): built on first use for
 // a request's context, never shared between requests, so a loader's cache
@@ -26,6 +27,9 @@ function build(ctx: Context) {
       async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     fields: fieldsLoaders(
+      async () => (await requirePermission(ctx, "project:read")).mongo,
+    ),
+    workflow: workflowLoaders(
       async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     links: linksLoaders(

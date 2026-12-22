@@ -24,7 +24,11 @@ import {
   defaultPublicState,
   publicStateOfStatus,
 } from "../projects.model";
-import { type ProjectsMongo, statusIsUsed } from "../projects.usage";
+import {
+  type ProjectsMongo,
+  statusIsUsed,
+  statusRemoved,
+} from "../projects.usage";
 import { STATUSES_ORDER } from "../projects.utils";
 
 export interface CreateStatusInput {
@@ -192,6 +196,7 @@ export class StatusesService {
           await lockProject(tx, status.projectId);
           if (await statusIsUsed(tx, status.id)) throw statusInUse();
           await tx.db.statuses.hardDelete(status._id);
+          await statusRemoved(tx, status.projectId, status.id);
           const rest = await tx.db.statuses.findMany({
             filter: { projectId: status.projectId },
             sort: { order: 1 },
