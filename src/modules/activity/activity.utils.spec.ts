@@ -18,7 +18,13 @@ describe("eventOf", () => {
       changes: [{ field: "title" }, { field: "priority" }],
       at,
     } as unknown as ActivityDocument;
-    expect(eventOf("org-1", activity, { statusId: "s-1", rank: "a" })).toEqual({
+    expect(
+      eventOf("org-1", activity, {
+        statusId: "s-1",
+        rank: "a",
+        parentId: "p-2",
+      }),
+    ).toEqual({
       organisationId: "org-1",
       activityId: "act-1",
       verb: "updated",
@@ -29,7 +35,23 @@ describe("eventOf", () => {
       fields: ["title", "priority"],
       statusId: "s-1",
       rank: "a",
+      parentId: "p-2",
+      previousParentId: null,
       at: "2026-01-02T03:04:05.000Z",
+    });
+  });
+
+  test("names the parent the change left", () => {
+    const activity = {
+      projectId: new ObjectId(),
+      issueId: new ObjectId(),
+      changes: [{ field: "parentId", from: "p-1", to: "p-2" }],
+      at: new Date(),
+    } as unknown as ActivityDocument;
+    const issue = { statusId: "s-1", rank: "a", parentId: "p-2" };
+    expect(eventOf("org-1", activity, issue)).toMatchObject({
+      parentId: "p-2",
+      previousParentId: "p-1",
     });
   });
 });

@@ -6,7 +6,11 @@ import type { ActivityDocument } from "./activity.model";
 export const eventOf = (
   organisationId: string,
   activity: ActivityDocument,
-  issue: { statusId: string | null; rank: string | null },
+  issue: {
+    statusId: string | null;
+    rank: string | null;
+    parentId: string | null;
+  },
 ): IssueEventPayload => ({
   organisationId,
   activityId: activity.id,
@@ -18,6 +22,10 @@ export const eventOf = (
   fields: activity.changes.map((change) => change.field),
   statusId: issue.statusId,
   rank: issue.rank,
+  parentId: issue.parentId,
+  previousParentId:
+    activity.changes.find((change) => change.field === "parentId")?.from ??
+    null,
   at: activity.at.toISOString(),
 });
 

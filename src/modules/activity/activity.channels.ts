@@ -22,6 +22,8 @@ const issueEvent = z.object({
   fields: z.array(z.string()),
   statusId: z.string().nullable(),
   rank: z.string().nullable(),
+  parentId: z.string().nullable(),
+  previousParentId: z.string().nullable(),
   at: z.string(),
 });
 export type IssueEventPayload = z.infer<typeof issueEvent>;

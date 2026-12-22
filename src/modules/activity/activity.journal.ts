@@ -24,6 +24,7 @@ registerIssueChange(async (mongo, change) => {
   const event = eventOf(organisationId, activity, {
     statusId: issue.statusId.toHexString(),
     rank: issue.rank,
+    parentId: issue.parentId?.toHexString() ?? null,
   });
   const downstream = await activityRecorded(mongo, {
     activity,

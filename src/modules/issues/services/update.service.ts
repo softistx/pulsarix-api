@@ -16,6 +16,7 @@ import { invalidField } from "../issues.validation";
 import { bulkIssues, updateIssues } from "../utils/checks.utils";
 import {
   isSet,
+  MOVED,
   optionalId,
   TRACKED,
   updatedFields,
@@ -34,8 +35,10 @@ export class IssueUpdates {
   ) {}
 
   // A field left out stays as it is; null clears `assigneeId`, `parentId`,
-  // `startDate`, `dueDate`, `estimateHours` and `points`, and is refused for the others. The status
-  // changes by `moveIssue`.
+  // `startDate`, `dueDate`, `estimateHours` and `points`, and is refused for
+  // the others. A `statusId` enters that status as `moveIssue` does (the end
+  // of its column), in the same write and the same activity row: a refusal of
+  // either leaves the issue as it was.
   async update(
     id: string,
     input: UpdateIssueInput,
@@ -43,47 +46,75 @@ export class IssueUpdates {
   ): Promise<IssueDocument> {
     const refused = updateIssues(input);
     if (refused.length > 0) throw invalid(refused);
+    const target = isSet(input.statusId)
+      ? idOrInvalid(input.statusId, "statusId")
+      : null;
     const current = await this.project.byId(id, projectId);
     return this.project.inProject(
       current.projectId,
       async (tx, _, changed, after) => {
         const issue = await tx.db.issues.findById(current._id);
         if (!issue) throw issueNotFound();
-        await this.project.checkReferences(tx, issue.projectId, {
-          assigneeId: input.assigneeId,
-          labelIds: input.labelIds,
-          parentId: input.parentId,
-          startDate:
-            input.startDate !== undefined ? input.startDate : issue.startDate,
-          dueDate: input.dueDate !== undefined ? input.dueDate : issue.dueDate,
-        });
-        if (input.parentId) {
-          await this.project.checkNoLoop(
-            tx,
-            issue._id,
-            idOrInvalid(input.parentId, "parentId"),
-          );
-        }
-        await this.checkTypeRules(tx, issue, input);
-        const custom = applyFields(
-          issue,
-          await this.writesOf(tx, issue.projectId, input.fields),
-        );
+        const { write, fieldChanges } = await this.editOf(tx, issue, input);
+        // The status the issue already has is no move.
+        const entry =
+          target && !target.equals(issue.statusId)
+            ? await this.moves.enter(
+                tx,
+                { ...issue, ...write } as IssueDocument,
+                target,
+              )
+            : null;
         const updated = await tx.db.issues.update(issue._id, {
-          ...updatedFields(input, issue),
-          ...this.pointsFor(issue, input),
-          ...(custom.changes.length > 0 && {
-            fieldValues: custom.fieldValues,
-          }),
+          ...write,
+          ...entry?.write,
         });
         const changes = [
-          ...changesBetween(issue, updated, TRACKED),
-          ...custom.changes,
+          ...changesBetween(issue, updated, [...TRACKED, ...MOVED]),
+          ...fieldChanges,
         ];
-        if (changes.length > 0) await changed("updated", updated, changes);
+        const verb = entry ? "moved" : "updated";
+        if (changes.length > 0) await changed(verb, updated, changes);
+        if (entry?.passed) after(await entry.passed(updated));
         return this.unplanned(tx, updated, after);
       },
     );
+  }
+
+  // The fields an edit writes, every one checked; nothing is written here.
+  private async editOf(
+    tx: IssuesMongo,
+    issue: IssueDocument,
+    input: UpdateIssueInput,
+  ) {
+    await this.project.checkReferences(tx, issue.projectId, {
+      assigneeId: input.assigneeId,
+      labelIds: input.labelIds,
+      parentId: input.parentId,
+      startDate:
+        input.startDate !== undefined ? input.startDate : issue.startDate,
+      dueDate: input.dueDate !== undefined ? input.dueDate : issue.dueDate,
+    });
+    if (input.parentId) {
+      await this.project.checkNoLoop(
+        tx,
+        issue._id,
+        idOrInvalid(input.parentId, "parentId"),
+      );
+    }
+    await this.checkTypeRules(tx, issue, input);
+    const custom = applyFields(
+      issue,
+      await this.writesOf(tx, issue.projectId, input.fields),
+    );
+    return {
+      write: {
+        ...updatedFields(input, issue),
+        ...this.pointsFor(issue, input),
+        ...(custom.changes.length > 0 && { fieldValues: custom.fieldValues }),
+      },
+      fieldChanges: custom.changes,
+    };
   }
 
   // The issue as `input` would leave it, for the move's conditions.

@@ -14,6 +14,8 @@ const event = (n: string) => ({
   fields: ["statusId"],
   statusId: "s1",
   rank: "n",
+  parentId: null,
+  previousParentId: null,
   at: new Date(0).toISOString(),
 });
 

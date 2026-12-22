@@ -14,7 +14,7 @@ Everything is scoped to one organisation, chosen by the connector URL (\`/mcp?or
 
 1. Triage the intake: \`clientReports\` lists the requests reporters sent (\`clientReportCounts\` gives the numbers per state). Read one with \`clientReport\`; to see an attachment, read \`files { downloadUrl }\`, download that link (it needs no header and lasts 10 minutes) and open the image, or, without a shell, call \`report_file\` with \`reportId\` and \`fileId\` to get it as an image (\`size\` \`preview\` by default, \`full\` for detail); then accept it (\`acceptClientReport\`), decline it (\`declineClientReport\`) or answer the reporter (\`replyToClientReport\`).
 2. Turn a request into work: \`createIssue\`, or \`createIssuesFromClientReport\`; \`linkClientReport\` attaches a request to an existing issue.
-3. Work the issues: \`issues\` and \`issue\` read them; \`updateIssue\` changes a title, text, assignee or priority; \`moveIssue\` changes its status (the statuses of its project come from \`projects\`); \`planIssues\` puts issues in a sprint.
+3. Work the issues: \`issues\` and \`issue\` read them; \`updateIssue\` changes a title, text, assignee or priority, and with \`statusId\` its status in the same call; \`moveIssue\` changes the status and the place in the column (the statuses of its project come from \`projects\`); \`planIssues\` puts issues in a sprint.
 4. Comment with \`addComment\` (\`comments\` reads the thread).
 5. Log time with \`logIssueTime\`, or \`startIssueTimer\` and \`stopIssueTimer\`.
 

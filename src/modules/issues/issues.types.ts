@@ -39,6 +39,7 @@ export interface CreateIssueInput {
 }
 
 export interface UpdateIssueInput {
+  statusId?: string | null;
   title?: string | null;
   type?: IssueType | null;
   description?: string | null;

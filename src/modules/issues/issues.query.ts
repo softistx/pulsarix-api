@@ -8,7 +8,7 @@ import {
   storedTypes,
   withFields,
 } from "./issues.field-filter";
-import { pageByField } from "./issues.field-sort";
+import { pageByField, pageByStatus } from "./issues.field-sort";
 import type { IssueDocument, IssueType, Priority } from "./issues.model";
 import { activeSprintOf } from "./issues.registry";
 import type { IssuesMongo } from "./issues.types";
@@ -44,6 +44,8 @@ export type IssueSortField =
   | "number"
   | "title"
   | "priority"
+  | "status"
+  | "assignee"
   | "points"
   | "dueDate"
   | "startDate"
@@ -64,6 +66,7 @@ const orderBy = {
   number: "number",
   title: "title",
   priority: "priorityLevel",
+  assignee: "assigneeId",
   points: "points",
   dueDate: "dueDate",
   startDate: "startDate",
@@ -223,11 +226,13 @@ export async function listIssues(
   try {
     const page = sortField
       ? await pageByField(mongo, { ...paging, filter, field: sortField })
-      : await mongo.db.issues.paginateByCursor({
-          ...paging,
-          filter: filter as never,
-          orderBy: orderBy[sort.field as keyof typeof orderBy],
-        });
+      : sort.field === "status"
+        ? await pageByStatus(mongo, { ...paging, filter, projectId })
+        : await mongo.db.issues.paginateByCursor({
+            ...paging,
+            filter: filter as never,
+            orderBy: orderBy[sort.field as keyof typeof orderBy],
+          });
     return {
       nodes: page.items,
       endCursor: page.nextCursor,

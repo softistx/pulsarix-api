@@ -34,31 +34,47 @@ export class IssueMoves {
       const [tx, , changed, afterCommit] = scope;
       const issue = await tx.db.issues.findById(current._id);
       if (!issue) throw issueNotFound();
-      const status = await tx.db.statuses.findById(target);
-      if (!status?.projectId.equals(issue.projectId)) {
-        throw invalid([invalidField("statusId")]);
-      }
-      // A reorder in the same column is not a transition.
-      const passed = status._id.equals(issue.statusId)
-        ? null
-        : await checkMove(
-            tx,
-            { ...issue, type: typeOf(issue) },
-            status,
-            this.project.mover,
-          );
-      const above = await this.neighbour(tx, before, issue, status._id);
-      const below = await this.neighbour(tx, after, issue, status._id);
-      const rank = await this.rankFor(tx, issue, status._id, above, below);
-      const moved = await tx.db.issues.update(issue._id, {
-        statusId: status._id,
-        rank,
+      const { write, passed } = await this.enter(tx, issue, target, {
+        before,
+        after,
       });
+      const moved = await tx.db.issues.update(issue._id, write);
       const changes = changesBetween(issue, moved, MOVED);
       if (changes.length > 0) await changed("moved", moved, changes);
       if (passed) afterCommit(await passed(moved));
       return moved;
     });
+  }
+
+  // What putting `issue` in `target`'s column writes: its status, checked
+  // against the workflow when it changes, and its rank there (the end of the
+  // column with no neighbour). `issue` is read as the write will leave it, so
+  // fields written with the status count for the transition's conditions.
+  // `passed` runs after the write. Writes nothing itself.
+  async enter(
+    tx: IssuesMongo,
+    issue: IssueDocument,
+    target: ObjectId,
+    places: { before?: ObjectId | null; after?: ObjectId | null } = {},
+  ) {
+    const status = await tx.db.statuses.findById(target);
+    if (!status?.projectId.equals(issue.projectId)) {
+      throw invalid([invalidField("statusId")]);
+    }
+    // A reorder in the same column is not a transition.
+    const passed = status._id.equals(issue.statusId)
+      ? null
+      : await checkMove(
+          tx,
+          { ...issue, type: typeOf(issue) },
+          status,
+          this.project.mover,
+        );
+    const { before = null, after = null } = places;
+    const above = await this.neighbour(tx, before, issue, status._id);
+    const below = await this.neighbour(tx, after, issue, status._id);
+    const rank = await this.rankFor(tx, issue, status._id, above, below);
+    return { write: { statusId: status._id, rank }, passed };
   }
 
   // The issue a placement names: in the target column, and not the moved one.
