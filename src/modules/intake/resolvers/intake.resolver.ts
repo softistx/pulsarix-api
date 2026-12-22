@@ -82,6 +82,7 @@ export const intakeResolvers: Resolvers = {
   },
   WidgetKey: {
     projectId: (key) => key.projectId.toHexString(),
+    formId: (key) => key.formId?.toHexString() ?? null,
     // Keys stored before v2 lack the counters (see attachmentsOn).
     attachmentsEnabled: (key) => attachmentsOn(key),
     uploads: (key) => key.uploads ?? 0,
@@ -90,6 +91,10 @@ export const intakeResolvers: Resolvers = {
       Object.entries(key.refusals ?? {})
         .map(([reason, count]) => ({ reason, count }))
         .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)),
+  },
+  Form: {
+    widgetKeys: (form, _, ctx) =>
+      dataLoaders(ctx).intake.formKeys.load(form._id.toHexString()),
   },
   Issue: {
     waitingClients: (issue, _, ctx) =>

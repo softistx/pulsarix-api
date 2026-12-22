@@ -1,5 +1,6 @@
 import type { IntakeMongo } from "../intake.types";
 import { filesLoader } from "./files.data-loader";
+import { formKeysLoader, type KeysReading } from "./form-keys.data-loader";
 import {
   issueReportsLoader,
   waitingClientsLoader,
@@ -10,11 +11,14 @@ import { publicStateLoader } from "./public-state.data-loader";
 
 // The inbox's per-request loaders, one set per request context (see
 // src/modules/data-loaders.ts). `mongoOf` runs the inbox guard; `readOf` the
-// issue read guard, for what an issue shows every reader (`waitingClients`).
+// issue read guard, for what an issue shows every reader (`waitingClients`);
+// `keysOf` answers null to a viewer who may not read the widget keys.
 export const intakeLoaders = (
   mongoOf: () => Promise<IntakeMongo>,
   readOf: () => Promise<IntakeMongo>,
+  keysOf: () => Promise<KeysReading | null>,
 ) => ({
+  formKeys: formKeysLoader(keysOf),
   issueReports: issueReportsLoader(mongoOf),
   waitingClients: waitingClientsLoader(readOf),
   files: filesLoader(mongoOf),

@@ -3,6 +3,7 @@ import type { ObjectId } from "mongodb";
 import type { CoreMongo, ModuleMongo } from "../../../config/db";
 import { exhausted, invalid } from "../../../core/shared/errors";
 import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
+import { holdingPublishedForm } from "../../forms/public";
 import { projectNotFound } from "../../projects/public";
 import { keyNotFound, keyWrongProject } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
@@ -23,6 +24,8 @@ export interface CreateWidgetKeyInput {
   label: string;
   allowedOrigins: string[];
   attachmentsEnabled?: boolean | null;
+  // A published form of the project; left out or null is the built-in form.
+  formId?: string | null;
 }
 
 export interface UpdateWidgetKeyInput {
@@ -30,6 +33,8 @@ export interface UpdateWidgetKeyInput {
   allowedOrigins?: string[] | null;
   active?: boolean | null;
   attachmentsEnabled?: boolean | null;
+  // Left out keeps the form; null goes back to the built-in one.
+  formId?: string | null;
 }
 
 // The widget keys of one organisation. Every lookup names the organisation, so
@@ -81,17 +86,35 @@ export class WidgetKeysService {
     if (!label) {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
     }
-    return this.core.db.widgetKeys.create({
-      organisationId: this.organisation,
-      projectId: project,
-      publicKey: newPublicKey(),
-      label,
-      allowedOrigins: allowListOf(input.allowedOrigins),
-      active: true,
-      attachmentsEnabled: input.attachmentsEnabled ?? true,
-      revokedAt: null,
-      lastUsedAt: null,
-    });
+    const allowedOrigins = allowListOf(input.allowedOrigins);
+    return this.holdingForm(project, input.formId, (formId) =>
+      this.core.db.widgetKeys.create({
+        organisationId: this.organisation,
+        projectId: project,
+        publicKey: newPublicKey(),
+        label,
+        allowedOrigins,
+        formId: formId ?? null,
+        active: true,
+        attachmentsEnabled: input.attachmentsEnabled ?? true,
+        revokedAt: null,
+        lastUsedAt: null,
+      }),
+    );
+  }
+
+  // `write` with the form a key is to show: `undefined` (left as it is), null
+  // (the built-in form) or a form's id, held published while the key is written.
+  private holdingForm<T>(
+    projectId: ObjectId,
+    formId: string | null | undefined,
+    write: (formId: ObjectId | null | undefined) => Promise<T>,
+  ): Promise<T> {
+    if (!formId) return write(formId === null ? null : undefined);
+    const form = idOrInvalid(formId, "formId");
+    return holdingPublishedForm(this.mongo as never, projectId, form, () =>
+      write(form),
+    );
   }
 
   async update(
@@ -114,20 +137,26 @@ export class WidgetKeysService {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
     }
     const current = await this.own(id, projectId);
-    try {
-      return await this.core.db.widgetKeys.update(current._id, {
-        ...(label && { label }),
-        ...(input.allowedOrigins && {
-          allowedOrigins: allowListOf(input.allowedOrigins),
+    const changes = {
+      ...(label && { label }),
+      ...(input.allowedOrigins && {
+        allowedOrigins: allowListOf(input.allowedOrigins),
+      }),
+      ...(input.active !== undefined &&
+        input.active !== null && { active: input.active }),
+      ...(input.attachmentsEnabled !== undefined &&
+        input.attachmentsEnabled !== null && {
+          attachmentsEnabled: input.attachmentsEnabled,
         }),
-        ...(input.active !== undefined &&
-          input.active !== null && { active: input.active }),
-        ...(input.attachmentsEnabled !== undefined &&
-          input.attachmentsEnabled !== null && {
-            attachmentsEnabled: input.attachmentsEnabled,
-          }),
-        version: current.version,
-      });
+    };
+    try {
+      return await this.holdingForm(current.projectId, input.formId, (formId) =>
+        this.core.db.widgetKeys.update(current._id, {
+          ...changes,
+          ...(formId !== undefined && { formId }),
+          version: current.version,
+        }),
+      );
     } catch (error) {
       if (error instanceof OptimisticLockError) throw exhausted();
       throw error;

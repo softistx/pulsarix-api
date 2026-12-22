@@ -1,5 +1,6 @@
 // What other modules may import from forms.
 
+export { holdingPublishedForm } from "./forms.assignment";
 export { type FormUsage, registerFormUsage } from "./forms.registry";
 export type {
   FormDefinition,
@@ -11,3 +12,5 @@ export type {
   LocalizedText,
   RequestType,
 } from "./models";
+export { impactChoices, typeChoices } from "./rules/preset-texts.rules";
+export { textIn } from "./rules/publication.rules";

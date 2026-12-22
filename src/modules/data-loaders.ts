@@ -50,6 +50,11 @@ function build(ctx: Context) {
     intake: intakeLoaders(
       async () => (await requirePermission(ctx, "issue:write")).mongo,
       async () => (await requirePermission(ctx, "issue:read")).mongo,
+      async () => {
+        if (!(await can(ctx, "intake:manage"))) return null;
+        const { tenant, core } = await requirePermission(ctx, "intake:manage");
+        return { core, organisationId: tenant._id };
+      },
     ),
     time: timeLoaders({
       totals: async () =>
