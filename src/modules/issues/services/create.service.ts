@@ -8,7 +8,12 @@ import type { ProjectDocument, StatusDocument } from "../../projects/public";
 import { pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes } from "../issues.model";
 import { entryRule } from "../issues.registry";
-import type { Changed, CreateIssueInput, IssuesMongo } from "../issues.types";
+import type {
+  Changed,
+  CreateIssueInput,
+  IssuesMongo,
+  NewIssue,
+} from "../issues.types";
 import { invalidField } from "../issues.validation";
 import { createIssues } from "../utils/checks.utils";
 import {
@@ -18,6 +23,7 @@ import {
   optionalId,
   withTemplate,
 } from "../utils/fields.utils";
+import { creationValues } from "./field-values.service";
 import type { IssuesProject } from "./issues-project.service";
 
 // The creation of an issue: its number, its status, its place in the column.
@@ -33,7 +39,7 @@ export class IssueCreation {
   // runs first, inside it (the intake claims its report there), so a refusal
   // anywhere undoes it as well.
   async createMany(
-    inputs: CreateIssueInput[],
+    inputs: NewIssue[],
     prepare?: (tx: AnyDb) => Promise<void>,
   ): Promise<IssueDocument[]> {
     const first = inputs[0];
@@ -46,8 +52,9 @@ export class IssueCreation {
     return this.project.inProject(projectId, async (tx, project, changed) => {
       await prepare?.(tx);
       const made: IssueDocument[] = [];
-      for (const input of inputs) {
-        made.push(await this.createIn(tx, project, changed, input));
+      for (const [index, input] of inputs.entries()) {
+        const path = `issues.${index}.fields`;
+        made.push(await this.createIn(tx, project, changed, input, path));
       }
       return made;
     });
@@ -68,7 +75,8 @@ export class IssueCreation {
     tx: IssuesMongo,
     project: ProjectDocument,
     changed: Changed,
-    given: CreateIssueInput,
+    given: NewIssue,
+    fieldsPath: string,
   ): Promise<IssueDocument> {
     const projectId = project._id;
     // What the creator left out comes from the type's template.
@@ -76,6 +84,34 @@ export class IssueCreation {
       given,
       await this.templateOf(tx, projectId, given),
     );
+    const status = await this.entryStatus(tx, projectId, input);
+    await this.project.checkReferences(tx, projectId, input);
+    await this.project.checkParentRules(
+      tx,
+      input.type ?? "task",
+      optionalId(input.parentId, "parentId"),
+    );
+    if (isSet(input.points) && !pointTypes.includes(input.type ?? "task")) {
+      throw pointsNotAllowed();
+    }
+    const custom = await creationValues(
+      tx,
+      projectId,
+      input.type ?? "task",
+      given.fields ?? [],
+      this.project.isMember,
+      fieldsPath,
+    );
+    return this.insert(tx, project, changed, input, status._id, custom);
+  }
+
+  // The status asked for, else the default one, checked against the type's
+  // entry rule.
+  private async entryStatus(
+    tx: IssuesMongo,
+    projectId: ObjectId,
+    input: CreateIssueInput,
+  ): Promise<StatusDocument> {
     const statusId = optionalId(input.statusId, "statusId");
     const refusal = await entryRule(tx, projectId, input.type ?? "task");
     const status = statusId
@@ -87,29 +123,38 @@ export class IssueCreation {
     // An accepted report lands in triage, whatever the workflow.
     const refused = input.clientReportId ? null : refusal(status);
     if (refused) throw refused;
-    await this.project.checkReferences(tx, projectId, input);
-    await this.project.checkParentRules(
-      tx,
-      input.type ?? "task",
-      optionalId(input.parentId, "parentId"),
-    );
-    if (isSet(input.points) && !pointTypes.includes(input.type ?? "task")) {
-      throw pointsNotAllowed();
-    }
+    return status;
+  }
+
+  // Numbers the issue, places it and writes it with its `created` activity.
+  private async insert(
+    tx: IssuesMongo,
+    project: ProjectDocument,
+    changed: Changed,
+    input: CreateIssueInput,
+    statusId: ObjectId,
+    custom: Awaited<ReturnType<typeof creationValues>>,
+  ): Promise<IssueDocument> {
+    const projectId = project._id;
     const number = await this.nextNumber(tx, projectId);
     try {
-      const created = await tx.db.issues.create(
-        newIssue(input, {
-          projectId,
-          statusId: status._id,
-          number,
-          key: `${project.key}-${number}`,
-          rank: await this.project.endOfColumn(tx, status._id),
-          planRank: await this.project.endOfBacklog(tx, projectId),
-          reporterId: this.project.viewerId,
-        }),
-      );
-      await changed("created", created, changesFromNothing(created, CREATED));
+      const fields = newIssue(input, {
+        projectId,
+        statusId,
+        number,
+        key: `${project.key}-${number}`,
+        rank: await this.project.endOfColumn(tx, statusId),
+        planRank: await this.project.endOfBacklog(tx, projectId),
+        reporterId: this.project.viewerId,
+      });
+      const created = await tx.db.issues.create({
+        ...fields,
+        ...(custom.changes.length > 0 && { fieldValues: custom.fieldValues }),
+      });
+      await changed("created", created, [
+        ...changesFromNothing(created, CREATED),
+        ...custom.changes,
+      ]);
       return created;
     } catch (error) {
       // Cannot happen under the project's lock; kept as a refusal, not a 500.

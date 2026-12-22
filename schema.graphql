@@ -697,6 +697,13 @@ type ClientReport {
   reporterName: String
   state: ClientReportState!
   """
+  The answers of `form` that fit a custom field of the project today, to
+  prefill `NewIssueFromReportInput.fields`: the field is still active and of
+  the kind asked, and a removed option is left out. Hidden and host-sent
+  answers are there too. Empty without a form. Needs `issue:write`.
+  """
+  suggestedFieldValues: [ClientReportSuggestedValue!]! @listSize(assumedSize: 30)
+  """
   The conversation, oldest first (the newest 200): the reporter's messages,
   the team's replies on this request and the public comments of its issues,
   each with its source. Internal comments never. Needs `issue:write`. Ask for it on one request, not on a list page.
@@ -880,6 +887,13 @@ enum ClientReportState {
   closed
   declined
   new
+}
+
+"""One answer of a request, as a value of a project custom field."""
+type ClientReportSuggestedValue {
+  """The issue types the field applies to; empty is every type."""
+  issueTypes: [IssueType!]! @listSize(assumedSize: 5)
+  value: CustomFieldValue!
 }
 
 type ClientReportThreadEntry {
@@ -2671,6 +2685,15 @@ scalar NegativeInt
 
 """One issue to make from a report."""
 input NewIssueFromReportInput {
+  """
+  Custom field values the issue starts with, checked and written as
+  `setIssueFields` does, at most once per field. A refusal is
+  `validation.errors.invalid-input` at `issues.<i>.fields.<j>` with the code
+  `setIssueFields` answers, and nothing is created. Left out, no value is set:
+  nothing is carried over from the report by itself (see
+  `ClientReport.suggestedFieldValues`).
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
   parentId: ID
   title: String! @constraint(minLength: 1, maxLength: 200)
   """

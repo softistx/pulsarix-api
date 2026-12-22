@@ -154,6 +154,15 @@ input NewIssueFromReportInput {
   "Defaults from the report's type: bug, story for a suggestion, else task."
   type: IssueType
   parentId: ID
+  """
+  Custom field values the issue starts with, checked and written as
+  `setIssueFields` does, at most once per field. A refusal is
+  `validation.errors.invalid-input` at `issues.<i>.fields.<j>` with the code
+  `setIssueFields` answers, and nothing is created. Left out, no value is set:
+  nothing is carried over from the report by itself (see
+  `ClientReport.suggestedFieldValues`).
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
 }
 
 """

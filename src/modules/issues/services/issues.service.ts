@@ -9,6 +9,7 @@ import type {
   CreateIssueInput,
   IsMember,
   IssuesMongo,
+  NewIssue,
   UpdateIssueInput,
 } from "../issues.types";
 import { issueRemoved } from "../issues.usage";
@@ -58,7 +59,7 @@ export class IssuesService {
   // Several issues of one project, all or nothing; `prepare` runs first in the
   // same transaction.
   createMany(
-    inputs: CreateIssueInput[],
+    inputs: NewIssue[],
     prepare?: (tx: AnyDb) => Promise<void>,
   ): Promise<IssueDocument[]> {
     return this.creation.createMany(inputs, prepare);
