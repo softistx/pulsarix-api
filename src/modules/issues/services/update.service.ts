@@ -5,7 +5,7 @@ import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { issueNotFound, pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes, typeOf } from "../issues.model";
-import { sprintLeft } from "../issues.registry";
+import { checkMove, sprintLeft } from "../issues.registry";
 import type {
   BulkUpdateIssueInput,
   BulkUpdateResult,
@@ -84,6 +84,21 @@ export class IssueUpdates {
         return this.unplanned(tx, updated, after);
       },
     );
+  }
+
+  // The issue as `input` would leave it, for the move's conditions.
+  private async patchedIssue(issue: IssueDocument, input: UpdateIssueInput) {
+    const writes = await this.writesOf(
+      this.project.mongo,
+      issue.projectId,
+      input.fields,
+    );
+    const patched = {
+      ...issue,
+      ...updatedFields(input, issue),
+      fieldValues: applyFields(issue, writes).fieldValues,
+    } as IssueDocument;
+    return { ...patched, type: typeOf(patched) };
   }
 
   private writesOf(
@@ -207,6 +222,15 @@ export class IssueUpdates {
       const status = await this.project.mongo.db.statuses.findById(statusId);
       if (!status?.projectId.equals(issue.projectId)) {
         throw invalid([invalidField("statusId")]);
+      }
+      if (!status._id.equals(issue.statusId)) {
+        const patched = patchInput(patch, issue, add, remove);
+        await checkMove(
+          this.project.mongo,
+          await this.patchedIssue(issue, patched),
+          status,
+          this.project.mover,
+        );
       }
     }
     const input = patchInput(patch, issue, add, remove);

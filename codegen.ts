@@ -44,6 +44,10 @@ const config: CodegenConfig = {
           AutomationRunConnection:
             "@/modules/automations/automations.service#AutomationRunPage",
           Issue: "@/modules/issues/issues.model#IssueDocument",
+          Workflow: "@/modules/workflow/workflow.model#WorkflowDocument",
+          WorkflowRun: "@/modules/workflow/workflow.model#WorkflowRunDocument",
+          WorkflowRunConnection:
+            "@/modules/workflow/workflow.service#WorkflowRunPage",
           Sprint: "@/modules/sprints/sprints.model#SprintDocument",
           IssueConnection: "@/modules/issues/issues.query#IssuePage",
           RoadmapRow:

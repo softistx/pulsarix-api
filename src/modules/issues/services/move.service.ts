@@ -3,7 +3,8 @@ import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { badPlacement, issueNotFound } from "../issues.errors";
-import type { IssueDocument } from "../issues.model";
+import { type IssueDocument, typeOf } from "../issues.model";
+import { checkMove } from "../issues.registry";
 import type { IssuesMongo } from "../issues.types";
 import { invalidField } from "../issues.validation";
 import { rankBetween } from "../rank";
@@ -29,13 +30,23 @@ export class IssueMoves {
     const before = optionalId(beforeId, "beforeId");
     const after = optionalId(afterId, "afterId");
     const current = await this.project.byId(id, projectId);
-    return this.project.inProject(current.projectId, async (tx, _, changed) => {
+    return this.project.inProject(current.projectId, async (...scope) => {
+      const [tx, , changed, afterCommit] = scope;
       const issue = await tx.db.issues.findById(current._id);
       if (!issue) throw issueNotFound();
       const status = await tx.db.statuses.findById(target);
       if (!status?.projectId.equals(issue.projectId)) {
         throw invalid([invalidField("statusId")]);
       }
+      // A reorder in the same column is not a transition.
+      const passed = status._id.equals(issue.statusId)
+        ? null
+        : await checkMove(
+            tx,
+            { ...issue, type: typeOf(issue) },
+            status,
+            this.project.mover,
+          );
       const above = await this.neighbour(tx, before, issue, status._id);
       const below = await this.neighbour(tx, after, issue, status._id);
       const rank = await this.rankFor(tx, issue, status._id, above, below);
@@ -45,6 +56,7 @@ export class IssueMoves {
       });
       const changes = changesBetween(issue, moved, MOVED);
       if (changes.length > 0) await changed("moved", moved, changes);
+      if (passed) afterCommit(await passed(moved));
       return moved;
     });
   }

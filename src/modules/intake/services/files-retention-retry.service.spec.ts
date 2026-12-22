@@ -31,6 +31,7 @@ describe("a release that failed is retried by the retention job", () => {
         viewerId,
         organisationId,
         "UTC",
+        async () => "member",
       ),
       viewerId,
       {

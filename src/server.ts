@@ -15,6 +15,7 @@ import {
 } from "./modules/intake/public";
 import { startDigestWorker } from "./modules/notifications/public";
 import { startSnapshotWorker } from "./modules/sprints/public";
+import { startWorkflowWorker } from "./modules/workflow/public";
 
 // Janus and core validators/indexes reach production here, before any request.
 await syncCoreAtBoot(coreMongo);
@@ -49,6 +50,7 @@ if (mailTransport.kind === "bumail") {
 
 await startDigestWorker();
 await startAutomationWorker();
+await startWorkflowWorker();
 startRetentionWorker(tenancy);
 startReporterMailWorker(tenancy);
 startFilesRetentionWorker(tenancy, serverMedia);

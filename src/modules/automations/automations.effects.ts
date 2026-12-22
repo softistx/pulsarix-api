@@ -87,6 +87,8 @@ function servicesOf(target: EffectTarget) {
       target.actorId,
       target.organisationId,
       target.timeZone,
+      // An automation is no member: a role condition refuses its moves.
+      async () => null,
     ),
     comments: new CommentsService(
       mongo as never,

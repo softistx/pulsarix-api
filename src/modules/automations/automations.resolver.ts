@@ -1,6 +1,7 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { dataLoaders } from "../data-loaders";
 import { automations } from "./automations.resolver-support";
+import { actionView } from "./automations.utils";
 
 export const automationsResolvers: Resolvers = {
   Query: {
@@ -37,22 +38,7 @@ export const automationsResolvers: Resolvers = {
         priorities: kind === "priority" ? (values as never) : null,
         labelIds: kind === "label" ? values : null,
       })),
-    actions: (rule) =>
-      rule.actions.map((action) => ({
-        ...action,
-        customValue:
-          action.custom && action.customKind
-            ? {
-                fieldId: action.custom.fieldId,
-                kind: action.customKind,
-                text: action.custom.value?.text ?? null,
-                number: action.custom.value?.number ?? null,
-                date: action.custom.value?.date ?? null,
-                optionIds: action.custom.value?.optionIds ?? null,
-                personId: action.custom.value?.personId ?? null,
-              }
-            : null,
-      })),
+    actions: (rule) => rule.actions.map(actionView),
   },
   AutomationRun: {
     id: (run) => run.id,

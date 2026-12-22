@@ -1,4 +1,8 @@
 import type { ObjectId } from "mongodb";
+import type { Role } from "../../core/access";
+import type { AfterCommit } from "../../core/shared/after-commit";
+import type { StatusDocument } from "../projects/public";
+import type { IssueDocument, IssueType } from "./issues.model";
 import type { IssuesMongo } from "./issues.types";
 
 // What the sprints module registers into this one (sprints depends on issues,
@@ -55,4 +59,62 @@ export async function sprintLeft(
   now: Date,
 ): Promise<void> {
   if (leftSource) await leftSource(mongo, sprintId, timeZone, now);
+}
+
+// Who moves an issue: `role` is null for an actor who is no member (an
+// automation).
+export interface Mover {
+  organisationId: string;
+  role: () => Promise<Role | null>;
+}
+
+// What a passed move leaves to do: told the moved issue, inside the same
+// transaction, it answers the work for after the commit.
+export type Moved = (issue: IssueDocument) => Promise<AfterCommit[]>;
+
+// What the workflow module says of the statuses issues may take. Both are asked
+// inside the writing transaction, the project locked.
+export type MovingIssue = IssueDocument & { type: IssueType };
+
+export interface StatusGate {
+  // Why a new issue of the type may not start in a status, or null.
+  entry(
+    mongo: IssuesMongo,
+    projectId: ObjectId,
+    type: IssueType,
+  ): Promise<(status: StatusDocument) => Error | null>;
+  // Throws when the issue may not move to `target`, a status of its project.
+  move(
+    mongo: IssuesMongo,
+    issue: MovingIssue,
+    target: StatusDocument,
+    mover: Mover,
+  ): Promise<Moved | null>;
+}
+
+let gate: StatusGate | null = null;
+
+// Registers the gate; the returned function removes it.
+export function registerStatusGate(of: StatusGate): () => void {
+  gate = of;
+  return () => {
+    if (gate === of) gate = null;
+  };
+}
+
+export async function entryRule(
+  mongo: IssuesMongo,
+  projectId: ObjectId,
+  type: IssueType,
+) {
+  return gate ? gate.entry(mongo, projectId, type) : () => null;
+}
+
+export async function checkMove(
+  mongo: IssuesMongo,
+  issue: MovingIssue,
+  target: StatusDocument,
+  mover: Mover,
+): Promise<Moved | null> {
+  return gate ? gate.move(mongo, issue, target, mover) : null;
 }

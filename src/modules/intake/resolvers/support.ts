@@ -48,6 +48,7 @@ export async function reportsOf(ctx: Context) {
       viewerId,
       organisationId,
       tenant.timeZone,
+      () => ctx.services.roleOf(organisationId, viewerId),
     ),
     viewerId,
     { organisationId },

@@ -7,6 +7,7 @@ export interface GraphQLFailure {
   extensions?: {
     code?: string;
     params?: Record<string, unknown>;
+    field?: string;
     fields?: { path: string; code: string }[];
     http?: { status: number };
   };

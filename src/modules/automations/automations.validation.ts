@@ -7,7 +7,6 @@ import type {
 import type { ModuleMongo } from "../../config/db";
 import { OBJECT_ID } from "../../core/shared/ids";
 import { parsedValue, type ValueInput } from "../fields/public";
-import { invalidRule } from "./automations.errors";
 import type { Action, Condition, Trigger } from "./automations.model";
 import { WATCHED_FIELDS } from "./automations.rules";
 
@@ -17,14 +16,16 @@ export type IsMember = (accountId: string) => Promise<boolean>;
 
 const MAX_DUE_DAYS = 3650;
 
-// Checks a rule's parts against its project as they are saved: every id must
-// be of the project (or, for a member, of the organisation). `invalid-rule`
-// with the refused path otherwise. Ids are stored lower-case.
+// Checks a rule's parts (or a transition's effects) against its project as they
+// are saved: every id must be of the project (or, for a member, of the
+// organisation). `refused` makes the error of the refused path. Ids are stored
+// lower-case.
 export class RuleParts {
   constructor(
     private readonly mongo: AutomationsMongo,
     private readonly isMember: IsMember,
     private readonly projectId: ObjectId,
+    private readonly refused: (path: string) => Error,
   ) {}
 
   async trigger(input: AutomationTriggerInput): Promise<Trigger> {
@@ -60,10 +61,10 @@ export class RuleParts {
         const custom = await this.customField(field.slice(7), path);
         return { ...none, kind: "fieldChanged", field: `fields.${custom.id}` };
       }
-      if (!WATCHED_FIELDS.includes(field)) throw invalidRule(path);
+      if (!WATCHED_FIELDS.includes(field)) throw this.refused(path);
       return { ...none, kind: "fieldChanged", field };
     }
-    throw invalidRule("trigger");
+    throw this.refused("trigger");
   }
 
   async conditions(
@@ -74,9 +75,9 @@ export class RuleParts {
       const kind = input.type ? "type" : input.priority ? "priority" : "label";
       const given = input.type ?? input.priority ?? input.label;
       const path = `conditions.${i}`;
-      if (!given) throw invalidRule(path);
+      if (!given) throw this.refused(path);
       if (given.operator !== "anyOf" && given.values.length !== 1) {
-        throw invalidRule(`${path}.${kind}.values`);
+        throw this.refused(`${path}.${kind}.values`);
       }
       const values =
         kind === "label"
@@ -87,10 +88,13 @@ export class RuleParts {
     return stored;
   }
 
-  async actions(inputs: readonly AutomationActionInput[]): Promise<Action[]> {
+  async actions(
+    inputs: readonly AutomationActionInput[],
+    base = "actions",
+  ): Promise<Action[]> {
     const stored: Action[] = [];
     for (const [i, input] of inputs.entries()) {
-      stored.push(await this.action(input, `actions.${i}`));
+      stored.push(await this.action(input, `${base}.${i}`));
     }
     return stored;
   }
@@ -133,7 +137,7 @@ export class RuleParts {
     }
     if (input.comment) {
       const body = input.comment.body.trim();
-      if (!body) throw invalidRule(`${path}.comment.body`);
+      if (!body) throw this.refused(`${path}.comment.body`);
       return { ...empty, kind: "comment", body };
     }
     if (input.notify) {
@@ -150,7 +154,7 @@ export class RuleParts {
         ...(await this.setField(input.setField, `${path}.setField`)),
       };
     }
-    throw invalidRule(path);
+    throw this.refused(path);
   }
 
   private async setField(
@@ -161,14 +165,14 @@ export class RuleParts {
     if (input.dueInDays !== null && input.dueInDays !== undefined) {
       const days = input.dueInDays;
       if (days < 0 || days > MAX_DUE_DAYS) {
-        throw invalidRule(`${path}.dueInDays`);
+        throw this.refused(`${path}.dueInDays`);
       }
       return { dueInDays: days };
     }
     for (const member of ["addLabelIds", "removeLabelIds"] as const) {
       const given = input[member];
       if (!given) continue;
-      if (given.length === 0) throw invalidRule(`${path}.${member}`);
+      if (given.length === 0) throw this.refused(`${path}.${member}`);
       return { [member]: await this.labels(given, `${path}.${member}`) };
     }
     if (input.custom) {
@@ -176,7 +180,7 @@ export class RuleParts {
       const field = await this.customField(fieldId, `${path}.custom.fieldId`);
       const parsed = parsedValue(field, value as ValueInput);
       const valuePath = `${path}.custom.value`;
-      if ("problem" in parsed) throw invalidRule(valuePath);
+      if ("problem" in parsed) throw this.refused(valuePath);
       if (field.kind === "person" && parsed.value) {
         await this.member(String(parsed.value), valuePath);
       }
@@ -193,19 +197,19 @@ export class RuleParts {
         },
       };
     }
-    throw invalidRule(path);
+    throw this.refused(path);
   }
 
   private async status(given: string, path: string): Promise<string> {
     const found = OBJECT_ID.test(given)
       ? await this.mongo.db.statuses.findById(new ObjectId(given))
       : undefined;
-    if (!found?.projectId.equals(this.projectId)) throw invalidRule(path);
+    if (!found?.projectId.equals(this.projectId)) throw this.refused(path);
     return found.id;
   }
 
   private async member(given: string, path: string): Promise<string> {
-    if (!(await this.isMember(given))) throw invalidRule(path);
+    if (!(await this.isMember(given))) throw this.refused(path);
     return given;
   }
 
@@ -218,7 +222,7 @@ export class RuleParts {
     });
     const ids = new Set(known.map((label) => label.id));
     const wanted = [...new Set(given.map((id) => id.toLowerCase()))];
-    if (wanted.some((id) => !ids.has(id))) throw invalidRule(path);
+    if (wanted.some((id) => !ids.has(id))) throw this.refused(path);
     return wanted;
   }
 
@@ -227,7 +231,7 @@ export class RuleParts {
       ? await this.mongo.db.customFields.findById(new ObjectId(given))
       : undefined;
     if (!found?.projectId.equals(this.projectId) || found.archivedAt) {
-      throw invalidRule(path);
+      throw this.refused(path);
     }
     return found;
   }

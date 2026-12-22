@@ -1,4 +1,4 @@
-import { can, requirePermission } from "../core/access";
+import { can, requirePermission, requireViewer } from "../core/access";
 import type { Context } from "../http/context";
 import { automationsLoaders } from "./automations/automations.data-loader";
 import { fieldsLoaders } from "./fields/fields.data-loader";
@@ -9,6 +9,7 @@ import { projectsLoaders } from "./projects/projects.data-loader";
 import { sprintsLoaders } from "./sprints/sprints.data-loader";
 import { scoped as timeScoped } from "./time/public";
 import { timeLoaders } from "./time/time.data-loader";
+import { workflowLoaders } from "./workflow/workflow.data-loader";
 
 // THE per-request loaders of the modules (DataLoader): built on first use for
 // a request's context, never shared between requests, so a loader's cache
@@ -27,6 +28,14 @@ function build(ctx: Context) {
     ),
     fields: fieldsLoaders(
       async () => (await requirePermission(ctx, "project:read")).mongo,
+    ),
+    workflow: workflowLoaders(
+      async () => (await requirePermission(ctx, "project:read")).mongo,
+      async () => {
+        const { tenant } = await requirePermission(ctx, "project:read");
+        const viewerId = requireViewer(ctx).id;
+        return ctx.services.roleOf(tenant._id.toHexString(), viewerId);
+      },
     ),
     links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,

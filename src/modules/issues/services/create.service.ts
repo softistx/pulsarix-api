@@ -4,9 +4,10 @@ import type { AnyDb } from "../../../config/db";
 import { changesFromNothing } from "../../../core/shared/changes";
 import { exhausted, invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
-import type { ProjectDocument } from "../../projects/public";
+import type { ProjectDocument, StatusDocument } from "../../projects/public";
 import { pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes } from "../issues.model";
+import { entryRule } from "../issues.registry";
 import type { Changed, CreateIssueInput, IssuesMongo } from "../issues.types";
 import { invalidField } from "../issues.validation";
 import { createIssues } from "../utils/checks.utils";
@@ -76,12 +77,16 @@ export class IssueCreation {
       await this.templateOf(tx, projectId, given),
     );
     const statusId = optionalId(input.statusId, "statusId");
+    const refusal = await entryRule(tx, projectId, input.type ?? "task");
     const status = statusId
       ? await tx.db.statuses.findById(statusId)
-      : await this.defaultStatus(tx, projectId);
+      : await this.defaultStatus(tx, projectId, (s) => !refusal(s));
     if (!status?.projectId.equals(projectId)) {
       throw invalid([invalidField("statusId")]);
     }
+    // An accepted report lands in triage, whatever the workflow.
+    const refused = input.clientReportId ? null : refusal(status);
+    if (refused) throw refused;
     await this.project.checkReferences(tx, projectId, input);
     await this.project.checkParentRules(
       tx,
@@ -113,13 +118,18 @@ export class IssueCreation {
     }
   }
 
-  // Where an issue lands without a status: the first backlog status of the
-  // workflow, else its first.
-  private async defaultStatus(tx: IssuesMongo, projectId: ObjectId) {
-    const statuses = await tx.db.statuses.findMany({
+  // Where an issue lands without a status: the first backlog status its
+  // workflow takes, else the first it takes.
+  private async defaultStatus(
+    tx: IssuesMongo,
+    projectId: ObjectId,
+    takes: (status: StatusDocument) => boolean,
+  ) {
+    const all = await tx.db.statuses.findMany({
       filter: { projectId },
       sort: { order: 1 },
     });
+    const statuses = all.filter(takes);
     return statuses.find((s) => s.category === "backlog") ?? statuses[0];
   }
 
