@@ -39,7 +39,7 @@ registerKeyChange(async (mongo, projectId, newKey) => {
 // The issues of the projects, with their gap-free numbers per project.
 export const issuesModule = defineModule({
   name: "issues",
-  dependsOn: ["access", "organisations", "projects"],
+  dependsOn: ["access", "organisations", "projects", "fields"],
   collections: { issues, issueCounters },
   typeDefs: [issuesTypeDefs],
   resolvers: issuesResolvers as never,

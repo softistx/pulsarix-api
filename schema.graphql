@@ -313,6 +313,13 @@ input BulkUpdateIssueInput {
   """Hours, 0 to 100 000; null clears it."""
   estimateHours: Float
   """
+  Custom field values, as on `setIssueFields`, at most once per field. A wrong
+  field or value refuses the whole call; an issue whose type the field does not
+  apply to is listed in `failures` (409 `fields.errors.type-not-allowed`) and
+  none of its changes are made.
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
+  """
   As on `UpdateIssueInput`; null clears it. An Epic or Sub-task among the issues is listed in `failures` (409 `points-not-allowed`).
   """
   points: Int
@@ -835,6 +842,35 @@ input CustomFieldOptionInput {
   label: String! @constraint(minLength: 1, maxLength: 100)
 }
 
+"""
+The value of one custom field on an issue. Exactly the member of `kind` is set:
+`text`, `number`, `date`, `optionIds` (`singleChoice`: one id; `multiChoice`:
+one or more, in the field's order) or `personId`; the others are null.
+"""
+type CustomFieldValue {
+  date: DateTime
+  fieldId: ID!
+  kind: CustomFieldKind!
+  number: Float
+  optionIds: [ID!]
+  personId: ID
+  text: String
+}
+
+"""
+The value to set, by the field's kind: exactly one member (`optionIds` for both
+choice kinds, exactly one id for `singleChoice`).
+"""
+input CustomFieldValueInput @oneOf {
+  date: DateTime
+  number: Float
+  """An empty list clears the value."""
+  optionIds: [ID!]
+  personId: ID
+  """1 to 2,000 characters; blank clears the value."""
+  text: String
+}
+
 """Everything Home shows, in one request."""
 type Dashboard {
   """
@@ -985,6 +1021,13 @@ type Issue {
   The estimate in hours, or null. The time spent is `timeSpent` (chronix).
   """
   estimateHours: Float
+  """
+  Its custom field values: only those of fields (active or archived) that apply
+  to its type now. A value kept for a field that no longer applies is hidden
+  and comes back with the type; a removed option is left out. Set them with
+  `setIssueFields`.
+  """
+  fields: [CustomFieldValue!]!
   id: ID!
   key: String!
   labelIds: [ID!]!
@@ -1065,6 +1108,44 @@ type IssueEvent {
   verb: ActivityVerb!
 }
 
+"""`value` is needed for every `op` but `empty`, which refuses it."""
+input IssueFieldFilter {
+  fieldId: ID!
+  op: IssueFieldFilterOp!
+  value: IssueFieldFilterValue
+}
+
+"""
+`eq`: text (exact), number, date, one option (`singleChoice`; on `multiChoice`,
+the values that include it) or one person. `in`: any of the options or persons
+(choice and person fields only). `gt`, `lt`: number and date only, strict.
+`empty`: no value shown on the issue, any kind.
+"""
+enum IssueFieldFilterOp {
+  empty
+  eq
+  gt
+  in
+  lt
+}
+
+"""
+What a filter compares with: exactly one member, the one of the field's kind.
+"""
+input IssueFieldFilterValue @oneOf {
+  date: DateTime
+  number: Float
+  optionIds: [ID!]
+  personIds: [ID!]
+  text: String
+}
+
+"""A field and its new value; `value` null or left out clears it."""
+input IssueFieldValueInput {
+  fieldId: ID!
+  value: CustomFieldValueInput
+}
+
 """Every given field narrows the list (they are combined with AND)."""
 input IssueFilter {
   """
@@ -1085,6 +1166,8 @@ input IssueFilter {
   """Due on or after (for a calendar's range)."""
   dueAfter: DateTime
   dueBefore: DateTime
+  """Conditions on custom fields, all of which hold (AND)."""
+  fields: [IssueFieldFilter!] @constraint(maxItems: 20)
   """The issues carrying ANY of these labels."""
   labelIds: [ID!]
   """
@@ -1168,10 +1251,20 @@ type IssueProgress {
 input IssueSort {
   direction: SortDirection! = asc
   field: IssueSortField!
+  """
+  The custom field to sort by: needed with `field: customField`, refused otherwise.
+  """
+  fieldId: ID
 }
 
 enum IssueSortField {
   createdAt
+  """
+  A custom field, named by `IssueSort.fieldId`. Choices sort by the field's
+  option order (the first chosen one), persons by id (grouping them). Issues
+  with no value come first ascending, last descending.
+  """
+  customField
   dueDate
   number
   """The plan order of the sprint or of the backlog."""
@@ -1760,6 +1853,18 @@ type Mutation {
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
+  """
+  Sets or clears custom field values, all or nothing; a field left out stays
+  as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
+  `fields.errors.not-found` (no such field in the project); 409
+  `issues.errors.wrong-project`, `fields.errors.archived`,
+  `fields.errors.type-not-allowed` (the field does not apply to the issue's
+  type; clearing is always allowed), `fields.errors.person-not-member`,
+  `fields.errors.option-not-found`; 400 `fields.errors.value-invalid` (not the
+  member of the field's kind, over 2,000 characters, two options for a
+  `singleChoice`), `validation.errors.invalid-input` (a field named twice).
+  """
+  setIssueFields(issueId: ID!, projectId: ID!, values: [IssueFieldValueInput!]! @constraint(maxItems: 50)): Issue!
   """
   Sets the template of an issue type, whole (a field left out is the empty
   one), replacing the one it had. Needs `project:manage`. 404

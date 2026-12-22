@@ -92,6 +92,15 @@ export const issues = defineCollection({
     // latest of "resolved" and "reopened", and "deleted" once one erased their
     // data. Issues stored before lack it: read `clientMarkers ?? []`.
     clientMarkers: z.array(clientMarker).default([]),
+    // Custom field values, by the field's hex id (fields module). A value
+    // whose field no longer applies to the type stays, hidden. Issues with
+    // none lack it: read `fieldValues ?? {}`.
+    fieldValues: z
+      .record(
+        z.string(),
+        z.union([z.string(), z.number(), z.date(), z.array(z.string())]),
+      )
+      .optional(),
   }),
   timestamps: true,
   optimisticLock: true,
@@ -122,6 +131,9 @@ export const issues = defineCollection({
     },
     { key: { labelIds: 1 }, name: "issues_labelIds" },
     { key: { projectId: 1, dueDate: 1 }, name: "issues_projectIdDueDate" },
+    // The custom field filters: one wildcard serves every field (a field id
+    // belongs to one project).
+    { key: { "fieldValues.$**": 1 }, name: "issues_fieldValues" },
     // Home's figures per project, read from the index alone (no FETCH), and
     // the viewer's open assigned issues (the dashboard module).
     {
