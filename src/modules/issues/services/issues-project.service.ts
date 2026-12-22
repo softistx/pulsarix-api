@@ -46,7 +46,7 @@ export interface ReferenceFields {
 export class IssuesProject {
   constructor(
     readonly mongo: IssuesMongo,
-    private readonly isMember: IsMember,
+    readonly isMember: IsMember,
     readonly viewerId: string,
     readonly organisationId: string,
     readonly timeZone: string,

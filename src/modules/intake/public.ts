@@ -9,5 +9,7 @@ export type {
   ClientReportDocument,
   ClientReportFileDocument,
   ReportState,
+  WidgetKeyDocument,
 } from "./models";
-export { purgeOrganisationFiles } from "./services";
+export { allowListOf } from "./rules/origins.rules";
+export { purgeOrganisationFiles, WidgetKeysService } from "./services";

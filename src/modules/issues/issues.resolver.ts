@@ -1,6 +1,7 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requireViewer } from "../../core/access";
 import { dataLoaders } from "../data-loaders";
+import { shownValues } from "../fields/public";
 import { planRankOf, typeOf } from "./issues.model";
 import { listIssues } from "./issues.query";
 import { scoped } from "./issues.resolver-support";
@@ -25,6 +26,12 @@ export const issuesResolvers: Resolvers = {
       (await scoped(ctx, "issue:write")).issues.bulkUpdate(
         ids,
         input,
+        projectId,
+      ),
+    setIssueFields: async (_, { issueId, values, projectId }, ctx) =>
+      (await scoped(ctx, "issue:write")).issues.update(
+        issueId,
+        { fields: values },
         projectId,
       ),
     moveIssue: async (_, { id, statusId, beforeId, afterId, projectId }, ctx) =>
@@ -66,6 +73,14 @@ export const issuesResolvers: Resolvers = {
     // Issues stored before widget v3 lack the flag.
     clientWaiting: (issue) => issue.clientWaiting === true,
     clientMarkers: (issue) => issue.clientMarkers ?? [],
+    fields: async (issue, _, ctx) =>
+      shownValues(
+        await dataLoaders(ctx).fields.byProject.load(
+          issue.projectId.toHexString(),
+        ),
+        issue.fieldValues ?? {},
+        typeOf(issue),
+      ),
     watching: (issue, _, ctx) =>
       issue.watcherIds.includes(requireViewer(ctx).id),
   },

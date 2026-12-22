@@ -1,6 +1,6 @@
 import { JanusError } from "@softistx/janus";
 import type { Locale } from "../../../i18n/locale";
-import { requireJanusSession } from "../../access/guards";
+import { requireJanusSession } from "../../access";
 import type { Auth } from "../../auth";
 import { requireFresh } from "../../auth/fresh";
 import { type Viewer, viewerOf } from "../../auth/viewer";

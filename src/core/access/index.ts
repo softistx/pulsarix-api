@@ -15,6 +15,7 @@ export {
   enforceSecondFactor,
   refuse,
   requireAnyPermission,
+  requireJanusSession,
   requireMember,
   requirePermission,
   requireViewer,

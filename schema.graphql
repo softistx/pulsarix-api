@@ -313,6 +313,13 @@ input BulkUpdateIssueInput {
   """Hours, 0 to 100 000; null clears it."""
   estimateHours: Float
   """
+  Custom field values, as on `setIssueFields`, at most once per field. A wrong
+  field or value refuses the whole call; an issue whose type the field does not
+  apply to is listed in `failures` (409 `fields.errors.type-not-allowed`) and
+  none of its changes are made.
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
+  """
   As on `UpdateIssueInput`; null clears it. An Epic or Sub-task among the issues is listed in `failures` (409 `points-not-allowed`).
   """
   points: Int
@@ -686,6 +693,18 @@ enum CommentSource {
 scalar CountryCode @specifiedBy(url: "https://www.iso.org/iso-3166-country-codes.html")
 
 """
+`options` are needed (at least one) for `singleChoice` and `multiChoice` and
+refused for the other kinds; `types` left out or empty is every type.
+"""
+input CreateCustomFieldInput {
+  kind: CustomFieldKind!
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
+  projectId: ID!
+  types: [IssueType!] @constraint(maxItems: 20)
+}
+
+"""
 `statusId` defaults to the first Backlog status, `type` to `task`. `dueDate`
 may not precede `startDate`; `assigneeId` must be a member; labels and the
 parent belong to the project; the parent follows the rules of `IssueType`.
@@ -772,6 +791,85 @@ scalar Cuid2 @specifiedBy(url: "https://github.com/paralleldrive/cuid2")
 
 """An ISO 4217 currency code, such as EUR."""
 scalar Currency @specifiedBy(url: "https://www.iso.org/iso-4217-currency-codes.html")
+
+"""A field a project adds to its issues."""
+type CustomField {
+  """Null while the field is active."""
+  archivedAt: DateTime
+  id: ID!
+  kind: CustomFieldKind!
+  """
+  Unique in the project, without regard to case or accents, archived fields included.
+  """
+  name: String!
+  """In order; empty unless the kind is a choice."""
+  options: [CustomFieldOption!]!
+  """
+  Its place among the project's active fields, from 0, with no gap; meaningless while archived.
+  """
+  order: Int!
+  projectId: ID!
+  """The issue types the field applies to; empty is every type."""
+  types: [IssueType!]!
+}
+
+"""What a custom field holds. A field's kind never changes."""
+enum CustomFieldKind {
+  date
+  multiChoice
+  number
+  person
+  singleChoice
+  text
+}
+
+"""
+A choice of a `singleChoice` or `multiChoice` field. Its id never changes: issues refer to it.
+"""
+type CustomFieldOption {
+  """`#rrggbb`."""
+  colour: String!
+  id: ID!
+  label: String!
+}
+
+"""
+An option of a choice field. Without `id` it is a new one; with `id` it is the field's existing option.
+"""
+input CustomFieldOptionInput {
+  colour: String! @constraint(maxLength: 7)
+  id: ID
+  label: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+"""
+The value of one custom field on an issue. Exactly the member of `kind` is set:
+`text`, `number`, `date`, `optionIds` (`singleChoice`: one id; `multiChoice`:
+one or more, in the field's order) or `personId`; the others are null.
+"""
+type CustomFieldValue {
+  date: DateTime
+  fieldId: ID!
+  kind: CustomFieldKind!
+  number: Float
+  optionIds: [ID!]
+  personId: ID
+  text: String
+}
+
+"""
+The value to set, by the field's kind: exactly one member (`optionIds` for both
+choice kinds, exactly one id for `singleChoice`).
+"""
+input CustomFieldValueInput @oneOf {
+  date: DateTime
+  number: Float
+  """An empty list clears the value."""
+  optionIds: [ID!]
+  personId: ID
+  """1 to 2,000 characters; blank clears the value."""
+  text: String
+}
 
 """Everything Home shows, in one request."""
 type Dashboard {
@@ -923,6 +1021,13 @@ type Issue {
   The estimate in hours, or null. The time spent is `timeSpent` (chronix).
   """
   estimateHours: Float
+  """
+  Its custom field values: only those of fields (active or archived) that apply
+  to its type now. A value kept for a field that no longer applies is hidden
+  and comes back with the type; a removed option is left out. Set them with
+  `setIssueFields`.
+  """
+  fields: [CustomFieldValue!]!
   id: ID!
   key: String!
   labelIds: [ID!]!
@@ -1003,6 +1108,44 @@ type IssueEvent {
   verb: ActivityVerb!
 }
 
+"""`value` is needed for every `op` but `empty`, which refuses it."""
+input IssueFieldFilter {
+  fieldId: ID!
+  op: IssueFieldFilterOp!
+  value: IssueFieldFilterValue
+}
+
+"""
+`eq`: text (exact), number, date, one option (`singleChoice`; on `multiChoice`,
+the values that include it) or one person. `in`: any of the options or persons
+(choice and person fields only). `gt`, `lt`: number and date only, strict.
+`empty`: no value shown on the issue, any kind.
+"""
+enum IssueFieldFilterOp {
+  empty
+  eq
+  gt
+  in
+  lt
+}
+
+"""
+What a filter compares with: exactly one member, the one of the field's kind.
+"""
+input IssueFieldFilterValue @oneOf {
+  date: DateTime
+  number: Float
+  optionIds: [ID!]
+  personIds: [ID!]
+  text: String
+}
+
+"""A field and its new value; `value` null or left out clears it."""
+input IssueFieldValueInput {
+  fieldId: ID!
+  value: CustomFieldValueInput
+}
+
 """Every given field narrows the list (they are combined with AND)."""
 input IssueFilter {
   """
@@ -1023,6 +1166,8 @@ input IssueFilter {
   """Due on or after (for a calendar's range)."""
   dueAfter: DateTime
   dueBefore: DateTime
+  """Conditions on custom fields, all of which hold (AND)."""
+  fields: [IssueFieldFilter!] @constraint(maxItems: 20)
   """The issues carrying ANY of these labels."""
   labelIds: [ID!]
   """
@@ -1106,10 +1251,20 @@ type IssueProgress {
 input IssueSort {
   direction: SortDirection! = asc
   field: IssueSortField!
+  """
+  The custom field to sort by: needed with `field: customField`, refused otherwise.
+  """
+  fieldId: ID
 }
 
 enum IssueSortField {
   createdAt
+  """
+  A custom field, named by `IssueSort.fieldId`. Choices sort by the field's
+  option order (the first chosen one), persons by id (grouping them). Issues
+  with no value come first ascending, last descending.
+  """
+  customField
   dueDate
   number
   """The plan order of the sprint or of the backlog."""
@@ -1312,6 +1467,12 @@ type Mutation {
   """
   addIssueLink(input: AddIssueLinkInput!, issueId: ID!): IssueLink!
   """
+  Takes the field out of use; issues keep their values. Archiving an archived
+  field changes nothing. Needs `project:manage`. 404
+  `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
+  """
+  archiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """
   Hides the project from the default list; nothing is deleted. Needs `project:manage`.
   """
   archiveProject(id: ID!): Project!
@@ -1374,6 +1535,14 @@ type Mutation {
   minutes. 400 `auth.errors.invalid-code` or `auth.errors.invalid-token`.
   """
   confirmStepUp(challenge: String! @constraint(maxLength: 200), code: String! @constraint(maxLength: 20)): Boolean!
+  """
+  Adds a field after the project's active ones. Needs `project:manage`. 404
+  `projects.errors.not-found`; 409 `fields.errors.name-taken`; 409
+  `fields.errors.too-many` (50 active fields per project, 50 options per
+  field); 409 `fields.errors.option-not-found` (an option given an `id`);
+  400 `validation.errors.invalid-input`.
+  """
+  createCustomField(input: CreateCustomFieldInput!): CustomField!
   """
   Makes an issue at the end of its status. Needs `issue:write`. 404
   `projects.errors.not-found`; 400 `validation.errors.invalid-input`
@@ -1602,6 +1771,13 @@ type Mutation {
   """
   removeMember(id: ID!): ID!
   """
+  Sets the order of the active fields: `ids` are ALL of them, each once (400
+  `validation.errors.invalid-input` on `ids` otherwise; 409
+  `fields.errors.archived` when one is archived). Answers them in that order.
+  Needs `project:manage`. 404 `projects.errors.not-found`.
+  """
+  reorderCustomFields(ids: [ID!]!, projectId: ID!): [CustomField!]!
+  """
   Sets the workflow's order: `ids` are ALL the project's statuses, each once,
   in the new order (400 `validation.errors.invalid-input` on `ids` otherwise).
   Answers them in that order. Needs `project:manage`.
@@ -1678,6 +1854,18 @@ type Mutation {
   """
   rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
   """
+  Sets or clears custom field values, all or nothing; a field left out stays
+  as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
+  `fields.errors.not-found` (no such field in the project); 409
+  `issues.errors.wrong-project`, `fields.errors.archived`,
+  `fields.errors.type-not-allowed` (the field does not apply to the issue's
+  type; clearing is always allowed), `fields.errors.person-not-member`,
+  `fields.errors.option-not-found`; 400 `fields.errors.value-invalid` (not the
+  member of the field's kind, over 2,000 characters, two options for a
+  `singleChoice`), `validation.errors.invalid-input` (a field named twice).
+  """
+  setIssueFields(issueId: ID!, projectId: ID!, values: [IssueFieldValueInput!]! @constraint(maxItems: 50)): Issue!
+  """
   Sets the template of an issue type, whole (a field left out is the empty
   one), replacing the one it had. Needs `project:manage`. 404
   `projects.errors.not-found`; 404 `projects.errors.label-not-found` when a
@@ -1750,6 +1938,12 @@ type Mutation {
   `intake.errors.not-found`; 409 `intake.errors.wrong-project`.
   """
   typingToClientReporter(id: ID!, projectId: ID!): Boolean!
+  """
+  Brings an archived field back, after the active ones. Needs
+  `project:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.too-many`, `projects.errors.wrong-project`.
+  """
+  unarchiveCustomField(id: ID!, projectId: ID!): CustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
   """
@@ -1770,6 +1964,15 @@ type Mutation {
   another one is refused with 409 `issues.errors.wrong-project`.
   """
   unwatchIssue(id: ID!, projectId: ID!): Issue!
+  """
+  Needs `project:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken`,
+  `fields.errors.too-many`, `fields.errors.option-not-found`;
+  400 `validation.errors.invalid-input`. The `projectId` is the project the
+  caller works in: a field of another one is refused with 409
+  `projects.errors.wrong-project`.
+  """
+  updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
   """
   Changes the given fields. Needs `issue:write`. The `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
@@ -2023,6 +2226,11 @@ type Project {
   archivedAt: DateTime
   createdAt: DateTime!
   description: String!
+  """
+  The project's custom fields: the active ones in order; with
+  `includeArchived`, the archived ones follow, by name. Needs `project:read`.
+  """
+  fields(includeArchived: Boolean = false): [CustomField!]!
   """
   A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none.
   """
@@ -2656,6 +2864,17 @@ enum UnfinishedIssues {
   Move the unfinished issues to the next planned sprint (made when none exists).
   """
   NEXT_SPRINT
+}
+
+"""
+A field left out stays as it is; null is refused. `options` is the whole list,
+in order: an option with its `id` is kept, one without is added, one not listed
+is removed. `types: []` is every type. The kind cannot change.
+"""
+input UpdateCustomFieldInput {
+  name: String @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
+  types: [IssueType!] @constraint(maxItems: 20)
 }
 
 """

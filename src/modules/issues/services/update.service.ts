@@ -1,3 +1,4 @@
+import type { ObjectId } from "mongodb";
 import type { AfterCommit } from "../../../core/shared/after-commit";
 import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
@@ -20,6 +21,7 @@ import {
   updatedFields,
 } from "../utils/fields.utils";
 import { failureOf, labelChanges, patchInput } from "../utils/patch.utils";
+import { applyFields, fieldWrites } from "./field-values.service";
 import type { IssuesProject } from "./issues-project.service";
 import type { IssueMoves } from "./move.service";
 import { IssuePlanning } from "./planning.service";
@@ -63,14 +65,34 @@ export class IssueUpdates {
           );
         }
         await this.checkTypeRules(tx, issue, input);
+        const custom = applyFields(
+          issue,
+          await this.writesOf(tx, issue.projectId, input.fields),
+        );
         const updated = await tx.db.issues.update(issue._id, {
           ...updatedFields(input, issue),
           ...this.pointsFor(issue, input),
+          ...(custom.changes.length > 0 && {
+            fieldValues: custom.fieldValues,
+          }),
         });
-        const changes = changesBetween(issue, updated, TRACKED);
+        const changes = [
+          ...changesBetween(issue, updated, TRACKED),
+          ...custom.changes,
+        ];
         if (changes.length > 0) await changed("updated", updated, changes);
         return this.unplanned(tx, updated, after);
       },
+    );
+  }
+
+  private writesOf(
+    mongo: IssuesMongo,
+    projectId: ObjectId,
+    fields: UpdateIssueInput["fields"],
+  ) {
+    return fieldWrites(mongo, projectId, fields ?? [], (accountId) =>
+      this.project.isMember(accountId),
     );
   }
 
@@ -145,7 +167,9 @@ export class IssueUpdates {
     if (refused.length > 0) throw invalid(refused);
     // A malformed `projectId` refuses the call; an issue of another project
     // is listed in `failures` like any other refused issue.
-    idOrInvalid(projectId, "projectId");
+    const project = idOrInvalid(projectId, "projectId");
+    // A wrong field or value refuses the call, before any issue is written.
+    await this.writesOf(this.project.mongo, project, patch.fields);
     const { add, remove } = labelChanges(patch);
     const statusId = optionalId(patch.statusId, "statusId");
     const result: BulkUpdateResult = { updated: [], failures: [] };

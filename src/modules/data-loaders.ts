@@ -1,5 +1,6 @@
 import { can, requirePermission } from "../core/access";
 import type { Context } from "../http/context";
+import { fieldsLoaders } from "./fields/fields.data-loader";
 import { intakeLoaders } from "./intake/data-loaders";
 import { issuesLoaders } from "./issues/issues.data-loader";
 import { linksLoaders } from "./links/links.data-loader";
@@ -19,6 +20,9 @@ function build(ctx: Context) {
     ),
     issues: issuesLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,
+    ),
+    fields: fieldsLoaders(
+      async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,

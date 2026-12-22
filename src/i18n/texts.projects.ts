@@ -16,7 +16,7 @@ export const projectsTexts: Record<Locale, Record<string, string>> = {
       "Issues still use this status. Move them to another status first.",
     "projects.errors.label-not-found": "This label does not exist.",
     "projects.errors.wrong-project":
-      "This status or label belongs to another project.",
+      "This status, label or field belongs to another project.",
     "projects.errors.label-name-taken":
       'This project already has a label named "{name}".',
   },
@@ -33,7 +33,7 @@ export const projectsTexts: Record<Locale, Record<string, string>> = {
       "Des tickets utilisent encore ce statut. Déplacez-les d'abord vers un autre statut.",
     "projects.errors.label-not-found": "Ce libellé n'existe pas.",
     "projects.errors.wrong-project":
-      "Ce statut ou ce libellé appartient à un autre projet.",
+      "Ce statut, ce libellé ou ce champ appartient à un autre projet.",
     "projects.errors.label-name-taken":
       'Ce projet a déjà un libellé nommé "{name}".',
   },

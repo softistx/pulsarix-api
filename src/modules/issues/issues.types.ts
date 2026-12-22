@@ -1,6 +1,7 @@
 import type { ObjectId } from "mongodb";
 import type { ModuleMongo } from "../../config/db";
 import type { FieldChange } from "../../core/shared/changes";
+import type { ValueInput } from "../fields/public";
 import type {
   IssueDocument,
   IssueType,
@@ -49,6 +50,13 @@ export interface UpdateIssueInput {
   dueDate?: Date | null;
   estimateHours?: number | null;
   points?: number | null;
+  // Set by `setIssueFields` and the bulk update, not by `UpdateIssueInput`.
+  fields?: readonly FieldValueInput[] | null;
+}
+
+export interface FieldValueInput {
+  fieldId: string;
+  value?: ValueInput | null;
 }
 
 // One patch for many issues. A field left out stays; null clears `assigneeId`,
@@ -62,6 +70,7 @@ export interface BulkUpdateIssueInput {
   dueDate?: Date | null;
   estimateHours?: number | null;
   points?: number | null;
+  fields?: readonly FieldValueInput[] | null;
 }
 
 export interface BulkIssueFailure {
