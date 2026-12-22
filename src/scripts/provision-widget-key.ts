@@ -1,10 +1,14 @@
 import type { AppTenancy, CoreMongo, OrganisationMongo } from "../config/db";
 import { SYSTEM_ACTOR } from "../core/shared/actors";
-import type { WidgetKeyDocument } from "../modules/intake/models";
-import { allowListOf } from "../modules/intake/rules/origins.rules";
-import { WidgetKeysService } from "../modules/intake/services";
-import type { ProjectDocument } from "../modules/projects/public";
-import { ProjectsService } from "../modules/projects/services";
+import {
+  allowListOf,
+  type WidgetKeyDocument,
+  WidgetKeysService,
+} from "../modules/intake/public";
+import {
+  type ProjectDocument,
+  ProjectsService,
+} from "../modules/projects/public";
 import { checkOut, writeOut } from "./provision-widget-out";
 
 export interface ProvisionWidgetInput {
