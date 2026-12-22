@@ -2,6 +2,7 @@ import { can, requirePermission, requireViewer } from "../core/access";
 import type { Context } from "../http/context";
 import { automationsLoaders } from "./automations/automations.data-loader";
 import { fieldsLoaders } from "./fields/fields.data-loader";
+import { formsLoaders } from "./forms/forms.data-loader";
 import { intakeLoaders } from "./intake/data-loaders";
 import { issuesLoaders } from "./issues/issues.data-loader";
 import { linksLoaders } from "./links/links.data-loader";
@@ -27,6 +28,9 @@ function build(ctx: Context) {
       async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     fields: fieldsLoaders(
+      async () => (await requirePermission(ctx, "project:read")).mongo,
+    ),
+    forms: formsLoaders(
       async () => (await requirePermission(ctx, "project:read")).mongo,
     ),
     workflow: workflowLoaders(

@@ -1,0 +1,48 @@
+import type { Locale } from "./locale";
+
+// The text of the forms module's error codes, in each language; merged into
+// `texts` by `texts.ts`.
+export const formsTexts: Record<Locale, Record<string, string>> = {
+  en: {
+    "forms.errors.not-found": "This form does not exist.",
+    "forms.errors.name-taken":
+      'This project already has a form named "{name}".',
+    "forms.errors.too-many": "A project has at most {max} forms.",
+    "forms.errors.stale-version":
+      "Someone else changed this form. Reload it, then try again.",
+    "forms.errors.in-use":
+      "A widget key shows this form. Give the key another one first.",
+    "forms.errors.not-published": "This form has not been published yet.",
+    "forms.errors.project-archived":
+      "This project is archived. Restore it first.",
+    "forms.errors.duplicate": "This is already used elsewhere in the form.",
+    "forms.errors.title-field": "A form needs its title field.",
+    "forms.errors.not-limitable":
+      "This field is shown for every request type: it cannot be limited.",
+    "forms.errors.host-key-required":
+      "A hidden field needs a key for the host page to fill it.",
+    "forms.errors.type-field-required":
+      "Limiting by request type needs a visible request type field.",
+  },
+  fr: {
+    "forms.errors.not-found": "Ce formulaire n'existe pas.",
+    "forms.errors.name-taken":
+      "Ce projet a déjà un formulaire nommé « {name} ».",
+    "forms.errors.too-many": "Un projet a au plus {max} formulaires.",
+    "forms.errors.stale-version":
+      "Quelqu'un d'autre a modifié ce formulaire. Rechargez-le, puis réessayez.",
+    "forms.errors.in-use":
+      "Une clé de widget affiche ce formulaire. Donnez-lui-en un autre d'abord.",
+    "forms.errors.not-published": "Ce formulaire n'a pas encore été publié.",
+    "forms.errors.project-archived":
+      "Ce projet est archivé. Restaurez-le d'abord.",
+    "forms.errors.duplicate": "Déjà utilisé ailleurs dans le formulaire.",
+    "forms.errors.title-field": "Un formulaire a besoin de son champ titre.",
+    "forms.errors.not-limitable":
+      "Ce champ s'affiche pour tous les types de demande : il ne peut pas être limité.",
+    "forms.errors.host-key-required":
+      "Un champ caché a besoin d'une clé pour que la page hôte le remplisse.",
+    "forms.errors.type-field-required":
+      "Limiter par type de demande exige un champ « type de demande » visible.",
+  },
+};
