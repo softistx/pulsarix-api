@@ -29,3 +29,4 @@ export {
   type SprintsOffCheck,
   type StatusUsage,
 } from "./projects.usage";
+export { ProjectsService } from "./services";
