@@ -21,6 +21,7 @@ import {
   mailTracking,
 } from "../utils/submit.utils";
 import { newTrackingToken } from "../utils/token.utils";
+import { requestFormOf } from "./form-answers.service";
 import { identifyCaller } from "./identity.service";
 import { reserveSlots } from "./slots.service";
 import type { PublicIntake } from "./submit.service";
@@ -43,6 +44,12 @@ async function fileReport(
   const mongo = await intake.databaseOf(key);
   const project = await mongo.db.projects.findById(key.projectId);
   if (!project || project.archivedAt) throw keyDisabled();
+  const form = await requestFormOf(mongo, key, {
+    report,
+    email,
+    identified: !!identity,
+    language: caller.language,
+  });
   const organisationId = key.organisationId.toHexString();
   const tracking = email ? newTrackingToken(organisationId) : null;
   const created: ClientReportDocument = await mongo.db.clientReports.create(
@@ -53,6 +60,7 @@ async function fileReport(
       identity,
       caller,
       metadata,
+      form,
       tracking: tracking
         ? {
             hash: tracking.hash,

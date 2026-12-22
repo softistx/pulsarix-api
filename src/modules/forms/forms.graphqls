@@ -1,0 +1,247 @@
+# @listSize is what an operation's cost assumes of each list, from real use: two
+# languages; eight groups of four fields (about a form's 30-field limit); three
+# choices or request types; five options. The default, 10 a level, would refuse
+# every read of a definition.
+
+"A text in one language."
+type LocalizedText {
+  language: Language!
+  label: String!
+}
+
+"A blank or missing `label` leaves the language out."
+input LocalizedTextInput {
+  language: Language!
+  label: String
+}
+
+enum FormPreset {
+  report
+  idea
+  question
+  bug
+  minimal
+}
+
+enum FormFieldSource {
+  title
+  description
+  type
+  impact
+  email
+  attachments
+  custom
+}
+
+type FormNewFieldOption {
+  id: ID!
+  label: String!
+  colour: String!
+}
+
+"The project field a publication is to create for a `custom` form field."
+type FormNewField {
+  "Left out, the field's label in the form's main language."
+  name: String
+  kind: CustomFieldKind!
+  options: [FormNewFieldOption!]! @listSize(assumedSize: 5)
+}
+
+"A project field as it was when the version was published."
+type FormCustomField {
+  name: String!
+  kind: CustomFieldKind!
+  options: [CustomFieldOption!]! @listSize(assumedSize: 5)
+}
+
+"""
+A choice of the `type` or `impact` field, by its `ClientReportType` or
+`ClientReportImpact` value, or the labels of a custom field's option, by its id.
+"""
+type FormChoice {
+  id: ID!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+type FormField {
+  "Unique in the form, chosen by the client, kept from draft to version."
+  id: ID!
+  source: FormFieldSource!
+  "A `custom` field's project field; null while `newField` waits."
+  customFieldId: ID
+  newField: FormNewField
+  "A version's `custom` fields only."
+  customField: FormCustomField
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  helps: [LocalizedText!]! @listSize(assumedSize: 2)
+  required: Boolean!
+  hidden: Boolean!
+  multiline: Boolean!
+  "The request types it is shown for; empty is every type."
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
+  "The key the host page prefills it by."
+  hostKey: String
+  "The choices offered by `type` and `impact`."
+  choices: [FormChoice!]! @listSize(assumedSize: 3)
+  optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
+}
+
+type FormGroup {
+  id: ID!
+  "Empty for an untitled group."
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  help: [LocalizedText!]! @listSize(assumedSize: 2)
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
+  fields: [FormField!]! @listSize(assumedSize: 4)
+}
+
+type FormDefinition {
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  intro: [LocalizedText!]! @listSize(assumedSize: 2)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
+  groups: [FormGroup!]! @listSize(assumedSize: 8)
+}
+
+"A published state of a form. It never changes."
+type FormVersion {
+  id: ID!
+  number: Int!
+  definition: FormDefinition!
+  publishedAt: DateTime!
+  publishedBy: ID!
+}
+
+type Form {
+  id: ID!
+  projectId: ID!
+  "Unique in the project, without regard to case or accents."
+  name: String!
+  preset: FormPreset
+  "The language every text is needed in at publication."
+  mainLanguage: Language!
+  draft: FormDefinition!
+  "Null until the first publication."
+  published: FormVersion
+  publishedAt: DateTime
+  "The draft differs from the published version, or there is none."
+  unpublishedChanges: Boolean!
+  "Pass it back to `saveFormDraft`."
+  version: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"A form a new one can be copied from."
+type FormPresetSummary {
+  id: FormPreset!
+  names: [LocalizedText!]! @listSize(assumedSize: 2)
+  descriptions: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+input CreateFormInput {
+  projectId: ID!
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  preset: FormPreset!
+  "Left out, the request's language."
+  mainLanguage: Language
+}
+
+input FormNewFieldOptionInput {
+  id: ID!
+  label: String! @constraint(minLength: 1, maxLength: 100)
+  colour: String @constraint(pattern: "^#[0-9a-fA-F]{6}$")
+}
+
+input FormNewFieldInput {
+  name: String @constraint(maxLength: 100)
+  kind: CustomFieldKind!
+  options: [FormNewFieldOptionInput!] @constraint(maxItems: 50)
+}
+
+input FormChoiceInput {
+  id: ID!
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+}
+
+input FormFieldInput {
+  id: ID!
+  source: FormFieldSource!
+  customFieldId: ID
+  newField: FormNewFieldInput
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  required: Boolean
+  hidden: Boolean
+  multiline: Boolean
+  types: [ClientReportType!] @constraint(maxItems: 10)
+  hostKey: String @constraint(maxLength: 50)
+  choices: [FormChoiceInput!] @constraint(maxItems: 10)
+  optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
+}
+
+input FormGroupInput {
+  id: ID!
+  title: [LocalizedTextInput!] @constraint(maxItems: 10)
+  help: [LocalizedTextInput!] @constraint(maxItems: 10)
+  types: [ClientReportType!] @constraint(maxItems: 10)
+  fields: [FormFieldInput!]! @constraint(maxItems: 100)
+}
+
+input FormDefinitionInput {
+  title: [LocalizedTextInput!] @constraint(maxItems: 10)
+  intro: [LocalizedTextInput!] @constraint(maxItems: 10)
+  thanks: [LocalizedTextInput!] @constraint(maxItems: 10)
+  groups: [FormGroupInput!]! @constraint(maxItems: 50)
+}
+
+input SaveFormDraftInput {
+  "The `version` read; another one is `forms.errors.stale-version`."
+  version: Int!
+  definition: FormDefinitionInput!
+}
+
+extend type Project {
+  "The project's forms, by name. Needs `project:read`."
+  forms: [Form!]! @listSize(assumedSize: 20)
+}
+
+type Query {
+  "Needs `project:read`. 404 `forms.errors.not-found`; 409 `projects.errors.wrong-project`."
+  form(id: ID!, projectId: ID!): Form!
+  "Needs `project:read`."
+  formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
+}
+
+"""
+Every write needs `project:manage` and is refused on an archived project (409
+`forms.errors.project-archived`). A form of another project is 409
+`projects.errors.wrong-project`.
+"""
+type Mutation {
+  """
+  A form copied from a preset. 404 `projects.errors.not-found`; 409
+  `forms.errors.name-taken`, `forms.errors.too-many` (20 per project).
+  """
+  createForm(input: CreateFormInput!): Form!
+  "A copy of a form's draft, not published. Refused as `createForm`."
+  duplicateForm(id: ID!, projectId: ID!, name: String!): Form!
+  "404 `forms.errors.not-found`; 409 `forms.errors.name-taken`."
+  renameForm(id: ID!, projectId: ID!, name: String!): Form!
+  """
+  Replaces the draft, which may be incomplete. 409
+  `forms.errors.stale-version`; 400 `validation.errors.invalid-input`, each
+  issue's `params.id` naming the group or field it is about.
+  """
+  saveFormDraft(id: ID!, projectId: ID!, input: SaveFormDraftInput!): Form!
+  """
+  Freezes the draft as a new version, creating the project fields its
+  `newField`s ask for, all or nothing. 400 `validation.errors.invalid-input`
+  with every problem, as `saveFormDraft`; 409 `forms.errors.stale-version`
+  when a `version` given is not the form's.
+  """
+  publishForm(id: ID!, projectId: ID!, version: Int): Form!
+  "Brings the draft back to the published version. 409 `forms.errors.not-published`."
+  discardFormDraft(id: ID!, projectId: ID!): Form!
+  "Its versions are kept. 409 `forms.errors.in-use` while a widget key shows it."
+  deleteForm(id: ID!, projectId: ID!): Boolean!
+}

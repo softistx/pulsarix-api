@@ -1,0 +1,93 @@
+// The form a widget key shows, on /public/graphql (appended to
+// graphql/public.typedefs.ts). Texts are resolved to one string: the language
+// asked, else the form's main language. The list sizes are the real ones: at
+// most 8 groups and 30 fields a form.
+
+import { publicTypeDefs } from "./public.typedefs";
+import { publicAnswerTypeDefs } from "./public-answers.typedefs";
+
+export const publicFormTypeDefs = /* GraphQL */ `
+  extend type Query {
+    "What \`widgetConfig\` answers, and the published form of the key."
+    widgetForm(publicKey: String!): WidgetFormConfig!
+  }
+
+  type WidgetFormConfig {
+    projectName: String
+    locale: String!
+    enabled: Boolean!
+    "Whether to show the screenshot and file controls."
+    attachments: Boolean!
+    "Null: show the built-in form (no form on the key, or the key is not enabled)."
+    form: PublicForm
+  }
+
+  type PublicForm {
+    "The published version answers are sent with."
+    formVersionId: ID!
+    title: String!
+    intro: String
+    thanks: String
+    groups: [PublicFormGroup!]! @listSize(assumedSize: 8)
+  }
+
+  type PublicFormGroup {
+    id: ID!
+    title: String
+    help: String
+    "The request types it is shown for; empty is every type."
+    types: [ReportType!]! @listSize(assumedSize: 3)
+    fields: [PublicFormField!]! @listSize(assumedSize: 5)
+  }
+
+  "Where a field's answer goes: a property of the request, or a project field."
+  enum PublicFormSource {
+    title
+    description
+    type
+    impact
+    email
+    attachments
+    custom
+  }
+
+  "What a \`custom\` field takes."
+  enum PublicFieldKind {
+    text
+    number
+    date
+    singleChoice
+    multiChoice
+  }
+
+  type PublicFormField {
+    id: ID!
+    source: PublicFormSource!
+    "Set on \`custom\` fields only."
+    kind: PublicFieldKind
+    required: Boolean!
+    "Not drawn: the host page fills it by \`hostKey\`."
+    hidden: Boolean!
+    "A \`text\` answer drawn on several lines."
+    multiline: Boolean!
+    "The request types it is shown for; empty is every type."
+    types: [ReportType!]! @listSize(assumedSize: 3)
+    hostKey: String
+    label: String!
+    help: String
+    "What a choice field offers (\`type\`, \`impact\`, a custom choice); empty otherwise."
+    choices: [PublicFormChoice!]! @listSize(assumedSize: 10)
+  }
+
+  type PublicFormChoice {
+    "A request type or impact, else the project field's option id."
+    id: ID!
+    label: String!
+    "A custom field's option colour; null otherwise."
+    colour: String
+  }
+`;
+
+// The whole SDL of /public/graphql.
+export const publicSDL =
+  publicTypeDefs + publicFormTypeDefs + publicAnswerTypeDefs;

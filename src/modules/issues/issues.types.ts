@@ -38,6 +38,12 @@ export interface CreateIssueInput {
   priorityOrigin?: PriorityOrigin | null;
 }
 
+// One issue of `createMany`: a creation and the custom field values it starts
+// with (the intake's; GraphQL's `CreateIssueInput` has none).
+export type NewIssue = CreateIssueInput & {
+  fields?: readonly FieldValueInput[] | null;
+};
+
 export interface UpdateIssueInput {
   statusId?: string | null;
   title?: string | null;

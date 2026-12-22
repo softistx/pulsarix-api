@@ -1,6 +1,7 @@
 import type { Locale } from "./locale";
 import { automationsTexts } from "./texts.automations";
 import { fieldsTexts } from "./texts.fields";
+import { formsTexts } from "./texts.forms";
 import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
 import { projectsTexts } from "./texts.projects";
@@ -16,6 +17,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...projectsTexts.en,
     ...issuesTexts.en,
     ...fieldsTexts.en,
+    ...formsTexts.en,
     ...automationsTexts.en,
     ...sprintsTexts.en,
     ...workflowTexts.en,
@@ -126,6 +128,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...projectsTexts.fr,
     ...issuesTexts.fr,
     ...fieldsTexts.fr,
+    ...formsTexts.fr,
     ...automationsTexts.fr,
     ...sprintsTexts.fr,
     ...workflowTexts.fr,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type FieldIssue, invalid } from "../../../core/shared/errors";
+import { MAX_TEXT } from "../../fields/public";
 import { reportImpact, reportLocale, reportType } from "../models";
 import { stripControl } from "../utils/text.utils";
 
@@ -12,6 +13,24 @@ const text = (max: number) =>
     .string()
     .transform((value) => stripControl(value).trim())
     .pipe(z.string().min(1).max(max));
+
+// A form has at most 30 fields.
+const MAX_ANSWERS = 30;
+const MAX_CHOSEN = 50;
+
+const formAnswer = z.object({
+  fieldId: z.string().max(100),
+  text: z
+    .string()
+    .transform((value) => stripControl(value).trim())
+    .pipe(z.string().max(MAX_TEXT))
+    .nullish(),
+  number: z.number().nullish(),
+  date: z.string().max(40).nullish(),
+  optionIds: z.array(z.string().max(100)).max(MAX_CHOSEN).nullish(),
+  fromHost: z.boolean().nullish(),
+});
+export type FormAnswer = z.output<typeof formAnswer>;
 
 export const submitInput = z.object({
   title: text(200),
@@ -40,6 +59,9 @@ export const submitInput = z.object({
     .max(20)
     .nullish(),
   website: z.string().max(1_000).nullish(),
+  // The version of the key's form the reporter answered, and their answers.
+  formVersionId: z.string().max(100).nullish(),
+  answers: z.array(formAnswer).max(MAX_ANSWERS).nullish(),
   filledInMs: z.number().int().min(0),
   files: z
     .array(

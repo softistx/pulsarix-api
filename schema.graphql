@@ -652,6 +652,10 @@ type ClientReport {
   those who triage read it.
   """
   files: [ClientReportFile!]!
+  """
+  The custom form the request was sent with, as sent; null without one, or erased.
+  """
+  form: ClientReportForm
   id: ID!
   """What the reporter said about the impact, if anything."""
   impact: ClientReportImpact
@@ -693,6 +697,13 @@ type ClientReport {
   reporterName: String
   state: ClientReportState!
   """
+  The answers of `form` that fit a custom field of the project today, to
+  prefill `NewIssueFromReportInput.fields`: the field is still active and of
+  the kind asked, and a removed option is left out. Hidden and host-sent
+  answers are there too. Empty without a form. Needs `issue:write`.
+  """
+  suggestedFieldValues: [ClientReportSuggestedValue!]! @listSize(assumedSize: 30)
+  """
   The conversation, oldest first (the newest 200): the reporter's messages,
   the team's replies on this request and the public comments of its issues,
   each with its source. Internal comments never. Needs `issue:write`. Ask for it on one request, not on a list page.
@@ -702,6 +713,29 @@ type ClientReport {
   """What the reporter said it is, if anything."""
   type: ClientReportType
   userAgent: String
+}
+
+type ClientReportAnswer {
+  date: DateTime
+  fieldId: ID!
+  """The value was supplied by the host page, not typed by the reporter."""
+  fromHost: Boolean!
+  """The title of the field's group."""
+  group: String
+  """The form does not draw the field: the host page fills it."""
+  hidden: Boolean!
+  """Null for a predefined field, whose value is on the request itself."""
+  kind: CustomFieldKind
+  label: String!
+  number: Float
+  options: [ClientReportAnswerOption!]! @listSize(assumedSize: 10)
+  source: FormFieldSource!
+  text: String
+}
+
+type ClientReportAnswerOption {
+  id: ID!
+  label: String!
 }
 
 type ClientReportConnection {
@@ -815,6 +849,19 @@ input ClientReportFilter {
 }
 
 """
+A form and its answers as the reporter sent them: labels and options are kept.
+"""
+type ClientReportForm {
+  """In the form's order."""
+  answers: [ClientReportAnswer!]! @listSize(assumedSize: 30)
+  formId: ID!
+  """The form's name at the sending; empty when the form was deleted since."""
+  name: String!
+  versionId: ID!
+  versionNumber: Int!
+}
+
+"""
 How much the problem blocks the reporter. Prefills the priority at acceptance: blocking High, annoying Medium, minor Low.
 """
 enum ClientReportImpact {
@@ -840,6 +887,13 @@ enum ClientReportState {
   closed
   declined
   new
+}
+
+"""One answer of a request, as a value of a project custom field."""
+type ClientReportSuggestedValue {
+  """The issue types the field applies to; empty is every type."""
+  issueTypes: [IssueType!]! @listSize(assumedSize: 5)
+  value: CustomFieldValue!
 }
 
 type ClientReportThreadEntry {
@@ -963,6 +1017,14 @@ input CreateCustomFieldInput {
   types: [IssueType!] @constraint(maxItems: 20)
 }
 
+input CreateFormInput {
+  """Left out, the request's language."""
+  mainLanguage: Language
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  preset: FormPreset!
+  projectId: ID!
+}
+
 """
 `statusId` defaults to the first Backlog status, `type` to `task`. `dueDate`
 may not precede `startDate`; `assigneeId` must be a member; labels and the
@@ -1039,6 +1101,12 @@ input CreateWidgetKeyInput {
   allowedOrigins: [String!]! @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   """Default true."""
   attachmentsEnabled: Boolean
+  """
+  A published form of the project; left out or null is the built-in form.
+  Another is refused at `formId`: 404 `forms.errors.not-found`, 409
+  `forms.errors.not-published` or `projects.errors.wrong-project`.
+  """
+  formId: ID
   label: String! @constraint(minLength: 1, maxLength: 100)
   projectId: ID!
 }
@@ -1184,6 +1252,183 @@ scalar EmailAddress
 
 """One emoji, such as 👍."""
 scalar Emoji @specifiedBy(url: "https://www.unicode.org/reports/tr51/")
+
+type Form {
+  createdAt: DateTime!
+  draft: FormDefinition!
+  id: ID!
+  """The language every text is needed in at publication."""
+  mainLanguage: Language!
+  """Unique in the project, without regard to case or accents."""
+  name: String!
+  preset: FormPreset
+  projectId: ID!
+  """Null until the first publication."""
+  published: FormVersion
+  publishedAt: DateTime
+  """The draft differs from the published version, or there is none."""
+  unpublishedChanges: Boolean!
+  updatedAt: DateTime!
+  """Pass it back to `saveFormDraft`."""
+  version: Int!
+  """
+  The widget keys showing this form, revoked ones left out. Null without `intake:manage`, which reads keys.
+  """
+  widgetKeys: [WidgetKey!] @listSize(assumedSize: 5)
+}
+
+"""
+A choice of the `type` or `impact` field, by its `ClientReportType` or
+`ClientReportImpact` value, or the labels of a custom field's option, by its id.
+"""
+type FormChoice {
+  id: ID!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+input FormChoiceInput {
+  id: ID!
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+}
+
+"""A project field as it was when the version was published."""
+type FormCustomField {
+  kind: CustomFieldKind!
+  name: String!
+  options: [CustomFieldOption!]! @listSize(assumedSize: 5)
+}
+
+type FormDefinition {
+  groups: [FormGroup!]! @listSize(assumedSize: 8)
+  intro: [LocalizedText!]! @listSize(assumedSize: 2)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+input FormDefinitionInput {
+  groups: [FormGroupInput!]! @constraint(maxItems: 50)
+  intro: [LocalizedTextInput!] @constraint(maxItems: 10)
+  thanks: [LocalizedTextInput!] @constraint(maxItems: 10)
+  title: [LocalizedTextInput!] @constraint(maxItems: 10)
+}
+
+type FormField {
+  """The choices offered by `type` and `impact`."""
+  choices: [FormChoice!]! @listSize(assumedSize: 3)
+  """A version's `custom` fields only."""
+  customField: FormCustomField
+  """A `custom` field's project field; null while `newField` waits."""
+  customFieldId: ID
+  helps: [LocalizedText!]! @listSize(assumedSize: 2)
+  hidden: Boolean!
+  """The key the host page prefills it by."""
+  hostKey: String
+  """Unique in the form, chosen by the client, kept from draft to version."""
+  id: ID!
+  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  multiline: Boolean!
+  newField: FormNewField
+  optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
+  required: Boolean!
+  source: FormFieldSource!
+  """The request types it is shown for; empty is every type."""
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
+}
+
+input FormFieldInput {
+  choices: [FormChoiceInput!] @constraint(maxItems: 10)
+  customFieldId: ID
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  hidden: Boolean
+  hostKey: String @constraint(maxLength: 50)
+  id: ID!
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  multiline: Boolean
+  newField: FormNewFieldInput
+  optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
+  required: Boolean
+  source: FormFieldSource!
+  types: [ClientReportType!] @constraint(maxItems: 10)
+}
+
+enum FormFieldSource {
+  attachments
+  custom
+  description
+  email
+  impact
+  title
+  type
+}
+
+type FormGroup {
+  fields: [FormField!]! @listSize(assumedSize: 4)
+  help: [LocalizedText!]! @listSize(assumedSize: 2)
+  id: ID!
+  """Empty for an untitled group."""
+  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  types: [ClientReportType!]! @listSize(assumedSize: 3)
+}
+
+input FormGroupInput {
+  fields: [FormFieldInput!]! @constraint(maxItems: 100)
+  help: [LocalizedTextInput!] @constraint(maxItems: 10)
+  id: ID!
+  title: [LocalizedTextInput!] @constraint(maxItems: 10)
+  types: [ClientReportType!] @constraint(maxItems: 10)
+}
+
+"""
+The project field a publication is to create for a `custom` form field.
+"""
+type FormNewField {
+  kind: CustomFieldKind!
+  """Left out, the field's label in the form's main language."""
+  name: String
+  options: [FormNewFieldOption!]! @listSize(assumedSize: 5)
+}
+
+input FormNewFieldInput {
+  kind: CustomFieldKind!
+  name: String @constraint(maxLength: 100)
+  options: [FormNewFieldOptionInput!] @constraint(maxItems: 50)
+}
+
+type FormNewFieldOption {
+  colour: String!
+  id: ID!
+  label: String!
+}
+
+input FormNewFieldOptionInput {
+  colour: String @constraint(pattern: "^#[0-9a-fA-F]{6}$")
+  id: ID!
+  label: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+enum FormPreset {
+  bug
+  idea
+  minimal
+  question
+  report
+}
+
+"""A form a new one can be copied from."""
+type FormPresetSummary {
+  descriptions: [LocalizedText!]! @listSize(assumedSize: 2)
+  id: FormPreset!
+  names: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+"""A published state of a form. It never changes."""
+type FormVersion {
+  definition: FormDefinition!
+  id: ID!
+  number: Int!
+  publishedAt: DateTime!
+  publishedBy: ID!
+}
 
 """A GUID: 8-4-4-4-12 hexadecimal digits, with no version check."""
 scalar GUID
@@ -1656,6 +1901,18 @@ scalar LocalTime
 """A BCP 47 language tag in canonical form, such as fr-FR."""
 scalar Locale @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc5646")
 
+"""A text in one language."""
+type LocalizedText {
+  label: String!
+  language: Language!
+}
+
+"""A blank or missing `label` leaves the language out."""
+input LocalizedTextInput {
+  label: String
+  language: Language!
+}
+
 input LogIssueTimeInput {
   """Defaults to the chronix project's setting."""
   billable: Boolean
@@ -1714,6 +1971,11 @@ type Member {
   role: Role
 }
 
+"""
+Every write needs `project:manage` and is refused on an archived project (409
+`forms.errors.project-archived`). A form of another project is 409
+`projects.errors.wrong-project`.
+"""
 type Mutation {
   """
   Accepts a new report: an issue is made from it in the project's Triage
@@ -1844,6 +2106,11 @@ type Mutation {
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
   """
+  A form copied from a preset. 404 `projects.errors.not-found`; 409
+  `forms.errors.name-taken`, `forms.errors.too-many` (20 per project).
+  """
+  createForm(input: CreateFormInput!): Form!
+  """
   Makes an issue at the end of its status. Needs `issue:write`. 404
   `projects.errors.not-found`; 400 `validation.errors.invalid-input`
   (`title`, `statusId`, `assigneeId`, `labelIds`, `parentId`, `dueDate`); 409
@@ -1934,6 +2201,10 @@ type Mutation {
   """
   deleteComment(id: ID!, projectId: ID!): ID!
   """
+  Its versions are kept. 409 `forms.errors.in-use` while a widget key shows it.
+  """
+  deleteForm(id: ID!, projectId: ID!): Boolean!
+  """
   Deletes an issue; its children lose their parent. Answers its id. Needs
   `issue:delete` (admin, owner). The `projectId` is the project the
   caller works in: an issue of another one is refused with 409
@@ -1964,6 +2235,12 @@ type Mutation {
   identity (403 `auth.errors.step-up-required`).
   """
   disableSecondFactor: Boolean!
+  """
+  Brings the draft back to the published version. 409 `forms.errors.not-published`.
+  """
+  discardFormDraft(id: ID!, projectId: ID!): Form!
+  """A copy of a form's draft, not published. Refused as `createForm`."""
+  duplicateForm(id: ID!, name: String!, projectId: ID!): Form!
   """
   Changes the body or the `public` flag; the body's mentions are checked again.
   Needs `comment:write`, and being the author or an admin: 403
@@ -2060,6 +2337,13 @@ type Mutation {
   """
   planIssues(afterId: ID, beforeId: ID, ids: [ID!]! @constraint(minItems: 1, maxItems: 100), projectId: ID!, sprintId: ID): [Issue!]!
   """
+  Freezes the draft as a new version, creating the project fields its
+  `newField`s ask for, all or nothing. 400 `validation.errors.invalid-input`
+  with every problem, as `saveFormDraft`; 409 `forms.errors.stale-version`
+  when a `version` given is not the form's.
+  """
+  publishForm(id: ID!, projectId: ID!, version: Int): Form!
+  """
   Opens the session with a recovery code instead of the app's code; the code is
   spent. Same refusals as `confirmSecondFactor`.
   """
@@ -2076,6 +2360,8 @@ type Mutation {
   `conflict` too.
   """
   removeMember(id: ID!): ID!
+  """404 `forms.errors.not-found`; 409 `forms.errors.name-taken`."""
+  renameForm(id: ID!, name: String!, projectId: ID!): Form!
   """
   Sets the order of the active fields: `ids` are ALL of them, each once (400
   `validation.errors.invalid-input` on `ids` otherwise; 409
@@ -2163,6 +2449,12 @@ type Mutation {
   another one is refused with 409 `intake.errors.wrong-project`.
   """
   rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
+  """
+  Replaces the draft, which may be incomplete. 409
+  `forms.errors.stale-version`; 400 `validation.errors.invalid-input`, each
+  issue's `params.id` naming the group or field it is about.
+  """
+  saveFormDraft(id: ID!, input: SaveFormDraftInput!, projectId: ID!): Form!
   """
   Sets or clears custom field values, all or nothing; a field left out stays
   as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
@@ -2393,6 +2685,15 @@ scalar NegativeInt
 
 """One issue to make from a report."""
 input NewIssueFromReportInput {
+  """
+  Custom field values the issue starts with, checked and written as
+  `setIssueFields` does, at most once per field. A refusal is
+  `validation.errors.invalid-input` at `issues.<i>.fields.<j>` with the code
+  `setIssueFields` answers, and nothing is created. Left out, no value is set:
+  nothing is carried over from the report by itself (see
+  `ClientReport.suggestedFieldValues`).
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
   parentId: ID
   title: String! @constraint(minLength: 1, maxLength: 200)
   """
@@ -2562,6 +2863,8 @@ type Project {
   `includeArchived`, the archived ones follow, by name. Needs `project:read`.
   """
   fields(includeArchived: Boolean = false): [CustomField!]!
+  """The project's forms, by name. Needs `project:read`."""
+  forms: [Form!]! @listSize(assumedSize: 20)
   """
   A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none.
   """
@@ -2690,6 +2993,12 @@ type Query {
   membership; each section needs its own permission.
   """
   dashboard: Dashboard!
+  """
+  Needs `project:read`. 404 `forms.errors.not-found`; 409 `projects.errors.wrong-project`.
+  """
+  form(id: ID!, projectId: ID!): Form!
+  """Needs `project:read`."""
+  formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
   """
   The request's organisation's invitations, newest first, at most 100.
   Organisation admins and owners only (`member:manage`).
@@ -2883,6 +3192,12 @@ scalar SHA512 @specifiedBy(url: "https://csrc.nist.gov/pubs/fips/180-4/upd1/fina
 
 """An integer from -9007199254740991 to 9007199254740991."""
 scalar SafeInt
+
+input SaveFormDraftInput {
+  definition: FormDefinitionInput!
+  """The `version` read; another one is `forms.errors.stale-version`."""
+  version: Int!
+}
 
 enum SearchKind {
   issue
@@ -3323,11 +3638,15 @@ input UpdateViewerInput {
   language: Language
 }
 
-"""A field left out stays as it is; null is refused."""
+"""A field left out stays as it is; null is refused, but for `formId`."""
 input UpdateWidgetKeyInput {
   active: Boolean
   allowedOrigins: [String!] @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   attachmentsEnabled: Boolean
+  """
+  A published form of the project (refused as on creation); null goes back to the built-in form.
+  """
+  formId: ID
   label: String @constraint(minLength: 1, maxLength: 100)
 }
 
@@ -3436,6 +3755,10 @@ type WidgetKey {
   """
   attachmentsEnabled: Boolean!
   createdAt: DateTime!
+  """
+  The published form the widget shows with this key; null is the built-in form.
+  """
+  formId: ID
   id: ID!
   """
   When the identity secret was last generated; null if the key has none (reports then cannot be identified). The secret itself is never readable.

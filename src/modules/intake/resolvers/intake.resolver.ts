@@ -3,6 +3,7 @@ import { env } from "../../../config/env";
 import { requirePermission } from "../../../core/access";
 import { dataLoaders } from "../../data-loaders";
 import { serverTicketSecret } from "../intake.secret";
+import { suggestionsOf } from "../rules/suggestions.rules";
 import {
   countRequests,
   listRequests,
@@ -82,6 +83,7 @@ export const intakeResolvers: Resolvers = {
   },
   WidgetKey: {
     projectId: (key) => key.projectId.toHexString(),
+    formId: (key) => key.formId?.toHexString() ?? null,
     // Keys stored before v2 lack the counters (see attachmentsOn).
     attachmentsEnabled: (key) => attachmentsOn(key),
     uploads: (key) => key.uploads ?? 0,
@@ -90,6 +92,10 @@ export const intakeResolvers: Resolvers = {
       Object.entries(key.refusals ?? {})
         .map(([reason, count]) => ({ reason, count }))
         .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)),
+  },
+  Form: {
+    widgetKeys: (form, _, ctx) =>
+      dataLoaders(ctx).intake.formKeys.load(form._id.toHexString()),
   },
   Issue: {
     waitingClients: (issue, _, ctx) =>
@@ -122,6 +128,19 @@ export const intakeResolvers: Resolvers = {
       dataLoaders(ctx).intake.files.load(report._id.toHexString()),
     thread: async (report, _, ctx) =>
       teamThread((await triageOf(ctx)).mongo, report),
+    suggestedFieldValues: async (report, _, ctx) => {
+      // The team's, whatever parent the report comes from.
+      await requirePermission(ctx, "issue:write");
+      if (!report.form) return [];
+      const { forms, fields } = dataLoaders(ctx);
+      const [version, own] = await Promise.all([
+        forms.version.load(report.form.versionId),
+        fields.byProject.load(report.projectId.toHexString()),
+      ]);
+      return version
+        ? suggestionsOf(report.form.answers, version.definition, own)
+        : [];
+    },
     pendingFiles: (report, _, ctx) =>
       dataLoaders(ctx).intake.pending.load(report._id.toHexString()),
   },

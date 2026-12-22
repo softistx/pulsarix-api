@@ -4,9 +4,14 @@ import {
   registerCommentChange,
   registerCommentSource,
 } from "../comments/public";
+import { registerFormUsage } from "../forms/public";
 import { registerIssueChange } from "../issues/public";
 import intakeTypeDefs from "./graphql/intake.graphqls" with { type: "text" };
+import requestFormTypeDefs from "./graphql/request-form.graphqls" with {
+  type: "text",
+};
 import { clientMessages } from "./intake.comments";
+import { formShownByKey } from "./intake.forms";
 import {
   announceIssueChange,
   announcePublicReply,
@@ -40,6 +45,8 @@ registerCommentChange(announcePublicReply);
 registerIssueChange(announceIssueChange);
 registerCommentChange(mailPublicReply);
 registerIssueChange(mailStateChange);
+// A form a key shows cannot be deleted (intake.forms.ts).
+registerFormUsage(formShownByKey);
 
 // The intake: widget keys with their allowed origins (core database), the
 // client reports they bring in (organisation database), the team's inbox with
@@ -53,6 +60,7 @@ export const intakeModule = defineModule({
     "projects",
     "issues",
     "fields",
+    "forms",
     "comments",
     "activity",
     "attachments",
@@ -64,7 +72,7 @@ export const intakeModule = defineModule({
     clientReportMessages,
     clientReports,
   },
-  typeDefs: [intakeTypeDefs],
+  typeDefs: [intakeTypeDefs, requestFormTypeDefs],
   resolvers: intakeResolvers as never,
   // Keys are managed by admins; the inbox is worked with `issue:write`.
   permissions: ["intake:manage"],

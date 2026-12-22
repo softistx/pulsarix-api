@@ -1,6 +1,7 @@
 import type { RequestFilter } from "../rules/requests.rules";
 import type { PublicIntake } from "../services";
 import {
+  answersOfRequest,
   eraseMyData,
   markRequestRead,
   myRequests,
@@ -10,6 +11,7 @@ import {
   requestOf,
   resolveRequest,
   setRequestEmails,
+  widgetForm,
 } from "../services";
 import {
   type PublicContext,
@@ -42,8 +44,19 @@ export const reporterQuery = {
       await openSession(ctx.intake, args.publicKey, ctx.caller),
       args.id,
     ),
+  requestAnswers: async (
+    _: unknown,
+    args: { publicKey: string; id: string },
+    ctx: PublicContext,
+  ) =>
+    answersOfRequest(
+      await openSession(ctx.intake, args.publicKey, ctx.caller),
+      args.id,
+    ),
   widgetConfig: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
     ctx.intake.config(args.publicKey, ctx.caller),
+  widgetForm: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
+    widgetForm(ctx.intake, args.publicKey, ctx.caller),
 };
 
 export const reporterMutation = {

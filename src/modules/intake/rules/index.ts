@@ -7,4 +7,6 @@ export * from "./refusals.rules";
 export * from "./request-events.rules";
 export * from "./requests.rules";
 export * from "./submit-input.rules";
+export * from "./suggestions.rules";
 export * from "./uploads.rules";
+export * from "./widget-form.rules";

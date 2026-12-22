@@ -13,6 +13,23 @@ type FileTicket {
   ticket: String!
 }
 
+"""
+One field's answer: the value member of the field's kind, none for a predefined field.
+"""
+input FormAnswerInput {
+  """`YYYY-MM-DD`, or an ISO 8601 date-time."""
+  date: String
+  fieldId: ID!
+
+  """
+  Supplied by the host page. Left out: true for a hidden field, else false.
+  """
+  fromHost: Boolean
+  number: Float
+  optionIds: [ID!]
+  text: String
+}
+
 input MetadataEntryInput {
   key: String!
   value: String!
@@ -48,6 +65,81 @@ type MyRequests {
   unread: Int!
 }
 
+"""What a `custom` field takes."""
+enum PublicFieldKind {
+  date
+  multiChoice
+  number
+  singleChoice
+  text
+}
+
+type PublicForm {
+  """The published version answers are sent with."""
+  formVersionId: ID!
+  groups: [PublicFormGroup!]!
+  intro: String
+  thanks: String
+  title: String!
+}
+
+type PublicFormChoice {
+  """A custom field's option colour; null otherwise."""
+  colour: String
+
+  """A request type or impact, else the project field's option id."""
+  id: ID!
+  label: String!
+}
+
+type PublicFormField {
+  """
+  What a choice field offers (`type`, `impact`, a custom choice); empty otherwise.
+  """
+  choices: [PublicFormChoice!]!
+  help: String
+
+  """Not drawn: the host page fills it by `hostKey`."""
+  hidden: Boolean!
+  hostKey: String
+  id: ID!
+
+  """Set on `custom` fields only."""
+  kind: PublicFieldKind
+  label: String!
+
+  """A `text` answer drawn on several lines."""
+  multiline: Boolean!
+  required: Boolean!
+  source: PublicFormSource!
+
+  """The request types it is shown for; empty is every type."""
+  types: [ReportType!]!
+}
+
+type PublicFormGroup {
+  fields: [PublicFormField!]!
+  help: String
+  id: ID!
+  title: String
+
+  """The request types it is shown for; empty is every type."""
+  types: [ReportType!]!
+}
+
+"""
+Where a field's answer goes: a property of the request, or a project field.
+"""
+enum PublicFormSource {
+  attachments
+  custom
+  description
+  email
+  impact
+  title
+  type
+}
+
 """
 Who handles a request: a member by first name and picture, else the organisation.
 """
@@ -77,7 +169,18 @@ type Query {
   clientReportStatus(token: String): TrackedReport!
   myRequests(after: ID, filter: RequestFilter = OPEN, first: Int, publicKey: String!): MyRequests!
   request(id: ID!, publicKey: String!): RequestDetail!
+
+  """
+  The answers of one of the reporter's requests, without those the host supplied to hidden fields.
+  """
+  requestAnswers(id: ID!, publicKey: String!): [RequestAnswer!]!
+
+  """The same for the tracking page."""
+  trackingAnswers(token: String): [RequestAnswer!]!
   widgetConfig(publicKey: String!): WidgetConfig!
+
+  """What `widgetConfig` answers, and the published form of the key."""
+  widgetForm(publicKey: String!): WidgetFormConfig!
 }
 
 """
@@ -110,6 +213,22 @@ enum ReportType {
   bug
   question
   suggestion
+}
+
+type RequestAnswer {
+  date: String
+  fieldId: ID!
+  group: String
+
+  """Null for a predefined field, whose value is on the request itself."""
+  kind: PublicFieldKind
+  label: String!
+  number: Float
+
+  """The labels of the chosen options."""
+  options: [String!]!
+  source: PublicFormSource!
+  text: String
 }
 
 type RequestCounts {
@@ -237,6 +356,9 @@ type RequestSummary {
 }
 
 input SubmitClientReportInput {
+  """At most 30: the form's fields."""
+  answers: [FormAnswerInput!]
+
   """Optional: left out or blank, it is stored empty."""
   description: String
   email: String
@@ -246,6 +368,11 @@ input SubmitClientReportInput {
 
   """How long the form was open before it was sent, in milliseconds."""
   filledInMs: Int!
+
+  """
+  The `formVersionId` of the form the reporter answered; `answers` needs it.
+  """
+  formVersionId: ID
   impact: ReportImpact
   locale: String
   metadata: [MetadataEntryInput!]
@@ -319,6 +446,19 @@ type WidgetConfig {
   """Whether to show the screenshot and file controls."""
   attachments: Boolean!
   enabled: Boolean!
+  locale: String!
+  projectName: String
+}
+
+type WidgetFormConfig {
+  """Whether to show the screenshot and file controls."""
+  attachments: Boolean!
+  enabled: Boolean!
+
+  """
+  Null: show the built-in form (no form on the key, or the key is not enabled).
+  """
+  form: PublicForm
   locale: String!
   projectName: String
 }

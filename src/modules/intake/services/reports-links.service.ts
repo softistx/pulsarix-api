@@ -6,6 +6,7 @@ import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
   assertProjectWritable,
   type CreateIssueInput,
+  type FieldValueInput,
   type IssuesService,
   issueNotFound,
 } from "../../issues/public";
@@ -31,6 +32,7 @@ export interface NewIssueInput {
   title: string;
   type?: CreateIssueInput["type"] | null | undefined;
   parentId?: string | null | undefined;
+  fields?: readonly FieldValueInput[] | null | undefined;
 }
 
 // What the links service takes from the inbox's service.
@@ -85,6 +87,7 @@ export class ReportLinks {
         ...prefill,
         ...(input.type && { type: input.type }),
         ...(input.parentId && { parentId: input.parentId }),
+        ...(input.fields && { fields: input.fields }),
       })),
       async (tx) => {
         if (report.state === "new") {

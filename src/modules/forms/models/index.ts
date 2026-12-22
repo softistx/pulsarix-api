@@ -1,0 +1,13 @@
+// The names codegen maps to: a stored shape and its GraphQL type share a name.
+export type {
+  CustomSnapshot as CustomSnapshotDocument,
+  FormChoice as FormChoiceDocument,
+  FormDefinition as FormDefinitionDocument,
+  FormField as FormFieldDocument,
+  FormGroup as FormGroupDocument,
+  LocalizedText as LocalizedTextDocument,
+  NewField as NewFieldDocument,
+} from "./definition.model";
+export * from "./definition.model";
+export * from "./form-versions.model";
+export * from "./forms.model";

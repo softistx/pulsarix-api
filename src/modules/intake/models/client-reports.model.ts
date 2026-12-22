@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import { accountId, actors } from "../../../core/shared/actors";
 import { publicState } from "../../projects/public";
+import { requestForm } from "./request-form.model";
 
 export const reportState = z.enum(["new", "accepted", "declined", "closed"]);
 export type ReportState = z.infer<typeof reportState>;
@@ -88,6 +89,9 @@ export const clientReports = defineCollection({
       )
       .max(20)
       .default([]),
+    // Null for a request sent without a custom form, or erased by its
+    // reporter; absent on those stored before forms.
+    form: requestForm.nullish(),
     decidedBy: accountId.nullable().default(null),
     decidedAt: z.date().nullable().default(null),
     closedAt: z.date().nullable().default(null),

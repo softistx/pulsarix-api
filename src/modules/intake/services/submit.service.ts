@@ -163,17 +163,24 @@ export class PublicIntake {
   }
 
   async config(publicKey: string, caller: Caller): Promise<WidgetConfig> {
+    return (await this.opened(publicKey, caller)).config;
+  }
+
+  // The key admitted, its organisation's database and its configuration: also
+  // the form's read (services/widget-form.service.ts).
+  async opened(publicKey: string, caller: Caller) {
     const key = await this.admit(publicKey, caller);
     this.touch(key);
     const mongo = await this.databaseOf(key);
     const project = await mongo.db.projects.findById(key.projectId);
     const enabled = key.active && !!project && !project.archivedAt;
-    return {
+    const config: WidgetConfig = {
       projectName: enabled && project ? project.name : null,
       locale: caller.language,
       enabled,
       attachments: enabled && attachmentsOn(key),
     };
+    return { key, mongo, config };
   }
 
   async submit(
