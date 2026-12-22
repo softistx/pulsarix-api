@@ -29,6 +29,13 @@ export class RuleParts {
 
   async trigger(input: AutomationTriggerInput): Promise<Trigger> {
     const none = { fromStatusId: null, toStatusId: null, field: null };
+    for (const kind of [
+      "dueDatePassed",
+      "sprintStarted",
+      "sprintClosed",
+    ] as const) {
+      if (input[kind]) return { ...none, kind };
+    }
     if (input.issueCreated) return { ...none, kind: "issueCreated" };
     if (input.statusChanged) {
       const { fromStatusId, toStatusId } = input.statusChanged;

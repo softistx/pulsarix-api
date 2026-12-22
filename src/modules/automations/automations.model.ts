@@ -11,6 +11,9 @@ export const triggerKind = z.enum([
   "issueCreated",
   "statusChanged",
   "fieldChanged",
+  "dueDatePassed",
+  "sprintStarted",
+  "sprintClosed",
 ]);
 export type TriggerKind = z.infer<typeof triggerKind>;
 
@@ -73,6 +76,10 @@ export const automationRules = defineCollection({
     name: z.string().trim().min(1).max(100),
     nameKey: z.string(),
     enabled: z.boolean(),
+    // Since when the rule has been waiting for its trigger: set when it is
+    // made, switched back on or given another kind of trigger.
+    // `dueDatePassed` leaves alone the due days before it.
+    armedAt: z.date(),
     trigger,
     conditions: z.array(condition).default([]),
     actions: z.array(action),
@@ -101,8 +108,9 @@ const step = z.object({
 // How long a run is kept, in seconds: 30 days.
 export const RUN_TTL = 30 * 24 * 60 * 60;
 
-// One rule's run for one activity (unique, so a retried job does not repeat
-// it). `outcome` is null while it is running; `actions` are the rule's as the
+// One rule's run for one occurrence of its trigger. `key` names the occurrence
+// (`eventKey` of automations.rules.ts) and is unique per rule, so a job that is
+// retried or enqueued again does not repeat it. `outcome` is null while it is running; `actions` are the rule's as the
 // run started, so that a retry resumes the same list after `steps`.
 export const automationRuns = defineCollection({
   name: "automationRuns",
@@ -112,7 +120,7 @@ export const automationRuns = defineCollection({
     projectId: objectId(),
     issueId: objectId(),
     issueKey: z.string(),
-    activityId: objectId(),
+    key: z.string(),
     at: z.date(),
     outcome: outcome.nullable().default(null),
     actions: z.array(action).default([]),
@@ -123,9 +131,9 @@ export const automationRuns = defineCollection({
   actors,
   indexes: [
     {
-      key: { ruleId: 1, activityId: 1 },
+      key: { ruleId: 1, key: 1 },
       unique: true,
-      name: "automationRuns_ruleIdActivityIdUnique",
+      name: "automationRuns_ruleIdKeyUnique",
     },
     { key: { ruleId: 1, _id: -1 }, name: "automationRuns_ruleId" },
     {

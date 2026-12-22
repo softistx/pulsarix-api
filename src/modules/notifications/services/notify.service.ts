@@ -12,7 +12,7 @@ export interface MembersNotice {
   organisationId: string;
   recipientIds: readonly string[];
   actorId: string;
-  activityId: ObjectId;
+  activityId: ObjectId | null;
   dedupeKey: string;
   issue: {
     _id: ObjectId;

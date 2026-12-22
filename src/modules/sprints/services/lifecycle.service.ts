@@ -11,6 +11,7 @@ import {
   sprintNotPlanned,
   sprintWrongProject,
 } from "../sprints.errors";
+import { type SprintEvent, sprintEvent } from "../sprints.events";
 import type { SprintDocument } from "../sprints.model";
 import { datesIssues } from "../sprints.rules";
 import {
@@ -56,7 +57,8 @@ export class SprintLifecycle {
     const current = await this.project.byId(id, projectId);
     return this.project.inProject(
       current.projectId,
-      async ({ tx, project, changed }) => {
+      async (run) => {
+        const { tx, project, changed } = run;
         const sprint = await this.plannedOf(tx, current._id);
         const endDate =
           input.endDate ??
@@ -83,9 +85,31 @@ export class SprintLifecycle {
           updated,
           changesBetween(sprint, updated, STARTED),
         );
+        const scope = await tx.db.issues.findMany({
+          filter: { sprintId: sprint._id },
+          sort: { planRank: 1 },
+        });
+        await this.announce(run, updated, "started", scope);
         return updated;
       },
       { enabled: true },
+    );
+  }
+
+  private async announce(
+    { tx, after }: SprintWork,
+    sprint: SprintDocument,
+    event: SprintEvent["event"],
+    issues: readonly { _id: ObjectId }[],
+  ): Promise<void> {
+    after(
+      await sprintEvent(tx as never, {
+        organisationId: this.project.organisationId,
+        projectId: sprint.projectId,
+        sprintId: sprint._id,
+        event,
+        issueIds: issues.map((issue) => issue._id),
+      }),
     );
   }
 
@@ -134,7 +158,11 @@ export class SprintLifecycle {
         "close",
         new Date(),
       );
-      const completedPoints = await this.moveUnfinished(run, sprint, input);
+      const { completedPoints, scope } = await this.moveUnfinished(
+        run,
+        sprint,
+        input,
+      );
       const updated = await tx.db.sprints.update(sprint._id, {
         state: "closed",
         closedAt: new Date(),
@@ -145,17 +173,19 @@ export class SprintLifecycle {
         updated,
         changesBetween(sprint, updated, ["state", "completedPoints"]),
       );
+      await this.announce(run, updated, "closed", scope);
       return updated;
     });
   }
 
   // Sends the issues that are not done or cancelled to the next sprint or the
-  // backlog; returns the points of the done ones.
+  // backlog; returns the points of the done ones, and the issues the sprint
+  // held before the move.
   private async moveUnfinished(
     run: SprintWork,
     sprint: SprintDocument,
     input: CloseInput,
-  ): Promise<number> {
+  ): Promise<{ completedPoints: number; scope: { _id: ObjectId }[] }> {
     const { tx, after } = run;
     const statuses = await tx.db.statuses.findMany({
       filter: { projectId: sprint.projectId },
@@ -181,7 +211,12 @@ export class SprintLifecycle {
       );
       after((await planning.place(tx, unfinished, target)).later);
     }
-    return pointsOf(all.filter((issue) => stateOf(issue) === "done"));
+    return {
+      completedPoints: pointsOf(
+        all.filter((issue) => stateOf(issue) === "done"),
+      ),
+      scope: all,
+    };
   }
 
   // The planned sprint that takes the unfinished issues: the one named, or the

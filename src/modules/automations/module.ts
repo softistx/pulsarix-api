@@ -1,8 +1,12 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { defineCodes } from "../../i18n/define-codes";
 import { registerActivityRecorded } from "../activity/public";
+import { registerSprintEvent } from "../sprints/public";
 import automationsTypeDefs from "./automations.graphqls" with { type: "text" };
-import { enqueueAutomations } from "./automations.matcher";
+import {
+  enqueueAutomations,
+  enqueueSprintAutomations,
+} from "./automations.matcher";
 import { automationRules, automationRuns } from "./automations.model";
 import { automationsResolvers } from "./automations.resolver";
 
@@ -11,6 +15,8 @@ import { automationsResolvers } from "./automations.resolver";
 registerActivityRecorded((mongo, recorded) =>
   enqueueAutomations(mongo, recorded),
 );
+// So may the start and the close of a sprint, on each of its issues.
+registerSprintEvent((mongo, sprint) => enqueueSprintAutomations(mongo, sprint));
 
 // A project's automation rules and their run log. It owns no permission:
 // reading follows `project:read`, writing `project:manage`.
@@ -25,6 +31,7 @@ export const automationsModule = defineModule({
     "comments",
     "activity",
     "notifications",
+    "sprints",
   ],
   collections: { automationRules, automationRuns },
   typeDefs: [automationsTypeDefs],

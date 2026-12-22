@@ -1,7 +1,7 @@
 import { GraphQLError } from "graphql";
 import type { ObjectId } from "mongodb";
 import type { AnyDb } from "../../config/db";
-import { addDays, dayIn } from "../../core/shared/days";
+import { addDays, dayIn, startOfDay } from "../../core/shared/days";
 import { CommentsService } from "../comments/public";
 import type { ValueInput } from "../fields/public";
 import { IssuesService } from "../issues/public";
@@ -49,7 +49,7 @@ export interface EffectTarget {
   actorId: string;
   // The activity that caused the effects, and a key unique to this execution:
   // a `notify` repeated under the same key tells nobody twice.
-  cause: { activityId: ObjectId; key: string };
+  cause: { activityId: ObjectId | null; key: string };
   now?: (() => Date) | undefined;
 }
 
@@ -163,8 +163,10 @@ async function apply(
   }
   if (effect.dueInDays !== null && effect.dueInDays !== undefined) {
     const today = dayIn(target.timeZone, target.now?.() ?? new Date());
-    const dueDate = new Date(
-      `${addDays(today, effect.dueInDays)}T00:00:00.000Z`,
+    // The day's local midnight: the day the screens read back.
+    const dueDate = startOfDay(
+      target.timeZone,
+      addDays(today, effect.dueInDays),
     );
     if (sameDay(issue.dueDate, dueDate)) return skipped;
     return update({ dueDate });

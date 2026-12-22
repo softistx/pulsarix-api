@@ -1,6 +1,7 @@
 import { serverAuth } from "../../config/auth";
 import { coreMongo, tenancy } from "../../config/db";
 import { realtime } from "../../config/redis";
+import { enqueueDueDates } from "./automations.due";
 import { type EngineDeps, runAutomations } from "./automations.engine";
 
 function serverEngineDeps(): EngineDeps {
@@ -31,5 +32,9 @@ export function startAutomationWorker(log = console.warn) {
     { concurrency: 2 },
   );
   worker.on("error", (error) => log("automation runs worker", error));
+  const due = realtime.queues?.automationDueDates?.work(async () => {
+    await enqueueDueDates(tenancy);
+  });
+  due?.on("error", (error) => log("automation due dates worker", error));
   return worker;
 }
