@@ -5,6 +5,9 @@ import { manager } from "./workflow.resolver-support";
 import { applicable, verdict } from "./workflow.rules";
 
 export const workflowResolvers: Resolvers = {
+  Query: {
+    workflowRuns: () => ({ nodes: [], endCursor: null, hasNextPage: false }),
+  },
   Mutation: {
     setWorkflow: async (_, { projectId, type, input }, ctx) =>
       (await manager(ctx)).set(projectId, type ?? null, input),
@@ -25,11 +28,13 @@ export const workflowResolvers: Resolvers = {
       ]);
       const workflow = applicable(workflows, typeOf(issue));
       const from = issue.statusId.toHexString();
-      return statuses.filter(
-        (status) =>
-          status.id !== from &&
-          verdict(workflow, from, status.id) === "allowed",
-      );
+      return statuses
+        .filter(
+          (status) =>
+            status.id !== from &&
+            verdict(workflow, from, status.id) === "allowed",
+        )
+        .map((status) => ({ status, blockedBy: [] }));
     },
   },
   Workflow: {
@@ -50,6 +55,8 @@ export const workflowResolvers: Resolvers = {
         id: t.id.toHexString(),
         from: t.from?.toHexString() ?? null,
         to: t.to.toHexString(),
+        conditions: [],
+        effects: [],
       })),
   },
 };

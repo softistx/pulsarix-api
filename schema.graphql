@@ -1328,9 +1328,9 @@ type Issue {
   timeSpent: TimeSpent!
   title: String!
   """
-  The statuses this issue may move to now, its own excluded, in the project's order.
+  Where the transition rules let this issue go, its own status excluded, in the project's order.
   """
-  transitions: [Status!]!
+  transitions: [IssueTransition!]!
   """An issue stored before the types reads as `task`."""
   type: IssueType!
   updatedAt: DateTime!
@@ -1571,6 +1571,15 @@ type IssueTimer {
   On `startIssueTimer`: the seconds of the timer this one replaced (chronix saves it), null when none ran. Always null on `myRunningTimer`.
   """
   stoppedSeconds: Int
+}
+
+"""
+A status the transition rules let an issue move to. `blockedBy` lists the
+conditions that do not hold now, for the viewer; empty when the move passes.
+"""
+type IssueTransition {
+  blockedBy: [WorkflowCondition!]!
+  status: Status!
 }
 
 """
@@ -2163,8 +2172,10 @@ type Mutation {
   setSecondFactorRequired(required: Boolean!): Organisation!
   """
   Sets the workflow of an issue `type`, or the project's own (`type` left out).
-  Needs `project:manage`. Refused: `workflow.errors.invalid`,
-  `workflow.errors.stale-version`.
+  Needs `project:manage`. Refused: `workflow.errors.invalid` (a bad condition
+  or effect at its path, as `transitions.0.effects.1.assign.memberId`),
+  `workflow.errors.stale-version`. A move refused by a condition is
+  `workflow.errors.condition-failed` (409, params `to` and `condition`).
   """
   setWorkflow(input: WorkflowInput!, projectId: ID!, type: IssueType): Workflow!
   """
@@ -2769,6 +2780,10 @@ type Query {
   Needs `intake:manage` (admin, owner). 404 `projects.errors.not-found`.
   """
   widgetKeys(projectId: ID!): [WidgetKey!]!
+  """
+  The runs of a project's transitions, newest first (`first` 1 to 100, default 50). Needs `project:read`.
+  """
+  workflowRuns(after: String, first: Int = 50, projectId: ID!): WorkflowRunConnection!
 }
 
 """A CSS rgb() color, such as rgb(255, 0, 0)."""
@@ -3449,6 +3464,44 @@ type Workflow {
 }
 
 """
+The members of `kind` are set, the others null. `requiredField`: `field`. `role`: `roles`.
+"""
+type WorkflowCondition {
+  """
+  `assigneeId`, `dueDate`, `startDate`, `priority` (`none` is not filled),
+  `points`, `description`, `labelIds` or `fields.<custom field id>`.
+  """
+  field: String
+  kind: WorkflowConditionKind!
+  roles: [Role!]
+}
+
+"""
+Exactly one member. `requiredField` holds when the field cannot be filled (a
+deleted or archived custom field, one that does not apply to the issue's type,
+points of an epic or a sub-task).
+"""
+input WorkflowConditionInput @oneOf {
+  """`true`. Every sub-issue is done or cancelled; none holds."""
+  childrenDone: Boolean
+  requiredField: WorkflowRequiredFieldInput
+  role: WorkflowRoleInput
+}
+
+enum WorkflowConditionKind {
+  childrenDone
+  requiredField
+  role
+}
+
+"""Exactly one member."""
+input WorkflowEffectInput @oneOf {
+  assign: AutomationAssignInput
+  comment: AutomationCommentInput
+  setField: AutomationSetFieldInput
+}
+
+"""
 The whole workflow, which replaces the previous one. A type's needs `statusIds`,
 a non-empty subset of the project's; the project's own takes every status and
 leaves them out. Transitions name statuses of the workflow only.
@@ -3462,17 +3515,64 @@ input WorkflowInput {
   version: Int
 }
 
+input WorkflowRequiredFieldInput {
+  """As `WorkflowCondition.field`."""
+  field: String! @constraint(maxLength: 100)
+}
+
+input WorkflowRoleInput {
+  """The mover's organisation role must be one of these."""
+  roles: [Role!]! @constraint(minItems: 1, maxItems: 4)
+}
+
+"""
+One move whose transition had effects. Kept 30 days. The effects run as the
+automation actor; `outcome` is `failed` when at least one step failed.
+"""
+type WorkflowRun {
+  at: DateTime!
+  """
+  The first failed step's error code, or `automations.errors.interrupted`; null otherwise.
+  """
+  error: String
+  id: ID!
+  issueId: ID!
+  """The issue's key at that time; the run outlives the issue."""
+  issueKey: String!
+  outcome: AutomationOutcome!
+  projectId: ID!
+  steps: [AutomationRunStep!]!
+  transitionId: ID!
+}
+
+type WorkflowRunConnection {
+  """Pass it as `after` for the next page; null on the last."""
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [WorkflowRun!]!
+}
+
 """
 One move a workflow allows, from a status to another. `from` null is from any
 status.
 """
 type WorkflowTransition {
+  """All must hold for the move; none means none."""
+  conditions: [WorkflowCondition!]!
+  """
+  Applied after the move commits, in order: `assign`, `setField` or `comment`.
+  """
+  effects: [AutomationAction!]!
   from: ID
   id: ID!
   to: ID!
 }
 
 input WorkflowTransitionInput {
+  """Left out is none."""
+  conditions: [WorkflowConditionInput!] @constraint(maxItems: 10)
+  """Left out is none."""
+  effects: [WorkflowEffectInput!] @constraint(maxItems: 10)
   """Null or left out is from any status."""
   from: ID
   to: ID!
