@@ -11,7 +11,7 @@ import {
   fileRefusal,
   type ReportFilesAccess,
 } from "../intake.files.kinds";
-import { organisationFolder } from "../services";
+import { organisationFolder } from "../utils/file-objects.utils";
 
 export interface ReportFilesRoutesOptions<Requires extends object>
   extends ReportFilesAccess<Requires> {

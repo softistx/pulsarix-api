@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { combineMapped, isWaitingState } from "./client-state.rules";
+import { ObjectId } from "mongodb";
+import {
+  combineMapped,
+  derivePublicState,
+  isWaitingState,
+} from "./client-state.rules";
 
 describe("combineMapped", () => {
   test("nothing readable is null", () => {
@@ -37,5 +42,41 @@ describe("isWaitingState", () => {
     expect(isWaitingState("inProgress")).toBe(true);
     expect(isWaitingState("resolved")).toBe(false);
     expect(isWaitingState("declined")).toBe(false);
+  });
+});
+
+describe("derivePublicState", () => {
+  test("the order rule of plan §19", () => {
+    const base = { state: "accepted" as const };
+    const at = (n: number) => new Date(2026, 0, n);
+    expect(derivePublicState({ state: "new" }, null)).toBe("received");
+    expect(derivePublicState(base, "inProgress")).toBe("inProgress");
+    expect(derivePublicState({ state: "declined" }, "resolved")).toBe(
+      "declined",
+    );
+    expect(derivePublicState(base, "declined")).toBe("declined");
+    const resolved = { ...base, resolvedByReporterAt: at(2) };
+    expect(derivePublicState(resolved, "inProgress")).toBe("resolved");
+    // Reopened: in progress until the issue's mapped state changes.
+    const reopened = {
+      ...resolved,
+      reopenedAt: at(3),
+      reopenedFrom: "received" as const,
+    };
+    expect(derivePublicState(reopened, "received")).toBe("inProgress");
+    expect(derivePublicState(reopened, "resolved")).toBe("resolved");
+    // Resolved again after the reopen.
+    expect(
+      derivePublicState(
+        { ...reopened, resolvedByReporterAt: at(4) },
+        "received",
+      ),
+    ).toBe("resolved");
+    // Its issue was deleted: settled, not "received".
+    expect(derivePublicState({ ...base, issueId: new ObjectId() }, null)).toBe(
+      "resolved",
+    );
+    // Declined wins over a reporter's resolve.
+    expect(derivePublicState(resolved, "declined")).toBe("declined");
   });
 });

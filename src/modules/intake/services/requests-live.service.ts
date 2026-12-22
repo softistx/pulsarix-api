@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import type { PublicState } from "../../projects/public";
+import { sumOf } from "../utils/counts.utils";
 import { handlersOf, type PublicHandler } from "./handler.service";
 import { eventsOf, type RequestEvent } from "./request-events.service";
 import { reportsOf } from "./requests-read.service";
@@ -29,9 +30,6 @@ export interface UnreadLedger {
   update(id: string): Promise<{ update: RequestUpdate; total: number } | null>;
 }
 
-const sum = (counts: Iterable<number>) =>
-  [...counts].reduce((total, n) => total + n, 0);
-
 export async function openLedger(
   session: Session,
   opened: Date = new Date(),
@@ -41,7 +39,7 @@ export async function openLedger(
   const reports = await reportsOf(session);
   const counts = new Map(await unreadOf(session.mongo, reports));
   return {
-    total: () => sum(counts.values()),
+    total: () => sumOf(counts.values()),
     async update(id) {
       const _id = /^[0-9a-f]{24}$/.test(id) ? new ObjectId(id) : null;
       const report = _id
@@ -74,7 +72,7 @@ export async function openLedger(
           handler: handlers.get(id) as PublicHandler,
           events: fresh,
         },
-        total: sum(counts.values()),
+        total: sumOf(counts.values()),
       };
     },
   };

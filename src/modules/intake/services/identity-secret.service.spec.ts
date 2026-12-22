@@ -10,7 +10,7 @@ import {
 } from "~/identity";
 import { codeOfBody, goodReport, intakeKit } from "~/intake";
 import { coreMongo } from "../../../config/db";
-import { reporterKeyOf } from "./identity.service";
+import { reporterKeyOf } from "../utils/identity-token.utils";
 
 describe("generateWidgetIdentitySecret", () => {
   test("shows the secret once and stores only its sealed form", async () => {

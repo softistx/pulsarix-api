@@ -8,9 +8,9 @@ import { tenancy } from "../../../config/db";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
 import type { Media } from "../../attachments/public";
 import { REQUEST_FILES_PATH } from "../intake.http";
-import { fileObjectKeys } from "../services/files-storage.service";
 import { IDENTITY_HEADER } from "../services/identity.service";
 import type { IntakeMongo } from "../services/submit.service";
+import { fileObjectKeys } from "../utils/file-objects.utils";
 
 // A17: the thumbnail route of the request thread (plan §19).
 

@@ -1,5 +1,6 @@
 import type { AppTenancy, ModuleMongo } from "../../../config/db";
 import type { Media } from "../../attachments/public";
+import { PENDING_SLOT_MINUTES } from "../rules/uploads.rules";
 import { sweepFiles, sweepReportFiles } from "./files-sweep.service";
 import { releaseStranded } from "./files-team.service";
 
@@ -9,7 +10,6 @@ import { releaseStranded } from "./files-team.service";
 // An accepted report's files stay with its issue, until the issue is deleted.
 export const DECLINED_FILES_DAYS = 7;
 export const UNTRIAGED_FILES_DAYS = 90;
-export const PENDING_SLOT_MINUTES = 15;
 const DAY_MS = 86_400_000;
 const PAGE_SIZE = 500;
 

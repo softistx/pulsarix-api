@@ -12,15 +12,17 @@ import {
   type SubmittedReport,
   submitInput,
 } from "../rules/submit-input.rules";
+import { sealTrackingToken } from "../utils/identity-secrets.utils";
 import { newReportFields, reporterEmailOf } from "../utils/reports.utils";
+import { decoyTickets, ticketExpiry } from "../utils/slot-tickets.utils";
 import {
   checkedFilesOf,
   limitReporter,
   mailTracking,
 } from "../utils/submit.utils";
 import { newTrackingToken } from "../utils/token.utils";
-import { identifyCaller, sealTrackingToken } from "./identity.service";
-import { decoyTickets, reserveSlots, ticketExpiry } from "./slots.service";
+import { identifyCaller } from "./identity.service";
+import { reserveSlots } from "./slots.service";
 import type { PublicIntake } from "./submit.service";
 
 // The report, its tickets and what follows it (the live event, the e-mail).

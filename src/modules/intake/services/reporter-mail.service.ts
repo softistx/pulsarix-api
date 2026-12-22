@@ -11,13 +11,13 @@ import type {
 } from "../intake.types";
 import { UNSUBSCRIBE_PATH, unsubscribeToken } from "../intake.unsubscribe";
 import type { ClientReportDocument } from "../models";
+import { openTrackingToken } from "../utils/identity-secrets.utils";
 import {
   clip,
   hostPageLink,
   reporterMailKey,
   wantsMail,
 } from "../utils/mail.utils";
-import { openTrackingToken } from "./identity.service";
 import { publicStateOf } from "./public-state.service";
 import { repliesOf } from "./replies.service";
 

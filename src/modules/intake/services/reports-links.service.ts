@@ -18,9 +18,9 @@ import {
 } from "../intake.errors";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument } from "../models";
+import { prefillOf } from "../rules/prefill.rules";
 import { isSettled, settleReport } from "./closing.service";
 import { linkedIssueIds } from "./linked-reports.service";
-import { prefillOf } from "./prefill.service";
 import { claimReport } from "./report-claim.service";
 import { refreshIssueWaiting } from "./waiting.service";
 

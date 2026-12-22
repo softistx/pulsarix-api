@@ -6,9 +6,9 @@ import { reportNotFound, reportWrongProject } from "../intake.errors";
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument } from "../models";
+import { prefillOf } from "../rules/prefill.rules";
 import { releaseFiles } from "./files-team.service";
 import { scheduleReporterMails } from "./notify.service";
-import { prefillOf } from "./prefill.service";
 import { type ClaimExtra, claimReport } from "./report-claim.service";
 import { type NewIssueInput, ReportLinks } from "./reports-links.service";
 

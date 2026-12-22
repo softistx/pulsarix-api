@@ -2,45 +2,10 @@ import type { ObjectId } from "mongodb";
 import type { ModuleMongo } from "../../../config/db";
 import { type PublicState, publicStateOfStatus } from "../../projects/public";
 import type { ClientReportDocument } from "../models";
-import { combineMapped } from "../rules/client-state.rules";
+import { combineMapped, derivePublicState } from "../rules/client-state.rules";
 import { linkedIssueIds } from "./linked-reports.service";
 
 type StateMongo = ModuleMongo<"intake">;
-
-// The pieces of a report its public state is read from (plan §19, "Public
-// states"). Reports stored before widget v3 lack the reporter's marks.
-type Derivable = Pick<ClientReportDocument, "state"> &
-  Partial<Pick<ClientReportDocument, "issueId">> &
-  Partial<
-    Pick<
-      ClientReportDocument,
-      "resolvedByReporterAt" | "reopenedAt" | "reopenedFrom"
-    >
-  >;
-
-// A report's public state, in order. `mapped` is the public state of the
-// report's linked issues together (`combineMapped`, A24), null when it has no
-// issue:
-//  1. declined when the report was declined, or all its issues are declined;
-//  2. resolved when the reporter resolved it and has not reopened since;
-//  3. in progress after a reopen, until the issues' mapped state next changes
-//     (it is no longer the one they had at the reopen);
-//  4. otherwise the issues' mapped state, or received (no issue yet).
-export function derivePublicState(
-  report: Derivable,
-  mapped: PublicState | null,
-): PublicState {
-  if (report.state === "declined" || mapped === "declined") return "declined";
-  const resolved = report.resolvedByReporterAt ?? null;
-  const reopened = report.reopenedAt ?? null;
-  if (resolved && (!reopened || reopened < resolved)) return "resolved";
-  if (reopened && (report.reopenedFrom ?? null) === mapped) {
-    return "inProgress";
-  }
-  // An issue that was set but is gone: the request was settled with it.
-  if (mapped === null && report.issueId) return "resolved";
-  return mapped ?? "received";
-}
 
 // The public state of each issue's status, keyed by the issue's hex id (an
 // unknown issue or status maps to null). One read of the issues, one of the

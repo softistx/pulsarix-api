@@ -6,12 +6,12 @@ import { fileNotFound } from "../intake.errors";
 import { announceChanged } from "../intake.live";
 import type { ClientReportDocument } from "../models";
 import type { DeclaredFile } from "../rules/files-input.rules";
+import type { FileTicket } from "../utils/slot-tickets.utils";
 import { postMessage } from "./messages.service";
 import { reportsOf } from "./requests-read.service";
 import type { Scope, Session } from "./requests-session.service";
 import { unreadOf } from "./requests-state.service";
 import { eraseReport } from "./retention.service";
-import type { FileTicket } from "./slots.service";
 import type { PublicIntake } from "./submit.service";
 import { markRead, ownedReport } from "./thread.service";
 

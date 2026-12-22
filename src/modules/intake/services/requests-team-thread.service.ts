@@ -12,7 +12,7 @@ import {
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
 import type { IntakeMongo } from "../intake.types";
 import type { ClientReportDocument, ClientReportFileDocument } from "../models";
-import { messageBody } from "./messages.service";
+import { messageBody } from "../rules/messages.rules";
 import { scheduleReporterMails } from "./notify.service";
 import { publicCommentsOf } from "./replies.service";
 import { MAX_THREAD } from "./thread.service";

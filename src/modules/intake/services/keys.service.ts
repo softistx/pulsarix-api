@@ -7,8 +7,11 @@ import { projectNotFound } from "../../projects/public";
 import { keyNotFound, keyWrongProject } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
 import { allowListOf } from "../rules/origins.rules";
+import {
+  newIdentitySecret,
+  sealIdentitySecret,
+} from "../utils/identity-secrets.utils";
 import { newPublicKey } from "../utils/token.utils";
-import { newIdentitySecret, sealIdentitySecret } from "./identity.service";
 
 export type IntakeMongo = ModuleMongo<"intake">;
 

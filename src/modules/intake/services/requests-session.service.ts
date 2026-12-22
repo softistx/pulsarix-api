@@ -5,8 +5,8 @@ import {
 } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
 import { originAllowed } from "../rules/origins.rules";
+import { type Identity, verifyIdentity } from "../utils/identity-token.utils";
 import { type HandlerSource, handlerSourceOf } from "./handler.service";
-import { type Identity, verifyIdentity } from "./identity.service";
 import type { Caller, IntakeMongo, PublicIntake } from "./submit.service";
 import type { Reporter } from "./thread.service";
 

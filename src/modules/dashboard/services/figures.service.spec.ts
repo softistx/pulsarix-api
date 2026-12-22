@@ -63,7 +63,9 @@ describe("dashboard figures", () => {
     expect(dashboard.projects.map((p) => p.project.key)).toEqual(["AAA"]);
     expect(dashboard.assigned.totalCount).toBe(0);
   });
+});
 
+describe("dashboard figures reading", () => {
   test("late follows the organisation's time zone, not UTC", async () => {
     const t = await setup("Pacific/Kiritimati");
     const p = await t.project("AAA");

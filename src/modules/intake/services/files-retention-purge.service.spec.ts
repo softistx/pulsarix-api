@@ -5,17 +5,15 @@ import { DAY, MINUTE, setupWith } from "~/files-retention";
 import { bucketKeys, startMediaS3 } from "~/media";
 import { tenancy } from "../../../config/db";
 import type { Media } from "../../attachments/public";
+import { PENDING_SLOT_MINUTES } from "../rules/uploads.rules";
+import { fileObjectKeys } from "../utils/file-objects.utils";
 import {
   DECLINED_FILES_DAYS,
-  PENDING_SLOT_MINUTES,
   purgeAllReportFiles,
   purgeReportFiles,
   UNTRIAGED_FILES_DAYS,
 } from "./files-retention.service";
-import {
-  fileObjectKeys,
-  purgeOrganisationFiles,
-} from "./files-storage.service";
+import { purgeOrganisationFiles } from "./files-storage.service";
 
 let s3: TestS3;
 let media: Media;

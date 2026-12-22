@@ -1,26 +1,17 @@
 import { invalid } from "../../../core/shared/errors";
-import type { PublicState } from "../../projects/public";
 import type { ClientReportDocument } from "../models";
+import { matches, type RequestFilter } from "../rules/requests.rules";
+import { sumOf } from "../utils/counts.utils";
+import { cursorKey, cursorOf } from "../utils/request-cursor.utils";
+import { summaryOf } from "../utils/request-views.utils";
 import { handlersOf, type PublicHandler } from "./handler.service";
-import {
-  type RequestSummary,
-  reportsOf,
-  summaryOf,
-} from "./requests-read.service";
+import { type RequestSummary, reportsOf } from "./requests-read.service";
 import type { Session } from "./requests-session.service";
 import { publicStatesOf, unreadOf } from "./requests-state.service";
 
 // What the reporter reads: the list of their requests, a page at a time.
 const DEFAULT_PAGE = 20;
 const MAX_PAGE = 50;
-
-export type RequestFilter = "OPEN" | "RESOLVED" | "DECLINED" | "ALL";
-
-const matches = (filter: RequestFilter, state: PublicState) =>
-  filter === "ALL" ||
-  (filter === "OPEN" && (state === "received" || state === "inProgress")) ||
-  (filter === "RESOLVED" && state === "resolved") ||
-  (filter === "DECLINED" && state === "declined");
 
 export interface MyRequests {
   nodes: RequestSummary[];
@@ -30,27 +21,6 @@ export interface MyRequests {
   emailsOn: boolean;
   endCursor: string | null;
   hasNextPage: boolean;
-}
-
-// A page cursor: the group the request was in (u unread, r read) and its id.
-// A bare id (an older cursor) is read in the group the request has now.
-const cursorOf = (id: string, unread: boolean) => `${unread ? "u" : "r"}:${id}`;
-
-function cursorKey(
-  after: string | null | undefined,
-  position: ReadonlyMap<string, number>,
-  size: number,
-  unreadNow: (id: string) => boolean,
-): { id: string | null; key: number } {
-  if (!after) return { id: null, key: -1 };
-  const match = /^([ur]):(.+)$/.exec(after);
-  const id = match?.[2] ?? after;
-  const index = position.get(id);
-  if (index === undefined) {
-    throw invalid([{ path: "after", code: "validation.errors.invalid" }]);
-  }
-  const read = match ? match[1] === "r" : !unreadNow(id);
-  return { id, key: (read ? size : 0) + index };
 }
 
 // The reporter's requests: unread ones first, then newest first, each page
@@ -119,7 +89,7 @@ export async function myRequests(
       ),
     ),
     counts,
-    unread: [...unread.values()].reduce((sum, n) => sum + n, 0),
+    unread: sumOf(unread.values()),
     emailsOn: !reports.some((report) => report.emailsOff === true),
     endCursor: hasNextPage && last ? cursorOf(last.id, isUnread(last)) : null,
     hasNextPage,

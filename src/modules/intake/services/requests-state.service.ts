@@ -1,10 +1,10 @@
 import type { ObjectId } from "mongodb";
 import type { PublicState } from "../../projects/public";
 import type { ClientReportDocument } from "../models";
-import { combineMapped } from "../rules/client-state.rules";
+import { combineMapped, derivePublicState } from "../rules/client-state.rules";
 import { timesByHexId } from "../utils/times.utils";
 import { linkedIssueIds, linksOf } from "./linked-reports.service";
-import { derivePublicState, mappedStatesOf } from "./public-state.service";
+import { mappedStatesOf } from "./public-state.service";
 import type { IntakeMongo } from "./submit.service";
 
 // The public state and the unread count of many reports at once (plan §19):

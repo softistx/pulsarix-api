@@ -81,20 +81,14 @@ export async function setup(timeZone = "UTC") {
 
 type Kit = ReturnType<typeof authApp>;
 
-// The helpers over an organisation that exists already.
-export async function workspace(
-  kit: Kit,
-  owner: { id: string; token: string },
-  organisation: { id: string },
-  timeZone = "UTC",
-) {
-  const as = (token: string) =>
-    kit.client(token, { organisation: organisation.id });
-  const asOwner = as(owner.token);
-  const mongo = await tenancy.databaseOf(organisation.id);
-  const startOfToday = startOfDayIn(timeZone, new Date());
-
-  const project = async (key: string) => {
+// A project of the organisation, with its statuses by category and `issues` to
+// fill it.
+const projectMaker =
+  (
+    asOwner: ReturnType<Kit["client"]>,
+    mongo: Awaited<ReturnType<typeof tenancy.databaseOf>>,
+  ) =>
+  async (key: string) => {
     const { createProject: made } = await asOwner.call<{
       createProject: { id: string; key: string };
     }>(CreateProject, { input: { key, name: `Project ${key}` } });
@@ -139,6 +133,21 @@ export async function workspace(
     };
     return { ...made, status, issues };
   };
+
+// The helpers over an organisation that exists already.
+export async function workspace(
+  kit: Kit,
+  owner: { id: string; token: string },
+  organisation: { id: string },
+  timeZone = "UTC",
+) {
+  const as = (token: string) =>
+    kit.client(token, { organisation: organisation.id });
+  const asOwner = as(owner.token);
+  const mongo = await tenancy.databaseOf(organisation.id);
+  const startOfToday = startOfDayIn(timeZone, new Date());
+
+  const project = projectMaker(asOwner, mongo);
 
   // `count` new reports of a project, cloned from one a reporter sent.
   const reports = async (projectId: string, count: number) => {

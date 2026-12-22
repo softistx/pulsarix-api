@@ -8,6 +8,7 @@ import type {
   ReportFileRole,
   ReportState,
 } from "../models";
+import { hasThumbnail } from "../utils/file-urls.utils";
 import { declineReasonShown } from "../utils/reports.utils";
 import { parseTrackingToken } from "../utils/token.utils";
 import { handlerSourceOf } from "./handler.service";
@@ -50,11 +51,6 @@ export interface Tracked {
 const MAX_REPLIES = 50;
 // The states in which a report file has its bytes (a pending slot has none).
 const STORED = ["quarantined", "released"] as const;
-// The reporter gets a thumbnail of a picture only: a PDF's preview is not
-// offered back.
-const hasThumbnail = (file: { previewKey: string | null; mime: string }) =>
-  file.previewKey !== null && file.mime !== "application/pdf";
-
 // The report a tracking token opens, with its organisation's database; 404
 // for a token that is malformed, unknown or erased.
 export async function reportOf(intake: PublicIntake, token: string) {

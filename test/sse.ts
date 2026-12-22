@@ -8,6 +8,36 @@ export interface LiveResult<T = Record<string, unknown>> {
   errors?: { message: string; extensions?: { code?: string } }[];
 }
 
+// Pushes each event's data into `results` until the stream ends or is aborted.
+async function readEvents<T>(
+  reader: ReadableStreamDefaultReader<Uint8Array> | undefined,
+  results: LiveResult<T>[],
+) {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (reader) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      for (;;) {
+        const end = buffer.indexOf("\n\n");
+        if (end < 0) break;
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const data = block
+          .split("\n")
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).trim())
+          .join("");
+        if (data) results.push(JSON.parse(data) as LiveResult<T>);
+      }
+    }
+  } catch {
+    // aborted
+  }
+}
+
 // A subscription over the real app, read as the server-sent events a browser
 // would: `status` is the HTTP status of the answer, `next()` the next result
 // (null once the stream ended), `close()` leaves like a closed tab.
@@ -36,34 +66,11 @@ export async function subscribe<T = Record<string, unknown>>(
     }),
   );
   const reader = response.body?.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
   const results: LiveResult<T>[] = [];
   let ended = false;
-  const pump = (async () => {
-    try {
-      while (reader) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        for (;;) {
-          const end = buffer.indexOf("\n\n");
-          if (end < 0) break;
-          const block = buffer.slice(0, end);
-          buffer = buffer.slice(end + 2);
-          const data = block
-            .split("\n")
-            .filter((line) => line.startsWith("data:"))
-            .map((line) => line.slice(5).trim())
-            .join("");
-          if (data) results.push(JSON.parse(data) as LiveResult<T>);
-        }
-      }
-    } catch {
-      // aborted
-    }
+  const pump = readEvents<T>(reader, results).then(() => {
     ended = true;
-  })();
+  });
   // A non-stream answer (a refusal before the stream opens) is plain JSON.
   const refusal =
     response.headers.get("content-type")?.includes("text/event-stream") ===

@@ -6,7 +6,7 @@ import { tenancy } from "../src/config/db";
 import type { Media } from "../src/modules/attachments/public";
 import type { ClientReportDocument } from "../src/modules/intake/models";
 import type { purgeReportFiles } from "../src/modules/intake/services/files-retention.service";
-import { fileObjectKeys } from "../src/modules/intake/services/files-storage.service";
+import { fileObjectKeys } from "../src/modules/intake/utils/file-objects.utils";
 
 export const DAY = 86_400_000;
 export const MINUTE = 60_000;
