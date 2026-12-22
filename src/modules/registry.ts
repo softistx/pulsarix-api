@@ -9,6 +9,7 @@ import { system } from "../core/system/module";
 import type { Context } from "../http/context";
 import { activityModule } from "./activity/module";
 import { attachmentsModule } from "./attachments/module";
+import { automationsModule } from "./automations/module";
 import { commentsModule } from "./comments/module";
 import { dashboardModule } from "./dashboard/module";
 import { fieldsModule } from "./fields/module";
@@ -43,6 +44,7 @@ const registered = [
   intakeModule,
   timeModule,
   sprintsModule,
+  automationsModule,
 ] as const;
 
 export const modules: readonly Module[] = resolveModules(registered);

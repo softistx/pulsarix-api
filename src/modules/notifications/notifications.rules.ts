@@ -19,6 +19,7 @@ const strength: Record<NotificationKind, number> = {
   clientReplied: 2,
   clientResolved: 2,
   clientReopened: 2,
+  automation: 2,
   watchedChange: 1,
 };
 

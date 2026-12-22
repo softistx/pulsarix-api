@@ -11,6 +11,8 @@ enum NotificationKind {
   clientResolved
   "A reporter reopened a client report of an issue the viewer is assigned or watches."
   clientReopened
+  "An automation rule of the project notifies the viewer."
+  automation
 }
 
 """
