@@ -75,6 +75,8 @@ export const workflowRuns = defineCollection({
   actors,
   indexes: [
     { key: { projectId: 1, _id: -1 }, name: "workflowRuns_projectId" },
+    // The sweep's: the runs without an outcome, oldest first.
+    { key: { outcome: 1, at: 1 }, name: "workflowRuns_outcomeAt" },
     {
       key: { at: 1 },
       expireAfterSeconds: RUN_TTL,

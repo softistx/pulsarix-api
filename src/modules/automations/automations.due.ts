@@ -1,12 +1,8 @@
-import { QueueError } from "@softistx/redis";
 import { ObjectId } from "mongodb";
 import type { AppTenancy } from "../../config/db";
 import { addDays, dayIn, startOfDay } from "../../core/shared/days";
-import {
-  type AutomationJob,
-  type AutomationQueue,
-  automationQueue,
-} from "./automations.matcher";
+import { enqueueOrRetry } from "../../core/shared/enqueue";
+import { type AutomationJob, automationQueue } from "./automations.matcher";
 import type { AutomationRuleDocument } from "./automations.model";
 import { DUE_LOOKBACK_DAYS, eventKey } from "./automations.rules";
 import type { AutomationsMongo } from "./automations.validation";
@@ -95,25 +91,6 @@ async function dueJobs(
     );
 }
 
-// One job per issue and due day. The queue ignores an id it still stores, a job
-// that failed for good included: that one is put back to waiting. A job waiting,
-// delayed or running is left alone.
-async function enqueueJob(target: AutomationQueue, job: DueJob) {
-  const id = `automation-due-${job.issueId}-${job.dueDay}`;
-  if ((await target.get(id))?.state !== "failed") {
-    await target.add(job, { id });
-    return;
-  }
-  try {
-    await target.retry(id);
-  } catch (error) {
-    // Another sweep put it back first, or the queue dropped it meanwhile.
-    if (!(error instanceof QueueError && error.code === "NOT_FOUND")) {
-      throw error;
-    }
-  }
-}
-
 // Enqueues the runs of one organisation's passed due dates; how many.
 export async function enqueueDue(
   mongo: AutomationsMongo,
@@ -140,7 +117,11 @@ export async function enqueueDue(
       },
       now,
     );
-    for (const job of jobs) await enqueueJob(target, job);
+    // One job per issue and due day.
+    for (const job of jobs) {
+      const jobId = `automation-due-${job.issueId}-${job.dueDay}`;
+      await enqueueOrRetry(target, job, jobId);
+    }
     made += jobs.length;
   }
   return made;
