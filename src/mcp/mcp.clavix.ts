@@ -95,6 +95,11 @@ export function clavixMcp(
           : resource.challenge({ error: "invalid_token" });
       }
       const { claims } = result;
+      // `verify` reads the signature and the claims only, never the key binding:
+      // a token bound to a DPoP key must not pass as a plain Bearer.
+      if (claims["cnf"] !== undefined) {
+        return resource.challenge({ error: "invalid_token" });
+      }
       const issuer = String(claims.iss ?? settings.issuer);
       const subject = String(claims.sub ?? "");
       const clientId = String(claims["client_id"] ?? "");

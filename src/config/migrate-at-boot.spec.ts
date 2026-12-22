@@ -24,16 +24,10 @@ describe("migrateAtBoot", () => {
   test("migrates an organisation that predates a migration", async () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
-    await db.collection("nxgt_migrations").deleteMany({
-      _id: {
-        $in: [
-          "2026-11-21-issue-types",
-          "2026-11-22-request-links",
-          "2026-11-26-plan-rank",
-          "2026-12-07-defaulted-fields",
-        ] as never[],
-      },
-    });
+    // That migration and every later one: the list applies in order.
+    await db
+      .collection<{ _id: string }>("nxgt_migrations")
+      .deleteMany({ _id: { $gte: "2026-11-21-issue-types" } });
     const _id = new ObjectId();
     await db.collection("issues").insertOne(
       {
