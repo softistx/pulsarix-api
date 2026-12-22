@@ -14,7 +14,8 @@ export const notificationsResolvers: Resolvers = {
   },
   Notification: {
     id: (notification) => notification.id,
-    activityId: (notification) => notification.activityId.toHexString(),
+    activityId: (notification) =>
+      notification.activityId?.toHexString() ?? null,
     projectId: (notification) => notification.projectId.toHexString(),
     issueId: (notification) => notification.issueId.toHexString(),
     commentId: (notification) => notification.commentId?.toHexString() ?? null,

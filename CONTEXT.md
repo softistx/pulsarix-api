@@ -85,13 +85,20 @@ join this table slice by slice.
 
 - **Automation rule**: a project's "when this happens, do that" (at most 50 per project, named
   uniquely without regard to case or accents). A **trigger** (issue created; status changed,
-  optionally from and/or to one status; one field changed), up to 10 **conditions** on type,
+  optionally from and/or to one status; one field changed; due date passed; sprint started; sprint
+  closed), up to 10 **conditions** on type,
   priority and labels, all of which must hold, and 1 to 10 **actions** (assign, set a field, move,
   comment, notify members). Every id it names must be of its project, or a member of the
   organisation, when saved, and is checked again when it runs.
 - **Automation actor**: the id `00000000-0000-7000-8000-000000000001`, no account. It stamps what
   a rule does (activity, comments, notifications), and a change it made never sets off a rule.
-- **Automation run**: one rule's run for one change of one issue: `done`, `skipped` (the conditions
+- **Due date passed**: once per issue and due date, in the days after the due date (a day of the
+  organisation's time zone), so a moved due date fires again. Done and cancelled issues and
+  archived projects do not fire. A check runs every 15 minutes and looks back 3 days; a rule does
+  not fire for days that had passed before it was created, switched back on or given the trigger.
+- **Sprint started / closed**: every issue in the sprint at that moment, those a close moves on
+  included, at most 500 per event (in plan order; what is beyond is logged).
+- **Automation run**: one rule's run for one occurrence of its trigger on one issue: `done`, `skipped` (the conditions
   did not hold, or there was nothing left to change) or `failed`, with one step per action. A
   failed action does not stop the others. Runs are kept 30 days, and deleted with their rule.
 - Rules run in the background, after the change has committed. They do not run for an archived

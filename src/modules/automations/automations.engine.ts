@@ -3,13 +3,20 @@ import { ObjectId } from "mongodb";
 import type { AnyDb } from "../../config/db";
 import { AUTOMATION_ACTOR } from "../../core/shared/actors";
 import { typeOf } from "../issues/public";
+import { armedFor, stillDue } from "./automations.due";
 import { type Effect, runEffects } from "./automations.effects";
 import type { AutomationJob } from "./automations.matcher";
 import type {
   AutomationRuleDocument,
   AutomationRunDocument,
 } from "./automations.model";
-import { conditionsHold, outcomeOf, triggerMatches } from "./automations.rules";
+import {
+  conditionsHold,
+  eventKey,
+  outcomeOf,
+  sprintTrigger,
+  triggerMatches,
+} from "./automations.rules";
 import type { AutomationsMongo } from "./automations.validation";
 
 export interface EngineDeps {
@@ -22,7 +29,40 @@ export interface EngineDeps {
 const automationsOf = (mongo: AnyDb) =>
   mongo.as(AUTOMATION_ACTOR) as unknown as AutomationsMongo;
 
-// The run of this rule for this activity: a new one, or the one an earlier
+// Whether this occurrence is one the rule waits for.
+function waitsFor(
+  rule: AutomationRuleDocument,
+  job: AutomationJob,
+  timeZone: string,
+): boolean {
+  if (job.source === "activity") return triggerMatches(rule.trigger, job);
+  if (job.source === "sprint") {
+    return rule.trigger.kind === sprintTrigger(job.event);
+  }
+  return (
+    rule.trigger.kind === "dueDatePassed" &&
+    armedFor(rule, job.dueDay, timeZone)
+  );
+}
+
+// A passed due date is checked when its first run starts: the issue may have
+// changed since the job was enqueued. Once a run exists, the other rules (and
+// a retry) follow, whatever an action did to the issue meanwhile.
+async function happened(
+  mongo: AutomationsMongo,
+  rules: AutomationRuleDocument[],
+  job: AutomationJob,
+  timeZone: string,
+): Promise<boolean> {
+  if (job.source !== "due") return true;
+  const started = await mongo.db.automationRuns.count({
+    ruleId: { $in: rules.map((rule) => rule._id) },
+    key: eventKey(job),
+  });
+  return started > 0 || stillDue(mongo, job, timeZone);
+}
+
+// The run of this rule for this occurrence: a new one, or the one an earlier
 // attempt left. A rule whose conditions do not hold is recorded `skipped`.
 // Null when the issue is gone.
 async function claim(
@@ -31,9 +71,9 @@ async function claim(
   job: AutomationJob,
   now: Date,
 ): Promise<AutomationRunDocument | null> {
-  const activityId = new ObjectId(job.activityId);
+  const key = eventKey(job);
   const existing = () =>
-    mongo.db.automationRuns.findFirst({ ruleId: rule._id, activityId });
+    mongo.db.automationRuns.findFirst({ ruleId: rule._id, key });
   const found = await existing();
   if (found) return found;
   const issue = await mongo.db.issues.findById(new ObjectId(job.issueId));
@@ -49,7 +89,7 @@ async function claim(
       projectId: rule.projectId,
       issueId: issue._id,
       issueKey: issue.key,
-      activityId,
+      key,
       at: now,
       outcome: holds ? null : "skipped",
       actions: rule.actions,
@@ -63,7 +103,7 @@ async function claim(
 // Runs one job: every enabled rule of the project whose trigger matches, in
 // the order they were made, each seeing what the earlier ones did.
 //
-// Idempotency: one run per (rule, activity), and each step is recorded as soon
+// Idempotency: one run per (rule, occurrence), and each step is recorded as soon
 // as its effect is in. A retry resumes after the last recorded step. What
 // remains: a crash between an effect and its record repeats that one effect.
 // Assignment, field, label and move effects then find the issue already so
@@ -83,9 +123,10 @@ export async function runAutomations(
     filter: { projectId, enabled: true },
     sort: { _id: 1 },
   });
-  const matching = rules.filter((rule) => triggerMatches(rule.trigger, job));
-  if (matching.length === 0) return;
   const timeZone = await deps.timeZone(job.organisationId);
+  const matching = rules.filter((rule) => waitsFor(rule, job, timeZone));
+  if (matching.length === 0) return;
+  if (!(await happened(mongo, matching, job, timeZone))) return;
   for (const rule of matching) {
     const run = await claim(mongo, rule, job, deps.now?.() ?? new Date());
     if (!run || run.outcome) continue;
@@ -101,8 +142,9 @@ export async function runAutomations(
           issueId: run.issueId,
           actorId: AUTOMATION_ACTOR,
           cause: {
-            activityId: run.activityId,
-            key: `automation:${rule.id}:${job.activityId}`,
+            activityId:
+              job.source === "activity" ? new ObjectId(job.activityId) : null,
+            key: `automation:${rule.id}:${run.key}`,
           },
           now: deps.now,
         },

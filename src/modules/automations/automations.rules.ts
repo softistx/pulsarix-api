@@ -4,6 +4,34 @@ import type { Condition, Trigger, TriggerKind } from "./automations.model";
 
 export const MAX_RULES = 50;
 
+// The most issues one sprint start or close sets rules off for; the rest are
+// left out, and logged.
+export const SPRINT_EVENT_ISSUES = 500;
+
+// How many days back the due date job looks, so that days it missed are made
+// up: the due days from today - 3 to yesterday.
+export const DUE_LOOKBACK_DAYS = 3;
+
+export type Occurrence =
+  | { source: "activity"; activityId: string }
+  | { source: "due"; issueId: string; dueDay: string }
+  | {
+      source: "sprint";
+      issueId: string;
+      sprintId: string;
+      event: "started" | "closed";
+    };
+
+// What makes a run unique for its rule.
+export function eventKey(event: Occurrence): string {
+  if (event.source === "activity") return event.activityId;
+  if (event.source === "due") return `due:${event.issueId}:${event.dueDay}`;
+  return `sprint:${event.sprintId}:${event.event}:${event.issueId}`;
+}
+
+export const sprintTrigger = (event: "started" | "closed") =>
+  event === "started" ? "sprintStarted" : "sprintClosed";
+
 // The built-in fields `fieldChanged` can watch, as the activity journal names
 // them (the status has its own trigger). A custom field is `fields.<id>`.
 export const WATCHED_FIELDS: readonly string[] = [
@@ -51,6 +79,16 @@ export function triggerMatches(trigger: Trigger, event: IssueEvent): boolean {
       (!trigger.fromStatusId || c.from === trigger.fromStatusId) &&
       (!trigger.toStatusId || c.to === trigger.toStatusId),
   );
+}
+
+// A rule starts waiting anew when it is switched back on or given another kind
+// of trigger.
+export function rearms(
+  rule: { enabled: boolean; trigger: { kind: TriggerKind } },
+  patch: { enabled?: boolean; trigger?: { kind: TriggerKind } },
+): boolean {
+  if (patch.enabled === true && !rule.enabled) return true;
+  return !!patch.trigger && patch.trigger.kind !== rule.trigger.kind;
 }
 
 export interface ConditionSubject {

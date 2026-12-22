@@ -26,6 +26,8 @@ export const automationsResolvers: Resolvers = {
   },
   AutomationRule: {
     id: (rule) => rule.id,
+    lastRun: (rule, _, ctx) =>
+      dataLoaders(ctx).automations.lastRun.load(rule.id),
     projectId: (rule) => rule.projectId.toHexString(),
     conditions: (rule) =>
       rule.conditions.map(({ kind, operator, values }) => ({

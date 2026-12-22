@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test";
 import type { Condition, Trigger } from "./automations.model";
 import {
   conditionsHold,
+  eventKey,
   kindsOf,
   outcomeOf,
+  rearms,
+  sprintTrigger,
   triggerMatches,
 } from "./automations.rules";
 
@@ -84,4 +87,25 @@ test("one failed step fails the run, only skips skip it", () => {
   );
   expect(outcomeOf([{ outcome: "skipped" }])).toBe("skipped");
   expect(outcomeOf([{ outcome: "done" }, { outcome: "skipped" }])).toBe("done");
+});
+
+describe("time and sprint triggers", () => {
+  test("each occurrence has its own key", () => {
+    const issueId = "i";
+    expect(eventKey({ source: "due", issueId, dueDay: "2026-03-01" })).toBe(
+      "due:i:2026-03-01",
+    );
+    expect(
+      eventKey({ source: "sprint", issueId, sprintId: "s", event: "closed" }),
+    ).toBe("sprint:s:closed:i");
+    expect(sprintTrigger("started")).toBe("sprintStarted");
+  });
+
+  test("a rule is armed again when switched back on or re-triggered", () => {
+    const rule = { enabled: false, trigger: on("dueDatePassed") };
+    expect(rearms(rule, { enabled: true })).toBe(true);
+    expect(rearms(rule, { trigger: on("sprintStarted") })).toBe(true);
+    expect(rearms(rule, { trigger: on("dueDatePassed") })).toBe(false);
+    expect(rearms({ ...rule, enabled: true }, { enabled: true })).toBe(false);
+  });
 });

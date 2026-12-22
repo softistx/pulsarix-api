@@ -400,7 +400,7 @@ input AutomationPriorityConditionInput {
 }
 
 """
-A rule of a project: when `trigger` happens on an issue for which every
+A rule of a project: when `trigger` happens to an issue for which every
 condition holds, the actions run in order, as the automation actor
 (`actorId`/`authorId` `00000000-0000-7000-8000-000000000001`). What a rule
 changes never starts a rule.
@@ -412,6 +412,10 @@ type AutomationRule {
   createdAt: DateTime!
   enabled: Boolean!
   id: ID!
+  """
+  The newest finished run; null when there is none (runs are kept 30 days).
+  """
+  lastRun: AutomationRun
   """Unique in the project, without regard to case or accents."""
   name: String!
   projectId: ID!
@@ -486,16 +490,37 @@ type AutomationTrigger {
 
 """Exactly one member."""
 input AutomationTriggerInput @oneOf {
+  """
+  `true`. Once per issue and due date, on the day after it (in the
+  organisation's time zone; a day the job missed is made up for three days),
+  for an issue that is not done or cancelled, in a project that is not
+  archived. Moving the date to another day sets it off again. Due dates that
+  had passed before the rule was made, switched back on or given this trigger
+  are left alone.
+  """
+  dueDatePassed: Boolean
   fieldChanged: AutomationFieldChangedInput
   """`true`."""
   issueCreated: Boolean
+  """
+  `true`. Each issue that was in the sprint when it closed, the unfinished ones the closing moved on included, at most 500.
+  """
+  sprintClosed: Boolean
+  """`true`. Each issue in the sprint when it starts, at most 500."""
+  sprintStarted: Boolean
   statusChanged: AutomationStatusChangedInput
 }
 
 """What starts a rule. More kinds may be added."""
 enum AutomationTriggerKind {
+  """An issue's due date passed."""
+  dueDatePassed
   fieldChanged
   issueCreated
+  """The sprint an issue was in closed."""
+  sprintClosed
+  """The sprint an issue is in started."""
+  sprintStarted
   statusChanged
 }
 
@@ -2352,8 +2377,10 @@ issue's key and title are those at the time, so the row reads after the issue
 is gone.
 """
 type Notification {
-  """The journal row (`activity`) the notification comes from."""
-  activityId: ID!
+  """
+  The journal row (`activity`) the notification comes from; null for an automation that no change set off (a due date, a sprint).
+  """
+  activityId: ID
   """Who did it (never the viewer)."""
   actorId: ID!
   """The comment, for a mention."""

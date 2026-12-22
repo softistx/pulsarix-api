@@ -3,6 +3,12 @@ enum AutomationTriggerKind {
   issueCreated
   statusChanged
   fieldChanged
+  "An issue's due date passed."
+  dueDatePassed
+  "The sprint an issue is in started."
+  sprintStarted
+  "The sprint an issue was in closed."
+  sprintClosed
 }
 
 """
@@ -39,6 +45,19 @@ input AutomationTriggerInput @oneOf {
   issueCreated: Boolean
   statusChanged: AutomationStatusChangedInput
   fieldChanged: AutomationFieldChangedInput
+  """
+  `true`. Once per issue and due date, on the day after it (in the
+  organisation's time zone; a day the job missed is made up for three days),
+  for an issue that is not done or cancelled, in a project that is not
+  archived. Moving the date to another day sets it off again. Due dates that
+  had passed before the rule was made, switched back on or given this trigger
+  are left alone.
+  """
+  dueDatePassed: Boolean
+  "`true`. Each issue in the sprint when it starts, at most 500."
+  sprintStarted: Boolean
+  "`true`. Each issue that was in the sprint when it closed, the unfinished ones the closing moved on included, at most 500."
+  sprintClosed: Boolean
 }
 
 enum AutomationConditionKind {
@@ -158,7 +177,7 @@ input AutomationActionInput @oneOf {
 }
 
 """
-A rule of a project: when `trigger` happens on an issue for which every
+A rule of a project: when `trigger` happens to an issue for which every
 condition holds, the actions run in order, as the automation actor
 (`actorId`/`authorId` `00000000-0000-7000-8000-000000000001`). What a rule
 changes never starts a rule.
@@ -175,6 +194,8 @@ type AutomationRule {
   actions: [AutomationAction!]!
   createdAt: DateTime!
   updatedAt: DateTime!
+  "The newest finished run; null when there is none (runs are kept 30 days)."
+  lastRun: AutomationRun
 }
 
 input CreateAutomationRuleInput {

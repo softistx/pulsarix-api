@@ -22,7 +22,7 @@ import type {
   AutomationRuleDocument,
   AutomationRunDocument,
 } from "./automations.model";
-import { MAX_RULES } from "./automations.rules";
+import { MAX_RULES, rearms } from "./automations.rules";
 import {
   type AutomationsMongo,
   type IsMember,
@@ -68,6 +68,7 @@ export class AutomationsService {
       name,
       nameKey: searchKey(name),
       enabled: input.enabled ?? true,
+      armedAt: new Date(),
       trigger: await parts.trigger(input.trigger),
       conditions: await parts.conditions(input.conditions ?? []),
       actions: await parts.actions(input.actions),
@@ -108,14 +109,18 @@ export class AutomationsService {
       ...(input.actions && { actions: await parts.actions(input.actions) }),
     };
     return this.write(found.projectId, async (tx, rules) => {
-      if (!rules.some((r) => r.id === found.id)) throw ruleNotFound();
+      const current = rules.find((r) => r.id === found.id);
+      if (!current) throw ruleNotFound();
       if (
         patch.nameKey &&
         rules.some((r) => r.id !== found.id && r.nameKey === patch.nameKey)
       ) {
         throw ruleNameTaken(patch.name ?? found.name);
       }
-      return tx.db.automationRules.update(found._id, patch);
+      return tx.db.automationRules.update(found._id, {
+        ...patch,
+        ...(rearms(current, patch) && { armedAt: new Date() }),
+      });
     });
   }
 
