@@ -9,7 +9,8 @@ import type { Media } from "../modules/attachments/public";
 import { reportFileReader } from "../modules/intake/intake.files.read";
 import { serverTicketSecret } from "../modules/intake/intake.secret";
 import type { ClientReportFileDocument } from "../modules/intake/models";
-import { fileDownloadUrl, reportFileOf } from "../modules/intake/services";
+import { reportFileOf } from "../modules/intake/services";
+import { fileDownloadUrl } from "../modules/intake/utils/file-urls.utils";
 import type { McpContextOf, McpRunContext } from "./mcp.executor";
 
 const IMAGE_TYPES = ["image/webp", "image/png", "image/jpeg", "image/gif"];

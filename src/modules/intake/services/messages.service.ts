@@ -5,7 +5,7 @@ import {
   type AfterCommit,
   runAfterCommit,
 } from "../../../core/shared/after-commit";
-import { exhausted, invalid } from "../../../core/shared/errors";
+import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import { journalOnIssue } from "../../activity/public";
 import {
@@ -14,16 +14,13 @@ import {
   requestDeclined,
 } from "../intake.errors";
 import { announcePosted } from "../intake.live";
-import {
-  type ClientReportDocument,
-  MAX_MESSAGE,
-  type WidgetKeyDocument,
-} from "../models";
+import type { ClientReportDocument, WidgetKeyDocument } from "../models";
 import { checkFiles, type DeclaredFile } from "../rules/files-input.rules";
+import { messageBody } from "../rules/messages.rules";
 import { attachmentsOn } from "../utils/attachments.utils";
-import { stripControl } from "../utils/text.utils";
+import { type FileTicket, ticketExpiry } from "../utils/slot-tickets.utils";
 import { eachLinkedIssue } from "./linked-reports.service";
-import { type FileTicket, reserveSlots, ticketExpiry } from "./slots.service";
+import { reserveSlots } from "./slots.service";
 import type { IntakeMongo, PublicIntake } from "./submit.service";
 import { refreshLinkedIssuesWaiting } from "./waiting.service";
 
@@ -33,24 +30,6 @@ export interface Posted {
   messageId: string;
   // One ticket per declared file, to PUT to `/public/media/report-files/<slot>`.
   files: FileTicket[];
-}
-
-// What a reporter writes in a message: plain text, control characters out.
-export function messageBody(given: string): string {
-  const body = stripControl(given).trim();
-  if (body.length === 0) {
-    throw invalid([{ path: "body", code: "validation.errors.required" }]);
-  }
-  if (body.length > MAX_MESSAGE) {
-    throw invalid([
-      {
-        path: "body",
-        code: "validation.errors.too-long",
-        params: { max: MAX_MESSAGE },
-      },
-    ]);
-  }
-  return body;
 }
 
 // The reporter writes in the thread of their request (plan §19, A16). One

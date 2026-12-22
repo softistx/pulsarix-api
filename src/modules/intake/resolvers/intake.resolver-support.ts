@@ -1,7 +1,7 @@
 import { requirePermission, requireViewer } from "../../../core/access";
 import type { Context } from "../../../http/context";
 import { IssuesService } from "../../issues/public";
-import type { Caller, PublicIntake } from "../services";
+import type { Caller, PublicIntake, Submitted } from "../services";
 import { ReportsService, WidgetKeysService } from "../services";
 
 // What a resolver of /public/graphql reads: the intake and who calls.
@@ -20,6 +20,9 @@ export const withIsoTickets = <T extends { files: { expiresAt: Date }[] }>(
     expiresAt: file.expiresAt.toISOString(),
   })),
 });
+
+export const submitted = async (pending: Promise<Submitted>) =>
+  withIsoTickets(await pending);
 
 // The key admin: `intake:manage`, and for a key's creation or rotation a
 // recent proof of identity (plan §11, "step-up for key creation").

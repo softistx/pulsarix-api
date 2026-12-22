@@ -1,5 +1,6 @@
 import { createSchema } from "@softistx/graxia";
 import type { GraphQLSchema } from "graphql";
+import type { PublicContext } from "../resolvers/intake.resolver-support";
 import {
   reporterMutation,
   reporterQuery,
@@ -8,10 +9,9 @@ import {
   trackingMutation,
   trackingQuery,
 } from "../resolvers/public-tracking.resolver";
-import type { PublicContext } from "../resolvers/support";
 import { publicTypeDefs } from "./public.typedefs";
 
-export type { PublicContext } from "../resolvers/support";
+export type { PublicContext } from "../resolvers/intake.resolver-support";
 export {
   type PersistedId,
   persistedOperations,

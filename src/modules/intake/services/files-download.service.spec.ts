@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import type { ClientReportFileDocument } from "../models";
 import { readDownload } from "../utils/file-tickets.utils";
-import { fileDownloadUrl, reportFileOf } from "./files-team.service";
+import { fileDownloadUrl } from "../utils/file-urls.utils";
+import { reportFileOf } from "./files-team.service";
 
 const SECRET = "s".repeat(40);
 const where = {

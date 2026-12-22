@@ -23,3 +23,6 @@ export function checkAnnounced(
   if (declared > claims.size) throw fileTooLarge(maxFileBytes);
   if (declared !== claims.size) throw uploadMismatch();
 }
+
+// How long a pending upload slot, and its ticket, stay good.
+export const PENDING_SLOT_MINUTES = 15;

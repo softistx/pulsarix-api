@@ -9,15 +9,12 @@ import { journalOnIssue } from "../../activity/public";
 import { reopenExpired, requestDeclined } from "../intake.errors";
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
 import type { ClientReportDocument } from "../models";
+import { derivePublicState } from "../rules/client-state.rules";
+import { canReopenAt, settledAt } from "../rules/requests.rules";
 import { eachLinkedIssue } from "./linked-reports.service";
 import { markIssue } from "./markers.service";
-import { derivePublicState, mappedStateOf } from "./public-state.service";
-import {
-  canReopenAt,
-  type RequestSummary,
-  settledAt,
-  summaryOfOwned,
-} from "./requests-read.service";
+import { mappedStateOf } from "./public-state.service";
+import { type RequestSummary, summaryOfOwned } from "./requests-read.service";
 import type { Scope } from "./requests-session.service";
 import type { IntakeMongo, PublicIntake } from "./submit.service";
 import { ownedReport } from "./thread.service";

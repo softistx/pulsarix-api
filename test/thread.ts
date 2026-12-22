@@ -3,16 +3,14 @@ import { ObjectId } from "mongodb";
 import { goodReport, type IntakeKit, intakeKit } from "~/intake";
 import { coreMongo, tenancy } from "../src/config/db";
 import { SYSTEM_ACTOR } from "../src/core/shared/actors";
-import {
-  IDENTITY_HEADER,
-  reporterKeyOf,
-} from "../src/modules/intake/services/identity.service";
+import { IDENTITY_HEADER } from "../src/modules/intake/services/identity.service";
 import { postMessage } from "../src/modules/intake/services/messages.service";
 import type { IntakeMongo } from "../src/modules/intake/services/submit.service";
 import {
   ownedReport,
   readThread,
 } from "../src/modules/intake/services/thread.service";
+import { reporterKeyOf } from "../src/modules/intake/utils/identity-token.utils";
 
 export const Generate = `mutation($keyId: ID!, $projectId: ID!) {
   generateWidgetIdentitySecret(keyId: $keyId, projectId: $projectId) { secret }

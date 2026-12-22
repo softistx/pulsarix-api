@@ -111,7 +111,9 @@ describe("dashboard assigned", () => {
       hasNextPage: false,
     });
   });
+});
 
+describe("dashboard assigned refusals", () => {
   test("refuses a size out of range, a garbled cursor and another day's", async () => {
     const { t } = await seeded();
     const refused = async (variables: Record<string, unknown>) =>

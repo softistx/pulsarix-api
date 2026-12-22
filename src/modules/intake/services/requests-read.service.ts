@@ -2,7 +2,8 @@ import type { ObjectId } from "mongodb";
 import type { PublicState } from "../../projects/public";
 import { REQUEST_FILES_PATH } from "../intake.http";
 import type { ClientReportDocument } from "../models";
-import { declineReasonShown, excerptOf } from "../utils/reports.utils";
+import { canReopenAt, settledAt } from "../rules/requests.rules";
+import { summaryOf, thumbnailUrl } from "../utils/request-views.utils";
 import { handlersOf, type PublicHandler } from "./handler.service";
 import { eventsOf, type RequestEvent } from "./request-events.service";
 import type { Scope } from "./requests-session.service";
@@ -13,9 +14,6 @@ import { ownedReport, readThread } from "./thread.service";
 // What the reporter reads: one request with its thread (the list of their
 // requests is in services/requests-list.service.ts).
 
-// Reopening a resolved request is possible for 30 days after it was resolved.
-export const REOPEN_DAYS = 30;
-const DAY_MS = 86_400_000;
 // A reporter's lists hold their 500 newest requests.
 const MAX_REQUESTS = 500;
 
@@ -33,24 +31,6 @@ export interface RequestSummary {
   // Who handles it: a member by first name, else the organisation.
   handler: PublicHandler;
 }
-
-export const summaryOf = (
-  report: ClientReportDocument,
-  publicState: PublicState,
-  unread: number,
-  handler: PublicHandler,
-): RequestSummary => ({
-  id: report.id,
-  title: report.title,
-  publicState,
-  impact: report.impact ?? null,
-  type: report.type ?? null,
-  createdAt: report.createdAt.toISOString(),
-  declineReason: declineReasonShown(report),
-  excerpt: excerptOf(report.description),
-  unread,
-  handler,
-});
 
 export const reportsOf = (session: Scope) =>
   session.mongo.db.clientReports.findMany({
@@ -83,29 +63,6 @@ export interface RequestDetail extends RequestSummary {
   resolvedAt: string | null;
   emailsOn: boolean;
 }
-
-const thumbnailUrl = (
-  path: string,
-  file: { id: string; thumbnail: boolean },
-) => (file.thumbnail ? `${path}/${file.id}` : null);
-
-// When the request settled, for the 30 days of "Reopen": the reporter's own
-// resolve when it stands, else the closing of its issue; null when the request
-// is not resolved.
-export function settledAt(
-  report: ClientReportDocument,
-  state: PublicState,
-): Date | null {
-  if (state !== "resolved") return null;
-  const resolved = report.resolvedByReporterAt;
-  if (resolved && (!report.reopenedAt || report.reopenedAt < resolved)) {
-    return resolved;
-  }
-  return report.closedAt ?? report.updatedAt;
-}
-
-export const canReopenAt = (settled: Date | null, now: Date) =>
-  settled !== null && now.getTime() - settled.getTime() <= REOPEN_DAYS * DAY_MS;
 
 // One request with its thread (the reporter's messages and files, and the
 // team's public replies), never anyone else's.

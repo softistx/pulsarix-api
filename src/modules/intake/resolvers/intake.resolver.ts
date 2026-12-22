@@ -5,9 +5,6 @@ import { dataLoaders } from "../../data-loaders";
 import { serverTicketSecret } from "../intake.secret";
 import {
   countRequests,
-  fileDownloadUrl,
-  filePreviewUrl,
-  fileUrl,
   listRequests,
   releasedFilesOfIssue,
   replyToClientRequest,
@@ -16,7 +13,12 @@ import {
   typingSignals,
 } from "../services";
 import { attachmentsOn } from "../utils/attachments.utils";
-import { keysOf, reportsOf, triageOf } from "./support";
+import {
+  fileDownloadUrl,
+  filePreviewUrl,
+  fileUrl,
+} from "../utils/file-urls.utils";
+import { keysOf, reportsOf, triageOf } from "./intake.resolver-support";
 
 export const intakeResolvers: Resolvers = {
   Query: {

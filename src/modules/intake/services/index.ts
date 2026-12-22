@@ -12,7 +12,6 @@ export * from "./linked-reports.service";
 export * from "./markers.service";
 export * from "./messages.service";
 export * from "./notify.service";
-export * from "./prefill.service";
 export * from "./public-state.service";
 export * from "./replies.service";
 export * from "./report-claim.service";

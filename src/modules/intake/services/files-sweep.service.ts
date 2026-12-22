@@ -1,7 +1,8 @@
 import type { ObjectId } from "mongodb";
 import type { ModuleMongo } from "../../../config/db";
 import type { Media } from "../../attachments/public";
-import { fileObjectKeys, removeObjects } from "./files-storage.service";
+import { fileObjectKeys } from "../utils/file-objects.utils";
+import { removeObjects } from "./files-storage.service";
 
 type FilesMongo = ModuleMongo<"intake">;
 

@@ -15,8 +15,8 @@ import {
   type RequestUpdate,
   type Session,
   TYPING_MS,
-  verifyIdentity,
 } from "../services";
+import { verifyIdentity } from "../utils/identity-token.utils";
 import { callerOf, keyOf, preflight, refusal } from "./requests.http";
 
 // Open streams per reporter: more would be a script, not a person's tabs.

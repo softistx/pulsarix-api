@@ -6,7 +6,7 @@ import {
   trackingReply,
   trackingResolve,
 } from "../services";
-import { type PublicContext, withIsoTickets } from "./support";
+import { type PublicContext, withIsoTickets } from "./intake.resolver-support";
 
 // The resolvers of the tracking page's calls (for the UI server): the
 // tracking token in the caller, never a key or an identity.

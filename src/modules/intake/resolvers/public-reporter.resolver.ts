@@ -1,23 +1,24 @@
-import type { PublicIntake, Submitted } from "../services";
+import type { RequestFilter } from "../rules/requests.rules";
+import type { PublicIntake } from "../services";
 import {
   eraseMyData,
   markRequestRead,
   myRequests,
   openSession,
-  type RequestFilter,
   reopenRequest,
   replyToRequest,
   requestOf,
   resolveRequest,
   setRequestEmails,
 } from "../services";
-import { type PublicContext, withIsoTickets } from "./support";
+import {
+  type PublicContext,
+  submitted,
+  withIsoTickets,
+} from "./intake.resolver-support";
 
 // The resolvers of the widget's calls: the key in the arguments, the reporter
 // by their identity token (`openSession`).
-
-const submitted = async (pending: Promise<Submitted>) =>
-  withIsoTickets(await pending);
 
 export const reporterQuery = {
   myRequests: async (

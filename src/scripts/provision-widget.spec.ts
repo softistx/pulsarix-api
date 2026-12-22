@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { coreMongo, tenancy } from "../config/db";
 import { provisionOrganisation } from "../core/organisations";
 import { SYSTEM_ACTOR } from "../core/shared/actors";
-import { openIdentitySecret } from "../modules/intake/services";
+import { openIdentitySecret } from "../modules/intake/utils/identity-secrets.utils";
 import { parseProvisionArgs } from "./provision-widget";
 import { projectKeyOf, provisionWidget } from "./provision-widget-key";
 

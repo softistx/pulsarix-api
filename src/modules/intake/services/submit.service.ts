@@ -16,9 +16,10 @@ import type {
 } from "../intake.types";
 import { PUBLIC_KEY, type WidgetKeyDocument } from "../models";
 import { originAllowed } from "../rules/origins.rules";
+import { reasonOf } from "../rules/refusals.rules";
 import type { SubmitInput } from "../rules/submit-input.rules";
 import { attachmentsOn } from "../utils/attachments.utils";
-import { countOnKey, reasonOf } from "./counters.service";
+import { countOnKey } from "./counters.service";
 import { submitReport } from "./submit-report.service";
 import {
   type Tracked,
@@ -38,7 +39,7 @@ export type {
   WidgetConfig,
 } from "../intake.types";
 export { MIN_FILL_MS, type SubmitInput } from "../rules/submit-input.rules";
-export type { FileTicket } from "./slots.service";
+export type { FileTicket } from "../utils/slot-tickets.utils";
 export type { Tracked, TrackedFile } from "./tracking.service";
 
 const KEY_TOUCH_MS = 60_000;
