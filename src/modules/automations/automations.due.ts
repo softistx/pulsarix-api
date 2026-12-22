@@ -1,7 +1,12 @@
+import { QueueError } from "@softistx/redis";
 import { ObjectId } from "mongodb";
 import type { AppTenancy } from "../../config/db";
 import { addDays, dayIn, startOfDay } from "../../core/shared/days";
-import { type AutomationJob, automationQueue } from "./automations.matcher";
+import {
+  type AutomationJob,
+  type AutomationQueue,
+  automationQueue,
+} from "./automations.matcher";
 import type { AutomationRuleDocument } from "./automations.model";
 import { DUE_LOOKBACK_DAYS, eventKey } from "./automations.rules";
 import type { AutomationsMongo } from "./automations.validation";
@@ -32,7 +37,8 @@ export async function stillDue(
 }
 
 // The due jobs of one project: an issue due in the window for which some armed
-// rule has no finished run.
+// rule has no finished run. A done or cancelled issue counts only once a run
+// has started: the other rules still follow, as in the engine.
 async function dueJobs(
   mongo: AutomationsMongo,
   rules: AutomationRuleDocument[],
@@ -44,10 +50,10 @@ async function dueJobs(
   const finished = await mongo.db.statuses.findMany({
     filter: { projectId, category: { $in: [...FINISHED] } },
   });
+  const closed = new Set(finished.map((status) => status._id.toHexString()));
   const issues = await mongo.db.issues.findMany({
     filter: {
       projectId,
-      statusId: { $nin: finished.map((status) => status._id) },
       dueDate: {
         $gte: startOfDay(timeZone, addDays(today, -DUE_LOOKBACK_DAYS)),
         $lt: startOfDay(timeZone, today),
@@ -55,28 +61,57 @@ async function dueJobs(
     },
     sort: { dueDate: 1 },
   });
-  const jobs = issues.map((issue) => ({
-    source: "due" as const,
-    organisationId,
-    projectId: projectId.toHexString(),
-    issueId: issue.id,
-    dueDay: dayIn(timeZone, issue.dueDate as Date),
+  const candidates = issues.map((issue) => ({
+    closed: closed.has(issue.statusId.toHexString()),
+    job: {
+      source: "due" as const,
+      organisationId,
+      projectId: projectId.toHexString(),
+      issueId: issue.id,
+      dueDay: dayIn(timeZone, issue.dueDate as Date),
+    },
   }));
   const runs = await mongo.db.automationRuns.findMany({
     filter: {
       ruleId: { $in: rules.map((rule) => rule._id) },
-      key: { $in: jobs.map(eventKey) },
-      outcome: { $ne: null },
+      key: { $in: candidates.map(({ job }) => eventKey(job)) },
     },
   });
-  const ran = new Set(runs.map((run) => `${run.ruleId}:${run.key}`));
-  return jobs.filter((job) =>
-    rules.some(
-      (rule) =>
-        armedFor(rule, job.dueDay, timeZone) &&
-        !ran.has(`${rule._id}:${eventKey(job)}`),
-    ),
+  const started = new Set(runs.map((run) => run.key));
+  const ran = new Set(
+    runs
+      .filter((run) => run.outcome !== null)
+      .map((run) => `${run.ruleId}:${run.key}`),
   );
+  return candidates
+    .filter(({ job, closed }) => !closed || started.has(eventKey(job)))
+    .map(({ job }) => job)
+    .filter((job) =>
+      rules.some(
+        (rule) =>
+          armedFor(rule, job.dueDay, timeZone) &&
+          !ran.has(`${rule._id}:${eventKey(job)}`),
+      ),
+    );
+}
+
+// One job per issue and due day. The queue ignores an id it still stores, a job
+// that failed for good included: that one is put back to waiting. A job waiting,
+// delayed or running is left alone.
+async function enqueueJob(target: AutomationQueue, job: DueJob) {
+  const id = `automation-due-${job.issueId}-${job.dueDay}`;
+  if ((await target.get(id))?.state !== "failed") {
+    await target.add(job, { id });
+    return;
+  }
+  try {
+    await target.retry(id);
+  } catch (error) {
+    // Another sweep put it back first, or the queue dropped it meanwhile.
+    if (!(error instanceof QueueError && error.code === "NOT_FOUND")) {
+      throw error;
+    }
+  }
 }
 
 // Enqueues the runs of one organisation's passed due dates; how many.
@@ -105,11 +140,7 @@ export async function enqueueDue(
       },
       now,
     );
-    for (const job of jobs) {
-      await target.add(job, {
-        id: `automation-due-${job.issueId}-${job.dueDay}`,
-      });
-    }
+    for (const job of jobs) await enqueueJob(target, job);
     made += jobs.length;
   }
   return made;

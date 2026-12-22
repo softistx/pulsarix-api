@@ -17,6 +17,8 @@ export type AutomationJob = z.input<typeof automationRuns.schema>;
 
 export interface AutomationQueue {
   add(data: AutomationJob, options: { id: string }): Promise<unknown>;
+  get(id: string): Promise<{ state: string } | undefined>;
+  retry(id: string): Promise<void>;
 }
 
 let queue: AutomationQueue | undefined = realtime.queues?.automationRuns;
