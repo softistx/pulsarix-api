@@ -1,7 +1,8 @@
 import { fail } from "../../core/shared/errors";
 
-export const formNotFound = () =>
-  fail("forms.errors.not-found", { status: 404 });
+// `field` names the input that pointed at the form, when one did.
+export const formNotFound = (field?: string) =>
+  fail("forms.errors.not-found", { status: 404, ...(field && { field }) });
 
 export const formNameTaken = (name: string) =>
   fail("forms.errors.name-taken", {
@@ -18,8 +19,12 @@ export const formStale = () =>
 
 export const formInUse = () => fail("forms.errors.in-use", { status: 409 });
 
-export const formNotPublished = () =>
-  fail("forms.errors.not-published", { status: 409 });
+export const formNotPublished = (field?: string) =>
+  fail("forms.errors.not-published", { status: 409, ...(field && { field }) });
+
+// A form of another project than the one that wants to show it.
+export const formOfAnotherProject = (field: string) =>
+  fail("projects.errors.wrong-project", { status: 409, field });
 
 export const formProjectArchived = () =>
   fail("forms.errors.project-archived", { status: 409 });

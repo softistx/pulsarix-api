@@ -48,6 +48,81 @@ type MyRequests {
   unread: Int!
 }
 
+"""What a `custom` field takes."""
+enum PublicFieldKind {
+  date
+  multiChoice
+  number
+  singleChoice
+  text
+}
+
+type PublicForm {
+  """The published version answers are sent with."""
+  formVersionId: ID!
+  groups: [PublicFormGroup!]!
+  intro: String
+  thanks: String
+  title: String!
+}
+
+type PublicFormChoice {
+  """A custom field's option colour; null otherwise."""
+  colour: String
+
+  """A request type or impact, else the project field's option id."""
+  id: ID!
+  label: String!
+}
+
+type PublicFormField {
+  """
+  What a choice field offers (`type`, `impact`, a custom choice); empty otherwise.
+  """
+  choices: [PublicFormChoice!]!
+  help: String
+
+  """Not drawn: the host page fills it by `hostKey`."""
+  hidden: Boolean!
+  hostKey: String
+  id: ID!
+
+  """Set on `custom` fields only."""
+  kind: PublicFieldKind
+  label: String!
+
+  """A `text` answer drawn on several lines."""
+  multiline: Boolean!
+  required: Boolean!
+  source: PublicFormSource!
+
+  """The request types it is shown for; empty is every type."""
+  types: [ReportType!]!
+}
+
+type PublicFormGroup {
+  fields: [PublicFormField!]!
+  help: String
+  id: ID!
+  title: String
+
+  """The request types it is shown for; empty is every type."""
+  types: [ReportType!]!
+}
+
+"""
+Where a field's answer goes: a property of the request, or a project field.
+"""
+enum PublicFormSource {
+  attachments
+  custom
+  description
+  email
+  impact
+  title
+  type
+}
+
 """
 Who handles a request: a member by first name and picture, else the organisation.
 """
@@ -78,6 +153,9 @@ type Query {
   myRequests(after: ID, filter: RequestFilter = OPEN, first: Int, publicKey: String!): MyRequests!
   request(id: ID!, publicKey: String!): RequestDetail!
   widgetConfig(publicKey: String!): WidgetConfig!
+
+  """What `widgetConfig` answers, and the published form of the key."""
+  widgetForm(publicKey: String!): WidgetFormConfig!
 }
 
 """
@@ -319,6 +397,19 @@ type WidgetConfig {
   """Whether to show the screenshot and file controls."""
   attachments: Boolean!
   enabled: Boolean!
+  locale: String!
+  projectName: String
+}
+
+type WidgetFormConfig {
+  """Whether to show the screenshot and file controls."""
+  attachments: Boolean!
+  enabled: Boolean!
+
+  """
+  Null: show the built-in form (no form on the key, or the key is not enabled).
+  """
+  form: PublicForm
   locale: String!
   projectName: String
 }

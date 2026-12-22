@@ -7,7 +7,7 @@ import {
   printSchema,
 } from "graphql";
 import { persistedOperations } from "@/modules/intake/graphql/public.operations";
-import { publicTypeDefs } from "@/modules/intake/graphql/public.typedefs";
+import { publicSDL } from "@/modules/intake/graphql/public-form.typedefs";
 
 // Writes the schema of /public/graphql to schema.public.graphql and each of its
 // persisted operations to operations/public/<id>.graphql, at the repository
@@ -24,7 +24,8 @@ const operationsDir = `${root}/operations/public`;
 const files = new Map<string, string>();
 files.set(
   schemaPath,
-  `${printSchema(lexicographicSortSchema(buildSchema(publicTypeDefs)))}\n`,
+  // `assumeValidSDL`: `@listSize` is declared by the running schema only.
+  `${printSchema(lexicographicSortSchema(buildSchema(publicSDL, { assumeValidSDL: true })))}\n`,
 );
 for (const id of Object.keys(persistedOperations).sort()) {
   const source = persistedOperations[id as keyof typeof persistedOperations];

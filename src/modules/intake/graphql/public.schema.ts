@@ -9,7 +9,7 @@ import {
   trackingMutation,
   trackingQuery,
 } from "../resolvers/public-tracking.resolver";
-import { publicTypeDefs } from "./public.typedefs";
+import { publicSDL } from "./public-form.typedefs";
 
 export type { PublicContext } from "../resolvers/intake.resolver-support";
 export {
@@ -17,7 +17,7 @@ export {
   persistedOperations,
   trackingOperations,
 } from "./public.operations";
-export { publicTypeDefs } from "./public.typedefs";
+export { publicSDL } from "./public-form.typedefs";
 
 // The schema of /public/graphql: a schema of its own, apart from /graphql's.
 // Its types are in graphql/public.typedefs.ts, the persisted operations the
@@ -26,7 +26,7 @@ export { publicTypeDefs } from "./public.typedefs";
 // (resolvers/public-tracking.resolver.ts).
 export function publicSchema(): GraphQLSchema {
   return createSchema<PublicContext>()({
-    typeDefs: publicTypeDefs,
+    typeDefs: publicSDL,
     // The endpoint runs graphql-js's `graphql()`, which serves no @defer or
     // @stream: the schema does not declare them.
     incremental: false,

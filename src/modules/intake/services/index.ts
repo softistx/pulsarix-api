@@ -38,3 +38,4 @@ export * from "./tracking-actions.service";
 export * from "./typing.service";
 export * from "./uploads.service";
 export * from "./waiting.service";
+export * from "./widget-form.service";

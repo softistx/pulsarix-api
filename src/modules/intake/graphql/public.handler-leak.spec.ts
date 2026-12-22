@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { buildSchema, GraphQLObjectType } from "graphql";
-import { publicTypeDefs } from "./public.typedefs";
+import { publicSDL } from "./public-form.typedefs";
 
 // What a reporter may learn of the member who handles their request: a first
 // name and a picture, nothing that identifies the person further.
 describe("the public schema and the handler", () => {
   const schema = buildSchema(
-    `${publicTypeDefs}\nscalar JSON\n`.replace(/^\s*schema\s*{[^}]*}/m, ""),
+    `${publicSDL}\nscalar JSON\n`.replace(/^\s*schema\s*{[^}]*}/m, ""),
+    // `@listSize` is declared by the running schema only.
+    { assumeValidSDL: true },
   );
   const fieldsOf = (name: string) =>
     Object.keys((schema.getType(name) as GraphQLObjectType).getFields());
@@ -57,6 +59,6 @@ describe("the public schema and the handler", () => {
     expect(
       names.filter((name) => /account|member|assignee/i.test(name)),
     ).toEqual([]);
-    expect(publicTypeDefs).not.toContain("/media/accounts");
+    expect(publicSDL).not.toContain("/media/accounts");
   });
 });

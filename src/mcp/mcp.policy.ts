@@ -8,6 +8,7 @@ export const mcpExclusions: readonly string[] = [
   "Query.authConfig",
   "Query.invitations",
   "Query.widgetKeys",
+  "Form.widgetKeys",
   ...[
     "acceptInvitation",
     "activateSecondFactor",

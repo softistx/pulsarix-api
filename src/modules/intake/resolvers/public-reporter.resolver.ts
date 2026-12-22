@@ -10,6 +10,7 @@ import {
   requestOf,
   resolveRequest,
   setRequestEmails,
+  widgetForm,
 } from "../services";
 import {
   type PublicContext,
@@ -44,6 +45,8 @@ export const reporterQuery = {
     ),
   widgetConfig: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
     ctx.intake.config(args.publicKey, ctx.caller),
+  widgetForm: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
+    widgetForm(ctx.intake, args.publicKey, ctx.caller),
 };
 
 export const reporterMutation = {

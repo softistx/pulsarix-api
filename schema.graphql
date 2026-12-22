@@ -1047,6 +1047,12 @@ input CreateWidgetKeyInput {
   allowedOrigins: [String!]! @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   """Default true."""
   attachmentsEnabled: Boolean
+  """
+  A published form of the project; left out or null is the built-in form.
+  Another is refused at `formId`: 404 `forms.errors.not-found`, 409
+  `forms.errors.not-published` or `projects.errors.wrong-project`.
+  """
+  formId: ID
   label: String! @constraint(minLength: 1, maxLength: 100)
   projectId: ID!
 }
@@ -1211,6 +1217,10 @@ type Form {
   updatedAt: DateTime!
   """Pass it back to `saveFormDraft`."""
   version: Int!
+  """
+  The widget keys showing this form, revoked ones left out. Null without `intake:manage`, which reads keys.
+  """
+  widgetKeys: [WidgetKey!] @listSize(assumedSize: 5)
 }
 
 """
@@ -3565,11 +3575,15 @@ input UpdateViewerInput {
   language: Language
 }
 
-"""A field left out stays as it is; null is refused."""
+"""A field left out stays as it is; null is refused, but for `formId`."""
 input UpdateWidgetKeyInput {
   active: Boolean
   allowedOrigins: [String!] @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   attachmentsEnabled: Boolean
+  """
+  A published form of the project (refused as on creation); null goes back to the built-in form.
+  """
+  formId: ID
   label: String @constraint(minLength: 1, maxLength: 100)
 }
 
@@ -3678,6 +3692,10 @@ type WidgetKey {
   """
   attachmentsEnabled: Boolean!
   createdAt: DateTime!
+  """
+  The published form the widget shows with this key; null is the built-in form.
+  """
+  formId: ID
   id: ID!
   """
   When the identity secret was last generated; null if the key has none (reports then cannot be identified). The secret itself is never readable.
