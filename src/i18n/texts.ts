@@ -1,4 +1,5 @@
 import type { Locale } from "./locale";
+import { fieldsTexts } from "./texts.fields";
 import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
 import { projectsTexts } from "./texts.projects";
@@ -12,6 +13,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...intakeTexts.en,
     ...projectsTexts.en,
     ...issuesTexts.en,
+    ...fieldsTexts.en,
     ...sprintsTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
@@ -119,6 +121,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     ...intakeTexts.fr,
     ...projectsTexts.fr,
     ...issuesTexts.fr,
+    ...fieldsTexts.fr,
     ...sprintsTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",
