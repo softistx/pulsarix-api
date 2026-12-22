@@ -1,0 +1,304 @@
+"What starts a rule. More kinds may be added."
+enum AutomationTriggerKind {
+  issueCreated
+  statusChanged
+  fieldChanged
+  "An issue's due date passed."
+  dueDatePassed
+  "The sprint an issue is in started."
+  sprintStarted
+  "The sprint an issue was in closed."
+  sprintClosed
+}
+
+"""
+`fromStatusId` and `toStatusId` are those of `statusChanged` (null is any
+status); `field` is that of `fieldChanged`. The members of the other kinds are
+null.
+"""
+type AutomationTrigger {
+  kind: AutomationTriggerKind!
+  fromStatusId: ID
+  toStatusId: ID
+  field: String
+}
+
+"A status left out is any status."
+input AutomationStatusChangedInput {
+  fromStatusId: ID
+  toStatusId: ID
+}
+
+"""
+`field`: `title`, `type`, `description`, `priority`, `assigneeId`, `labelIds`,
+`parentId`, `startDate`, `dueDate`, `estimateHours`, `points` or
+`fields.<custom field id>`, the names of `ActivityChange.field`. The status is
+`statusChanged`.
+"""
+input AutomationFieldChangedInput {
+  field: String! @constraint(maxLength: 100)
+}
+
+"Exactly one member."
+input AutomationTriggerInput @oneOf {
+  "`true`."
+  issueCreated: Boolean
+  statusChanged: AutomationStatusChangedInput
+  fieldChanged: AutomationFieldChangedInput
+  """
+  `true`. Once per issue and due date, on the day after it (in the
+  organisation's time zone; a day the job missed is made up for three days),
+  for an issue that is not done or cancelled, in a project that is not
+  archived. Moving the date to another day sets it off again. Due dates that
+  had passed before the rule was made, switched back on or given this trigger
+  are left alone.
+  """
+  dueDatePassed: Boolean
+  "`true`. Each issue in the sprint when it starts, at most 500."
+  sprintStarted: Boolean
+  "`true`. Each issue that was in the sprint when it closed, the unfinished ones the closing moved on included, at most 500."
+  sprintClosed: Boolean
+}
+
+enum AutomationConditionKind {
+  type
+  priority
+  label
+}
+
+"""
+`is` and `isNot` take exactly one value, `anyOf` one or more. On labels, `is`
+and `anyOf` mean the issue carries one of them, `isNot` that it does not.
+"""
+enum AutomationOperator {
+  is
+  isNot
+  anyOf
+}
+
+"The values are those of `kind`; the other lists are null."
+type AutomationCondition {
+  kind: AutomationConditionKind!
+  operator: AutomationOperator!
+  types: [IssueType!]
+  priorities: [IssuePriority!]
+  labelIds: [ID!]
+}
+
+input AutomationTypeConditionInput {
+  operator: AutomationOperator!
+  values: [IssueType!]! @constraint(minItems: 1, maxItems: 5)
+}
+
+input AutomationPriorityConditionInput {
+  operator: AutomationOperator!
+  values: [IssuePriority!]! @constraint(minItems: 1, maxItems: 5)
+}
+
+input AutomationLabelConditionInput {
+  operator: AutomationOperator!
+  values: [ID!]! @constraint(minItems: 1, maxItems: 50)
+}
+
+"Exactly one member."
+input AutomationConditionInput @oneOf {
+  type: AutomationTypeConditionInput
+  priority: AutomationPriorityConditionInput
+  label: AutomationLabelConditionInput
+}
+
+enum AutomationActionKind {
+  assign
+  setField
+  move
+  comment
+  notify
+}
+
+"""
+The members of `kind` are set, the others null. `assign`: `memberId` (null
+unassigns). `setField`: one of `priority`, `dueInDays`, `addLabelIds`,
+`removeLabelIds` or `customValue`. `move`: `statusId`. `comment`: `body`.
+`notify`: `memberIds`.
+"""
+type AutomationAction {
+  kind: AutomationActionKind!
+  memberId: ID
+  priority: IssuePriority
+  dueInDays: Int
+  addLabelIds: [ID!]
+  removeLabelIds: [ID!]
+  customValue: CustomFieldValue
+  statusId: ID
+  body: String
+  memberIds: [ID!]
+}
+
+input AutomationAssignInput {
+  "A member of the organisation; left out or null unassigns."
+  memberId: ID
+}
+
+input AutomationCustomValueInput {
+  fieldId: ID!
+  value: CustomFieldValueInput!
+}
+
+"Exactly one member."
+input AutomationSetFieldInput @oneOf {
+  priority: IssuePriority
+  "The due date becomes this many days after the day the rule runs, in the organisation's time zone; 0 to 3650."
+  dueInDays: Int
+  addLabelIds: [ID!]
+  removeLabelIds: [ID!]
+  custom: AutomationCustomValueInput
+}
+
+input AutomationMoveInput {
+  statusId: ID!
+}
+
+input AutomationCommentInput {
+  "Markdown."
+  body: String! @constraint(minLength: 1, maxLength: 10000)
+}
+
+input AutomationNotifyInput {
+  memberIds: [ID!]! @constraint(minItems: 1, maxItems: 50)
+}
+
+"Exactly one member."
+input AutomationActionInput @oneOf {
+  assign: AutomationAssignInput
+  setField: AutomationSetFieldInput
+  move: AutomationMoveInput
+  comment: AutomationCommentInput
+  notify: AutomationNotifyInput
+}
+
+"""
+A rule of a project: when `trigger` happens to an issue for which every
+condition holds, the actions run in order, as the automation actor
+(`actorId`/`authorId` `00000000-0000-7000-8000-000000000001`). What a rule
+changes never starts a rule.
+"""
+type AutomationRule {
+  id: ID!
+  projectId: ID!
+  "Unique in the project, without regard to case or accents."
+  name: String!
+  enabled: Boolean!
+  trigger: AutomationTrigger!
+  "All must hold; empty always does."
+  conditions: [AutomationCondition!]!
+  actions: [AutomationAction!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  "The newest finished run; null when there is none (runs are kept 30 days)."
+  lastRun: AutomationRun
+}
+
+input CreateAutomationRuleInput {
+  projectId: ID!
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  enabled: Boolean = true
+  trigger: AutomationTriggerInput!
+  conditions: [AutomationConditionInput!] @constraint(maxItems: 10)
+  actions: [AutomationActionInput!]! @constraint(minItems: 1, maxItems: 10)
+}
+
+"A member left out stays as it is; null is refused. `conditions` and `actions` are whole lists."
+input UpdateAutomationRuleInput {
+  name: String @constraint(minLength: 1, maxLength: 100)
+  enabled: Boolean
+  trigger: AutomationTriggerInput
+  conditions: [AutomationConditionInput!] @constraint(maxItems: 10)
+  actions: [AutomationActionInput!] @constraint(minItems: 1, maxItems: 10)
+}
+
+"`skipped`: the trigger matched and a condition did not hold, or (a step) there was nothing left to do."
+enum AutomationOutcome {
+  done
+  skipped
+  failed
+}
+
+type AutomationRunStep {
+  action: AutomationActionKind!
+  outcome: AutomationOutcome!
+  "The error code of a failed step (`statuses.errors.not-found`, ...)."
+  errorCode: String
+}
+
+"""
+One time a rule's trigger matched. Kept 30 days. `outcome` is `failed` when at
+least one step failed; the other steps still ran.
+"""
+type AutomationRun {
+  id: ID!
+  ruleId: ID!
+  projectId: ID!
+  issueId: ID!
+  "The issue's key at that time; the run outlives the issue."
+  issueKey: String!
+  at: DateTime!
+  outcome: AutomationOutcome!
+  "Empty when the run was skipped."
+  steps: [AutomationRunStep!]!
+  "The first failed step's error code, or `automations.errors.interrupted`; null otherwise."
+  error: String
+}
+
+type AutomationRunConnection {
+  nodes: [AutomationRun!]!
+  "Pass it as `after` for the next page; null on the last."
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+extend type Project {
+  "The project's automation rules, by name. Needs `project:read`."
+  automationRules: [AutomationRule!]!
+}
+
+type Query {
+  """
+  The runs of a rule, newest first (`first` 1 to 100, default 50). Needs
+  `project:read`. 404 `automations.errors.not-found`; 409
+  `projects.errors.wrong-project`.
+  """
+  automationRuns(
+    ruleId: ID!
+    projectId: ID!
+    first: Int = 50
+    after: String
+  ): AutomationRunConnection!
+}
+
+type Mutation {
+  """
+  Needs `project:manage`. 404 `projects.errors.not-found`; 409
+  `issues.errors.project-archived`, `automations.errors.name-taken`,
+  `automations.errors.too-many` (50 rules per project); 400
+  `automations.errors.invalid-rule` (a status, member, label, field or option
+  that is not the project's, at its path), `validation.errors.invalid-input`.
+  """
+  createAutomationRule(input: CreateAutomationRuleInput!): AutomationRule!
+  """
+  Needs `project:manage`. 404 `automations.errors.not-found`; 409
+  `projects.errors.wrong-project`, `issues.errors.project-archived`,
+  `automations.errors.name-taken`; 400 `automations.errors.invalid-rule`,
+  `validation.errors.invalid-input`.
+  """
+  updateAutomationRule(
+    id: ID!
+    input: UpdateAutomationRuleInput!
+    projectId: ID!
+  ): AutomationRule!
+  """
+  Deletes the rule and its runs. Needs `project:manage`. 404
+  `automations.errors.not-found`; 409 `projects.errors.wrong-project`,
+  `issues.errors.project-archived`.
+  """
+  deleteAutomationRule(id: ID!, projectId: ID!): Boolean!
+}

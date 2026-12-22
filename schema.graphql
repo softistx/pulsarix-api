@@ -279,6 +279,256 @@ type AuthConfig {
   magicLink: Boolean!
 }
 
+"""
+The members of `kind` are set, the others null. `assign`: `memberId` (null
+unassigns). `setField`: one of `priority`, `dueInDays`, `addLabelIds`,
+`removeLabelIds` or `customValue`. `move`: `statusId`. `comment`: `body`.
+`notify`: `memberIds`.
+"""
+type AutomationAction {
+  addLabelIds: [ID!]
+  body: String
+  customValue: CustomFieldValue
+  dueInDays: Int
+  kind: AutomationActionKind!
+  memberId: ID
+  memberIds: [ID!]
+  priority: IssuePriority
+  removeLabelIds: [ID!]
+  statusId: ID
+}
+
+"""Exactly one member."""
+input AutomationActionInput @oneOf {
+  assign: AutomationAssignInput
+  comment: AutomationCommentInput
+  move: AutomationMoveInput
+  notify: AutomationNotifyInput
+  setField: AutomationSetFieldInput
+}
+
+enum AutomationActionKind {
+  assign
+  comment
+  move
+  notify
+  setField
+}
+
+input AutomationAssignInput {
+  """A member of the organisation; left out or null unassigns."""
+  memberId: ID
+}
+
+input AutomationCommentInput {
+  """Markdown."""
+  body: String! @constraint(minLength: 1, maxLength: 10000)
+}
+
+"""The values are those of `kind`; the other lists are null."""
+type AutomationCondition {
+  kind: AutomationConditionKind!
+  labelIds: [ID!]
+  operator: AutomationOperator!
+  priorities: [IssuePriority!]
+  types: [IssueType!]
+}
+
+"""Exactly one member."""
+input AutomationConditionInput @oneOf {
+  label: AutomationLabelConditionInput
+  priority: AutomationPriorityConditionInput
+  type: AutomationTypeConditionInput
+}
+
+enum AutomationConditionKind {
+  label
+  priority
+  type
+}
+
+input AutomationCustomValueInput {
+  fieldId: ID!
+  value: CustomFieldValueInput!
+}
+
+"""
+`field`: `title`, `type`, `description`, `priority`, `assigneeId`, `labelIds`,
+`parentId`, `startDate`, `dueDate`, `estimateHours`, `points` or
+`fields.<custom field id>`, the names of `ActivityChange.field`. The status is
+`statusChanged`.
+"""
+input AutomationFieldChangedInput {
+  field: String! @constraint(maxLength: 100)
+}
+
+input AutomationLabelConditionInput {
+  operator: AutomationOperator!
+  values: [ID!]! @constraint(minItems: 1, maxItems: 50)
+}
+
+input AutomationMoveInput {
+  statusId: ID!
+}
+
+input AutomationNotifyInput {
+  memberIds: [ID!]! @constraint(minItems: 1, maxItems: 50)
+}
+
+"""
+`is` and `isNot` take exactly one value, `anyOf` one or more. On labels, `is`
+and `anyOf` mean the issue carries one of them, `isNot` that it does not.
+"""
+enum AutomationOperator {
+  anyOf
+  is
+  isNot
+}
+
+"""
+`skipped`: the trigger matched and a condition did not hold, or (a step) there was nothing left to do.
+"""
+enum AutomationOutcome {
+  done
+  failed
+  skipped
+}
+
+input AutomationPriorityConditionInput {
+  operator: AutomationOperator!
+  values: [IssuePriority!]! @constraint(minItems: 1, maxItems: 5)
+}
+
+"""
+A rule of a project: when `trigger` happens to an issue for which every
+condition holds, the actions run in order, as the automation actor
+(`actorId`/`authorId` `00000000-0000-7000-8000-000000000001`). What a rule
+changes never starts a rule.
+"""
+type AutomationRule {
+  actions: [AutomationAction!]!
+  """All must hold; empty always does."""
+  conditions: [AutomationCondition!]!
+  createdAt: DateTime!
+  enabled: Boolean!
+  id: ID!
+  """
+  The newest finished run; null when there is none (runs are kept 30 days).
+  """
+  lastRun: AutomationRun
+  """Unique in the project, without regard to case or accents."""
+  name: String!
+  projectId: ID!
+  trigger: AutomationTrigger!
+  updatedAt: DateTime!
+}
+
+"""
+One time a rule's trigger matched. Kept 30 days. `outcome` is `failed` when at
+least one step failed; the other steps still ran.
+"""
+type AutomationRun {
+  at: DateTime!
+  """
+  The first failed step's error code, or `automations.errors.interrupted`; null otherwise.
+  """
+  error: String
+  id: ID!
+  issueId: ID!
+  """The issue's key at that time; the run outlives the issue."""
+  issueKey: String!
+  outcome: AutomationOutcome!
+  projectId: ID!
+  ruleId: ID!
+  """Empty when the run was skipped."""
+  steps: [AutomationRunStep!]!
+}
+
+type AutomationRunConnection {
+  """Pass it as `after` for the next page; null on the last."""
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [AutomationRun!]!
+}
+
+type AutomationRunStep {
+  action: AutomationActionKind!
+  """The error code of a failed step (`statuses.errors.not-found`, ...)."""
+  errorCode: String
+  outcome: AutomationOutcome!
+}
+
+"""Exactly one member."""
+input AutomationSetFieldInput @oneOf {
+  addLabelIds: [ID!]
+  custom: AutomationCustomValueInput
+  """
+  The due date becomes this many days after the day the rule runs, in the organisation's time zone; 0 to 3650.
+  """
+  dueInDays: Int
+  priority: IssuePriority
+  removeLabelIds: [ID!]
+}
+
+"""A status left out is any status."""
+input AutomationStatusChangedInput {
+  fromStatusId: ID
+  toStatusId: ID
+}
+
+"""
+`fromStatusId` and `toStatusId` are those of `statusChanged` (null is any
+status); `field` is that of `fieldChanged`. The members of the other kinds are
+null.
+"""
+type AutomationTrigger {
+  field: String
+  fromStatusId: ID
+  kind: AutomationTriggerKind!
+  toStatusId: ID
+}
+
+"""Exactly one member."""
+input AutomationTriggerInput @oneOf {
+  """
+  `true`. Once per issue and due date, on the day after it (in the
+  organisation's time zone; a day the job missed is made up for three days),
+  for an issue that is not done or cancelled, in a project that is not
+  archived. Moving the date to another day sets it off again. Due dates that
+  had passed before the rule was made, switched back on or given this trigger
+  are left alone.
+  """
+  dueDatePassed: Boolean
+  fieldChanged: AutomationFieldChangedInput
+  """`true`."""
+  issueCreated: Boolean
+  """
+  `true`. Each issue that was in the sprint when it closed, the unfinished ones the closing moved on included, at most 500.
+  """
+  sprintClosed: Boolean
+  """`true`. Each issue in the sprint when it starts, at most 500."""
+  sprintStarted: Boolean
+  statusChanged: AutomationStatusChangedInput
+}
+
+"""What starts a rule. More kinds may be added."""
+enum AutomationTriggerKind {
+  """An issue's due date passed."""
+  dueDatePassed
+  fieldChanged
+  issueCreated
+  """The sprint an issue was in closed."""
+  sprintClosed
+  """The sprint an issue is in started."""
+  sprintStarted
+  statusChanged
+}
+
+input AutomationTypeConditionInput {
+  operator: AutomationOperator!
+  values: [IssueType!]! @constraint(minItems: 1, maxItems: 5)
+}
+
 """Standard base64 with padding, in its canonical spelling."""
 scalar Base64 @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc4648#section-4")
 
@@ -691,6 +941,15 @@ enum CommentSource {
 
 """An ISO 3166-1 alpha-2 country code, such as FR."""
 scalar CountryCode @specifiedBy(url: "https://www.iso.org/iso-3166-country-codes.html")
+
+input CreateAutomationRuleInput {
+  actions: [AutomationActionInput!]! @constraint(minItems: 1, maxItems: 10)
+  conditions: [AutomationConditionInput!] @constraint(maxItems: 10)
+  enabled: Boolean = true
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  projectId: ID!
+  trigger: AutomationTriggerInput!
+}
 
 """
 `options` are needed (at least one) for `singleChoice` and `multiChoice` and
@@ -1536,6 +1795,14 @@ type Mutation {
   """
   confirmStepUp(challenge: String! @constraint(maxLength: 200), code: String! @constraint(maxLength: 20)): Boolean!
   """
+  Needs `project:manage`. 404 `projects.errors.not-found`; 409
+  `issues.errors.project-archived`, `automations.errors.name-taken`,
+  `automations.errors.too-many` (50 rules per project); 400
+  `automations.errors.invalid-rule` (a status, member, label, field or option
+  that is not the project's, at its path), `validation.errors.invalid-input`.
+  """
+  createAutomationRule(input: CreateAutomationRuleInput!): AutomationRule!
+  """
   Adds a field after the project's active ones. Needs `project:manage`. 404
   `projects.errors.not-found`; 409 `fields.errors.name-taken`; 409
   `fields.errors.too-many` (50 active fields per project, 50 options per
@@ -1620,6 +1887,12 @@ type Mutation {
   CONTEXT.md).
   """
   deleteAttachment(id: ID!, projectId: ID!): ID!
+  """
+  Deletes the rule and its runs. Needs `project:manage`. 404
+  `automations.errors.not-found`; 409 `projects.errors.wrong-project`,
+  `issues.errors.project-archived`.
+  """
+  deleteAutomationRule(id: ID!, projectId: ID!): Boolean!
   """
   Deletes a comment; answers its id. Same rules as `editComment`. The required
   `projectId` is the project the caller works in: a comment on an issue of
@@ -1965,6 +2238,13 @@ type Mutation {
   """
   unwatchIssue(id: ID!, projectId: ID!): Issue!
   """
+  Needs `project:manage`. 404 `automations.errors.not-found`; 409
+  `projects.errors.wrong-project`, `issues.errors.project-archived`,
+  `automations.errors.name-taken`; 400 `automations.errors.invalid-rule`,
+  `validation.errors.invalid-input`.
+  """
+  updateAutomationRule(id: ID!, input: UpdateAutomationRuleInput!, projectId: ID!): AutomationRule!
+  """
   Needs `project:manage`. 404 `fields.errors.not-found`; 409
   `fields.errors.archived`, `fields.errors.name-taken`,
   `fields.errors.too-many`, `fields.errors.option-not-found`;
@@ -2097,8 +2377,10 @@ issue's key and title are those at the time, so the row reads after the issue
 is gone.
 """
 type Notification {
-  """The journal row (`activity`) the notification comes from."""
-  activityId: ID!
+  """
+  The journal row (`activity`) the notification comes from; null for an automation that no change set off (a due date, a sprint).
+  """
+  activityId: ID
   """Who did it (never the viewer)."""
   actorId: ID!
   """The comment, for a mention."""
@@ -2131,6 +2413,8 @@ type NotificationEvent {
 enum NotificationKind {
   """An issue was assigned to the viewer."""
   assigned
+  """An automation rule of the project notifies the viewer."""
+  automation
   """
   A reporter reopened a client report of an issue the viewer is assigned or watches.
   """
@@ -2224,6 +2508,8 @@ A project of the organisation: a place where issues are tracked. Its `key`
 type Project {
   """Null while the project is active."""
   archivedAt: DateTime
+  """The project's automation rules, by name. Needs `project:read`."""
+  automationRules: [AutomationRule!]!
   createdAt: DateTime!
   description: String!
   """
@@ -2318,6 +2604,12 @@ type Query {
   attachments(ownerId: ID!, ownerType: AttachmentOwnerType!): [Attachment!]!
   """The sign-in options this server offers. Anonymous."""
   authConfig: AuthConfig!
+  """
+  The runs of a rule, newest first (`first` 1 to 100, default 50). Needs
+  `project:read`. 404 `automations.errors.not-found`; 409
+  `projects.errors.wrong-project`.
+  """
+  automationRuns(after: String, first: Int = 50, projectId: ID!, ruleId: ID!): AutomationRunConnection!
   """
   One request with its thread, context and issues. Needs `issue:write`. The
   same 404 `intake.errors.not-found` for an unknown or erased request.
@@ -2864,6 +3156,17 @@ enum UnfinishedIssues {
   Move the unfinished issues to the next planned sprint (made when none exists).
   """
   NEXT_SPRINT
+}
+
+"""
+A member left out stays as it is; null is refused. `conditions` and `actions` are whole lists.
+"""
+input UpdateAutomationRuleInput {
+  actions: [AutomationActionInput!] @constraint(minItems: 1, maxItems: 10)
+  conditions: [AutomationConditionInput!] @constraint(maxItems: 10)
+  enabled: Boolean
+  name: String @constraint(minLength: 1, maxLength: 100)
+  trigger: AutomationTriggerInput
 }
 
 """

@@ -18,6 +18,7 @@ export const notificationKind = z.enum([
   "clientReplied",
   "clientResolved",
   "clientReopened",
+  "automation",
 ]);
 export type NotificationKind = z.infer<typeof notificationKind>;
 
@@ -33,7 +34,8 @@ export const notifications = defineCollection({
     _id: id(),
     recipientId: accountId,
     kind: notificationKind,
-    activityId: objectId(),
+    // Null when no journalled change set it off (a scheduled automation).
+    activityId: objectId().nullable(),
     projectId: objectId(),
     issueId: objectId(),
     issueKey: z.string(),

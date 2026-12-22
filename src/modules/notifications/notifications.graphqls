@@ -11,6 +11,8 @@ enum NotificationKind {
   clientResolved
   "A reporter reopened a client report of an issue the viewer is assigned or watches."
   clientReopened
+  "An automation rule of the project notifies the viewer."
+  automation
 }
 
 """
@@ -21,8 +23,8 @@ is gone.
 type Notification {
   id: ID!
   kind: NotificationKind!
-  "The journal row (`activity`) the notification comes from."
-  activityId: ID!
+  "The journal row (`activity`) the notification comes from; null for an automation that no change set off (a due date, a sprint)."
+  activityId: ID
   projectId: ID!
   issueId: ID!
   issueKey: String!

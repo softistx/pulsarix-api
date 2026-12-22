@@ -7,6 +7,7 @@ import { mailConfig } from "./config/mail";
 import { serverMedia } from "./config/media";
 import { migrateAtBoot } from "./config/migrate-at-boot";
 import { resolveMailTransport } from "./mail/transport";
+import { startAutomationWorker } from "./modules/automations/public";
 import {
   startFilesRetentionWorker,
   startReporterMailWorker,
@@ -47,6 +48,7 @@ if (mailTransport.kind === "bumail") {
 }
 
 await startDigestWorker();
+await startAutomationWorker();
 startRetentionWorker(tenancy);
 startReporterMailWorker(tenancy);
 startFilesRetentionWorker(tenancy, serverMedia);

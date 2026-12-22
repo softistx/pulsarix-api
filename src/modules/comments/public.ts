@@ -2,6 +2,7 @@
 
 export { commentNotFound, commentNotYours } from "./comments.errors";
 export type { CommentDocument } from "./comments.model";
+export { CommentsService } from "./comments.service";
 export {
   type ClientEntry,
   type CommentEntry,
