@@ -37,6 +37,15 @@ const config: CodegenConfig = {
           IssueTemplate:
             "@/modules/projects/projects.model#IssueTemplateDocument",
           CustomField: "@/modules/fields/fields.model#CustomFieldDocument",
+          Form: "@/modules/forms/models#FormDocument",
+          FormVersion: "@/modules/forms/models#FormVersionDocument",
+          FormDefinition: "@/modules/forms/models#FormDefinitionDocument",
+          FormGroup: "@/modules/forms/models#FormGroupDocument",
+          FormField: "@/modules/forms/models#FormFieldDocument",
+          FormNewField: "@/modules/forms/models#NewFieldDocument",
+          FormCustomField: "@/modules/forms/models#CustomSnapshotDocument",
+          FormChoice: "@/modules/forms/models#FormChoiceDocument",
+          LocalizedText: "@/modules/forms/models#LocalizedTextDocument",
           AutomationRule:
             "@/modules/automations/automations.model#AutomationRuleDocument",
           AutomationRun:

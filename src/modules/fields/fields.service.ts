@@ -1,4 +1,3 @@
-import type { ModuleMongo } from "../../config/db";
 import {
   exhausted,
   type FieldIssue,
@@ -17,6 +16,11 @@ import {
   type TemplateType,
 } from "../projects/public";
 import {
+  createFieldIn,
+  type FieldsMongo,
+  projectFields,
+} from "./fields.create";
+import {
   fieldArchived,
   fieldNameTaken,
   fieldNotFound,
@@ -33,7 +37,7 @@ import {
   optionIssues,
 } from "./fields.rules";
 
-export type FieldsMongo = ModuleMongo<"fields">;
+export type { FieldsMongo };
 
 export interface CreateFieldInput {
   projectId: string;
@@ -71,21 +75,15 @@ export class FieldsService {
     if (options.length > MAX_OPTIONS) throw tooMany("options", MAX_OPTIONS);
     const merged = mergedOptions([], options);
     if (!merged) throw optionNotFound();
-    return this.write(projectId, async (tx, fields) => {
-      const active = fields.filter((f) => !f.archivedAt).length;
-      if (active >= MAX_FIELDS) throw tooMany("fields", MAX_FIELDS);
-      const nameKey = foldedName(name);
-      if (fields.some((f) => f.nameKey === nameKey)) throw fieldNameTaken(name);
-      return tx.db.customFields.create({
+    return this.write(projectId, (tx, fields) =>
+      createFieldIn(tx, fields, {
         projectId,
         name,
-        nameKey,
         kind: input.kind,
         options: merged,
-        types: [...new Set(input.types ?? [])],
-        order: active,
-      });
-    });
+        types: input.types ?? [],
+      }),
+    );
   }
 
   async update(
@@ -207,9 +205,7 @@ export class FieldsService {
       () =>
         this.mongo.transaction(async (tx) => {
           await lockProject(tx as never, projectId);
-          const fields = await tx.db.customFields.findMany({
-            filter: { projectId },
-          });
+          const fields = await projectFields(tx as FieldsMongo, projectId);
           return work(tx as FieldsMongo, fields);
         }),
       exhausted,
