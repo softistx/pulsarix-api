@@ -20,11 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The affected-spec selection diffs against the base branch.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
@@ -32,7 +32,7 @@ jobs:
           bun-version: 1.5.0
       # Restored here, saved by an explicit step with its own timeout (actions/cache's post
       # step has no timeout and can hang the job).
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: cache-bun
         with:
           path: ~/.bun/install/cache
@@ -60,7 +60,7 @@ jobs:
             echo "bin=" >> "$GITHUB_OUTPUT"
             echo "build=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: cache-redis
         if: ${{ steps.redis-bin.outputs.build == 'true' }}
         with:
@@ -90,7 +90,7 @@ jobs:
         if: ${{ !cancelled() && steps.cache-bun.outputs.cache-hit != 'true' }}
         timeout-minutes: 5
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.bun/install/cache
           key: ${{ steps.cache-bun.outputs.cache-primary-key }}
