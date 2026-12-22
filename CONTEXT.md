@@ -142,8 +142,9 @@ other change.
 
 `dataLoaders(ctx)` (src/modules/data-loaders.ts) builds the DataLoaders of a request once and memoises
 them in a `WeakMap<Context, DataLoaders>`: the projects' statuses and labels, the time totals and timer,
-and the intake reads. A resolver asks for them through the context, never builds its own, and they are
-dropped with the request. A module's loaders reach other modules only through their `public.ts`.
+the intake reads and each project's custom fields. A resolver asks for them through the context, never
+builds its own, and they are dropped with the request. A module's loaders reach other modules only
+through their `public.ts`.
 
 ## Public endpoint
 
