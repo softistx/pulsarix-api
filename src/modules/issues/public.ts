@@ -20,7 +20,11 @@ export {
   registerStatusGate,
   type StatusGate,
 } from "./issues.registry";
-export type { CreateIssueInput, IssuesMongo } from "./issues.types";
+export type {
+  CreateIssueInput,
+  FieldValueInput,
+  IssuesMongo,
+} from "./issues.types";
 export {
   type IssueChange,
   type IssueChangeHandler,

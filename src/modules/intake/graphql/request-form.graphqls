@@ -1,6 +1,21 @@
 extend type ClientReport {
   "The custom form the request was sent with, as sent; null without one, or erased."
   form: ClientReportForm
+  """
+  The answers of `form` that fit a custom field of the project today, to
+  prefill `NewIssueFromReportInput.fields`: the field is still active and of
+  the kind asked, and a removed option is left out. Hidden and host-sent
+  answers are there too. Empty without a form. Needs `issue:write`.
+  """
+  suggestedFieldValues: [ClientReportSuggestedValue!]!
+    @listSize(assumedSize: 30)
+}
+
+"One answer of a request, as a value of a project custom field."
+type ClientReportSuggestedValue {
+  value: CustomFieldValue!
+  "The issue types the field applies to; empty is every type."
+  issueTypes: [IssueType!]! @listSize(assumedSize: 5)
 }
 
 "A form and its answers as the reporter sent them: labels and options are kept."
