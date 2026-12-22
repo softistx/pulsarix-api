@@ -87,6 +87,13 @@ type Issue {
   clientMarkers: [ClientMarker!]!
   "Whether the viewer watches it."
   watching: Boolean!
+  """
+  Its custom field values: only those of fields (active or archived) that apply
+  to its type now. A value kept for a field that no longer applies is hidden
+  and comes back with the type; a removed option is left out. Set them with
+  `setIssueFields`.
+  """
+  fields: [CustomFieldValue!]!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -149,6 +156,8 @@ input IssueFilter {
   "Due on or after (for a calendar's range)."
   dueAfter: DateTime
   dueBefore: DateTime
+  "Conditions on custom fields, all of which hold (AND)."
+  fields: [IssueFieldFilter!] @constraint(maxItems: 20)
 }
 
 enum IssueSortField {
@@ -163,6 +172,12 @@ enum IssueSortField {
   startDate
   createdAt
   updatedAt
+  """
+  A custom field, named by `IssueSort.fieldId`. Choices sort by the field's
+  option order (the first chosen one), persons by id (grouping them). Issues
+  with no value come first ascending, last descending.
+  """
+  customField
 }
 
 enum SortDirection {
@@ -173,6 +188,8 @@ enum SortDirection {
 input IssueSort {
   field: IssueSortField!
   direction: SortDirection! = asc
+  "The custom field to sort by: needed with `field: customField`, refused otherwise."
+  fieldId: ID
 }
 
 """
@@ -239,6 +256,13 @@ input BulkUpdateIssueInput {
   estimateHours: Float
   "As on `UpdateIssueInput`; null clears it. An Epic or Sub-task among the issues is listed in `failures` (409 `points-not-allowed`)."
   points: Int
+  """
+  Custom field values, as on `setIssueFields`, at most once per field. A wrong
+  field or value refuses the whole call; an issue whose type the field does not
+  apply to is listed in `failures` (409 `fields.errors.type-not-allowed`) and
+  none of its changes are made.
+  """
+  fields: [IssueFieldValueInput!] @constraint(maxItems: 50)
 }
 
 "An issue the bulk update refused, with the code and message `updateIssue` would have answered."
@@ -341,6 +365,22 @@ type Mutation {
     input: BulkUpdateIssueInput!
     projectId: ID!
   ): BulkUpdateIssuesResult!
+  """
+  Sets or clears custom field values, all or nothing; a field left out stays
+  as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
+  `fields.errors.not-found` (no such field in the project); 409
+  `issues.errors.wrong-project`, `fields.errors.archived`,
+  `fields.errors.type-not-allowed` (the field does not apply to the issue's
+  type; clearing is always allowed), `fields.errors.person-not-member`,
+  `fields.errors.option-not-found`; 400 `fields.errors.value-invalid` (not the
+  member of the field's kind, over 2,000 characters, two options for a
+  `singleChoice`), `validation.errors.invalid-input` (a field named twice).
+  """
+  setIssueFields(
+    issueId: ID!
+    values: [IssueFieldValueInput!]! @constraint(maxItems: 50)
+    projectId: ID!
+  ): Issue!
   """
   Puts the issue in a status, right after `beforeId` and right before
   `afterId` (the issues that end up above and below it; both optional, both in

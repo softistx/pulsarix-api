@@ -63,6 +63,71 @@ input UpdateCustomFieldInput {
   types: [IssueType!] @constraint(maxItems: 20)
 }
 
+"""
+The value of one custom field on an issue. Exactly the member of `kind` is set:
+`text`, `number`, `date`, `optionIds` (`singleChoice`: one id; `multiChoice`:
+one or more, in the field's order) or `personId`; the others are null.
+"""
+type CustomFieldValue {
+  fieldId: ID!
+  kind: CustomFieldKind!
+  text: String
+  number: Float
+  date: DateTime
+  optionIds: [ID!]
+  personId: ID
+}
+
+"""
+The value to set, by the field's kind: exactly one member (`optionIds` for both
+choice kinds, exactly one id for `singleChoice`).
+"""
+input CustomFieldValueInput @oneOf {
+  "1 to 2,000 characters; blank clears the value."
+  text: String
+  number: Float
+  date: DateTime
+  "An empty list clears the value."
+  optionIds: [ID!]
+  personId: ID
+}
+
+"A field and its new value; `value` null or left out clears it."
+input IssueFieldValueInput {
+  fieldId: ID!
+  value: CustomFieldValueInput
+}
+
+"""
+`eq`: text (exact), number, date, one option (`singleChoice`; on `multiChoice`,
+the values that include it) or one person. `in`: any of the options or persons
+(choice and person fields only). `gt`, `lt`: number and date only, strict.
+`empty`: no value shown on the issue, any kind.
+"""
+enum IssueFieldFilterOp {
+  eq
+  in
+  gt
+  lt
+  empty
+}
+
+"What a filter compares with: exactly one member, the one of the field's kind."
+input IssueFieldFilterValue @oneOf {
+  text: String
+  number: Float
+  date: DateTime
+  optionIds: [ID!]
+  personIds: [ID!]
+}
+
+"`value` is needed for every `op` but `empty`, which refuses it."
+input IssueFieldFilter {
+  fieldId: ID!
+  op: IssueFieldFilterOp!
+  value: IssueFieldFilterValue
+}
+
 extend type Project {
   """
   The project's custom fields: the active ones in order; with
