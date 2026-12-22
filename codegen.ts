@@ -37,6 +37,12 @@ const config: CodegenConfig = {
           IssueTemplate:
             "@/modules/projects/projects.model#IssueTemplateDocument",
           CustomField: "@/modules/fields/fields.model#CustomFieldDocument",
+          AutomationRule:
+            "@/modules/automations/automations.model#AutomationRuleDocument",
+          AutomationRun:
+            "@/modules/automations/automations.model#AutomationRunDocument",
+          AutomationRunConnection:
+            "@/modules/automations/automations.service#AutomationRunPage",
           Issue: "@/modules/issues/issues.model#IssueDocument",
           Sprint: "@/modules/sprints/sprints.model#SprintDocument",
           IssueConnection: "@/modules/issues/issues.query#IssuePage",

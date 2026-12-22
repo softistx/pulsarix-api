@@ -9,7 +9,7 @@ import { recipientsOf } from "../notifications.rules";
 import { scheduleDigest } from "./digest.service";
 import type { NotificationsMongo } from "./notifications.service";
 
-const TITLE_CLIP = 200;
+export const TITLE_CLIP = 200;
 
 type Wanted = {
   recipientId: string;
@@ -68,7 +68,10 @@ async function freshRecipients(
 // recipient's unread count, and the digest of each recipient. Each piece
 // alone: the count is read from committed state, so concurrent events do not
 // publish a count lacking each other.
-function publisher(created: Created, organisationId: string): AfterCommit {
+export function publisher(
+  created: Created,
+  organisationId: string,
+): AfterCommit {
   return () =>
     runAfterCommit(
       created.map((row) => async () => {

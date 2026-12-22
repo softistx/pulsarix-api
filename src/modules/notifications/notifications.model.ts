@@ -18,6 +18,7 @@ export const notificationKind = z.enum([
   "clientReplied",
   "clientResolved",
   "clientReopened",
+  "automation",
 ]);
 export type NotificationKind = z.infer<typeof notificationKind>;
 
