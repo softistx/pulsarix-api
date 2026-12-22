@@ -1,4 +1,6 @@
 import type { ObjectId } from "mongodb";
+import type { StatusDocument } from "../projects/public";
+import type { IssueType } from "./issues.model";
 import type { IssuesMongo } from "./issues.types";
 
 // What the sprints module registers into this one (sprints depends on issues,
@@ -55,4 +57,47 @@ export async function sprintLeft(
   now: Date,
 ): Promise<void> {
   if (leftSource) await leftSource(mongo, sprintId, timeZone, now);
+}
+
+// What the workflow module says of the statuses issues may take. Both are asked
+// inside the writing transaction, the project locked.
+export interface StatusGate {
+  // Why a new issue of the type may not start in a status, or null.
+  entry(
+    mongo: IssuesMongo,
+    projectId: ObjectId,
+    type: IssueType,
+  ): Promise<(status: StatusDocument) => Error | null>;
+  // Throws when the issue may not move to `target`, a status of its project.
+  move(
+    mongo: IssuesMongo,
+    issue: { projectId: ObjectId; type: IssueType; statusId: ObjectId },
+    target: StatusDocument,
+  ): Promise<void>;
+}
+
+let gate: StatusGate | null = null;
+
+// Registers the gate; the returned function removes it.
+export function registerStatusGate(of: StatusGate): () => void {
+  gate = of;
+  return () => {
+    if (gate === of) gate = null;
+  };
+}
+
+export async function entryRule(
+  mongo: IssuesMongo,
+  projectId: ObjectId,
+  type: IssueType,
+) {
+  return gate ? gate.entry(mongo, projectId, type) : () => null;
+}
+
+export async function checkMove(
+  mongo: IssuesMongo,
+  issue: Parameters<StatusGate["move"]>[1],
+  target: StatusDocument,
+): Promise<void> {
+  if (gate) await gate.move(mongo, issue, target);
 }

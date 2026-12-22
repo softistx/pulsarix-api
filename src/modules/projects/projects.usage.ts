@@ -104,3 +104,32 @@ export async function keyChanged(
 ) {
   for (const change of keyChanges) await change(mongo, projectId, newKey);
 }
+
+// Tells something outside this module that a status is going, so that it stops
+// naming it (the workflows drop it). It runs inside the deleting transaction,
+// the project locked.
+export type StatusRemoval = (
+  mongo: ProjectsMongo,
+  projectId: ObjectId,
+  statusId: string,
+) => Promise<void>;
+
+const statusRemovals = new Set<StatusRemoval>();
+
+// Registers a removal; the returned function removes it.
+export function registerStatusRemoval(removal: StatusRemoval): () => void {
+  statusRemovals.add(removal);
+  return () => {
+    statusRemovals.delete(removal);
+  };
+}
+
+export async function statusRemoved(
+  mongo: ProjectsMongo,
+  projectId: ObjectId,
+  statusId: string,
+) {
+  for (const removal of statusRemovals) {
+    await removal(mongo, projectId, statusId);
+  }
+}

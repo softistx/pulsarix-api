@@ -1327,6 +1327,10 @@ type Issue {
   """
   timeSpent: TimeSpent!
   title: String!
+  """
+  The statuses this issue may move to now, its own excluded, in the project's order.
+  """
+  transitions: [Status!]!
   """An issue stored before the types reads as `task`."""
   type: IssueType!
   updatedAt: DateTime!
@@ -2108,6 +2112,10 @@ type Mutation {
   """
   resetPassword(password: String! @constraint(maxLength: 1024), token: String! @constraint(maxLength: 200)): Boolean!
   """
+  Removes the workflow of a type (or the project's own); false when there was none. Needs `project:manage`.
+  """
+  resetWorkflow(projectId: ID!, type: IssueType): Boolean!
+  """
   Revokes a pending invitation: its link no longer works. Needs `member:manage`.
   404 `invitations.errors.not-found`; 409 `invitations.errors.not-pending`.
   """
@@ -2153,6 +2161,12 @@ type Mutation {
   admin does not lock themselves out.
   """
   setSecondFactorRequired(required: Boolean!): Organisation!
+  """
+  Sets the workflow of an issue `type`, or the project's own (`type` left out).
+  Needs `project:manage`. Refused: `workflow.errors.invalid`,
+  `workflow.errors.stale-version`.
+  """
+  setWorkflow(input: WorkflowInput!, projectId: ID!, type: IssueType): Workflow!
   """
   Signs in with a password. 401 `auth.errors.invalid-credentials` for a wrong
   e-mail or password (the same answer for an unknown account); 429
@@ -2551,6 +2565,8 @@ type Project {
   updatedAt: DateTime!
   """Who sees the project; `organisation` is every member."""
   visibility: ProjectVisibility!
+  """Its workflows: its own first when it has one, then the types'."""
+  workflows: [Workflow!]!
 }
 
 """
@@ -3409,6 +3425,57 @@ the slug of an `intake.errors.` code: `attachments-disabled`, `too-many-files`,
 type WidgetKeyRefusal {
   count: Int!
   reason: String!
+}
+
+"""
+The statuses issues may take and the moves between them, for one issue `type`,
+or for the project (`type` null). A type without one follows the project's; with
+no workflow at all any move among the project's statuses is allowed.
+"""
+type Workflow {
+  id: ID!
+  projectId: ID!
+  """
+  The project's own always lists every status of the project; a type's lists its subset.
+  """
+  statusIds: [ID!]!
+  """None means any move among `statusIds`."""
+  transitions: [WorkflowTransition!]!
+  type: IssueType
+  """
+  Pass it back to `setWorkflow` to refuse an overwrite of someone else's change.
+  """
+  version: Int!
+}
+
+"""
+The whole workflow, which replaces the previous one. A type's needs `statusIds`,
+a non-empty subset of the project's; the project's own takes every status and
+leaves them out. Transitions name statuses of the workflow only.
+"""
+input WorkflowInput {
+  statusIds: [ID!] @constraint(maxItems: 200)
+  transitions: [WorkflowTransitionInput!] @constraint(maxItems: 1000)
+  """
+  The `version` read; another one (or a workflow that is gone) is `workflow.errors.stale-version`.
+  """
+  version: Int
+}
+
+"""
+One move a workflow allows, from a status to another. `from` null is from any
+status.
+"""
+type WorkflowTransition {
+  from: ID
+  id: ID!
+  to: ID!
+}
+
+input WorkflowTransitionInput {
+  """Null or left out is from any status."""
+  from: ID
+  to: ID!
 }
 
 """An xid: 20 characters of lowercase base32hex."""

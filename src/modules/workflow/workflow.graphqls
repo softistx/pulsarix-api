@@ -1,0 +1,65 @@
+"""
+One move a workflow allows, from a status to another. `from` null is from any
+status.
+"""
+type WorkflowTransition {
+  id: ID!
+  from: ID
+  to: ID!
+}
+
+"""
+The statuses issues may take and the moves between them, for one issue `type`,
+or for the project (`type` null). A type without one follows the project's; with
+no workflow at all any move among the project's statuses is allowed.
+"""
+type Workflow {
+  id: ID!
+  projectId: ID!
+  type: IssueType
+  "The project's own always lists every status of the project; a type's lists its subset."
+  statusIds: [ID!]!
+  "None means any move among `statusIds`."
+  transitions: [WorkflowTransition!]!
+  "Pass it back to `setWorkflow` to refuse an overwrite of someone else's change."
+  version: Int!
+}
+
+input WorkflowTransitionInput {
+  "Null or left out is from any status."
+  from: ID
+  to: ID!
+}
+
+"""
+The whole workflow, which replaces the previous one. A type's needs `statusIds`,
+a non-empty subset of the project's; the project's own takes every status and
+leaves them out. Transitions name statuses of the workflow only.
+"""
+input WorkflowInput {
+  statusIds: [ID!] @constraint(maxItems: 200)
+  transitions: [WorkflowTransitionInput!] @constraint(maxItems: 1000)
+  "The `version` read; another one (or a workflow that is gone) is `workflow.errors.stale-version`."
+  version: Int
+}
+
+extend type Project {
+  "Its workflows: its own first when it has one, then the types'."
+  workflows: [Workflow!]!
+}
+
+extend type Issue {
+  "The statuses this issue may move to now, its own excluded, in the project's order."
+  transitions: [Status!]!
+}
+
+extend type Mutation {
+  """
+  Sets the workflow of an issue `type`, or the project's own (`type` left out).
+  Needs `project:manage`. Refused: `workflow.errors.invalid`,
+  `workflow.errors.stale-version`.
+  """
+  setWorkflow(projectId: ID!, type: IssueType, input: WorkflowInput!): Workflow!
+  "Removes the workflow of a type (or the project's own); false when there was none. Needs `project:manage`."
+  resetWorkflow(projectId: ID!, type: IssueType): Boolean!
+}

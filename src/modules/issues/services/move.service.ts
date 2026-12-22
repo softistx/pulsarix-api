@@ -3,7 +3,8 @@ import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { badPlacement, issueNotFound } from "../issues.errors";
-import type { IssueDocument } from "../issues.model";
+import { type IssueDocument, typeOf } from "../issues.model";
+import { checkMove } from "../issues.registry";
 import type { IssuesMongo } from "../issues.types";
 import { invalidField } from "../issues.validation";
 import { rankBetween } from "../rank";
@@ -35,6 +36,10 @@ export class IssueMoves {
       const status = await tx.db.statuses.findById(target);
       if (!status?.projectId.equals(issue.projectId)) {
         throw invalid([invalidField("statusId")]);
+      }
+      // A reorder in the same column is not a transition.
+      if (!status._id.equals(issue.statusId)) {
+        await checkMove(tx, { ...issue, type: typeOf(issue) }, status);
       }
       const above = await this.neighbour(tx, before, issue, status._id);
       const below = await this.neighbour(tx, after, issue, status._id);
