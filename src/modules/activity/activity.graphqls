@@ -69,6 +69,10 @@ type IssueEvent {
   "Where the issue stands: its status and rank (null for a comment)."
   statusId: ID
   rank: String
+  "The issue's parent after the change (its last one for a deletion), or null."
+  parentId: ID
+  "The parent the change took it from, when it changed an existing parent; null otherwise."
+  previousParentId: ID
   at: DateTime!
 }
 

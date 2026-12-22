@@ -2,6 +2,7 @@ import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import type { IssueProgress } from "@/generated/graphql/resolvers";
 import { grouped } from "../../core/shared/ids";
+import type { IssueDocument } from "./issues.model";
 import { progressOf } from "./issues.rules";
 import type { IssuesMongo } from "./issues.types";
 
@@ -10,6 +11,15 @@ import type { IssuesMongo } from "./issues.types";
 // `mongoOf` runs the read guard (once per batch). Keys are issue ids.
 export function issuesLoaders(mongoOf: () => Promise<IssuesMongo>) {
   return {
+    // An issue by id (a `parent`), one read for a page.
+    byId: new DataLoader<string, IssueDocument | null>(async (ids) => {
+      const mongo = await mongoOf();
+      const found = await mongo.db.issues.findMany({
+        filter: { _id: { $in: ids.map((id) => toObjectId(id)) } },
+      });
+      const byId = new Map(found.map((issue) => [issue.id, issue]));
+      return ids.map((id) => byId.get(id) ?? null);
+    }),
     progress: new DataLoader<string, IssueProgress>(async (ids) => {
       const mongo = await mongoOf();
       const children = await mongo.db.issues.findMany({

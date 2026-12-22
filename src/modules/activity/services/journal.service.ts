@@ -37,6 +37,7 @@ export async function journalOnIssue(
   const event = eventOf(organisationId, activity, {
     statusId: null,
     rank: null,
+    parentId: issue.parentId?.toHexString() ?? null,
   });
   const downstream = await activityRecorded(mongo, {
     activity,
@@ -76,6 +77,7 @@ export async function journalOnSprint(
   const event = eventOf(given.organisationId, activity, {
     statusId: null,
     rank: null,
+    parentId: null,
   });
   return () => realtime.channels.projectBoard.publish(event).then(() => {});
 }

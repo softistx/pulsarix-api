@@ -9,9 +9,8 @@ import { valuePath } from "./issues.field-filter";
 import type { IssueDocument } from "./issues.model";
 import type { IssuesMongo } from "./issues.types";
 
-interface FieldPageArgs {
+interface PageArgs {
   filter: Record<string, unknown>;
-  field: CustomFieldDocument;
   direction: "asc" | "desc";
   limit: number;
   after: string | null;
@@ -76,19 +75,21 @@ function past(cursor: string, key: string, direction: "asc" | "desc") {
   };
 }
 
-// A page of issues ordered by a custom field. The keys are computed, so this
-// pages by its own aggregation; `scope` binds the cursor to the list.
-export async function pageByField(
+// A page of issues ordered by computed keys, so it pages by its own
+// aggregation; `scope` binds the cursor to the list and to what the keys read.
+async function pageByKeys(
   mongo: IssuesMongo,
-  { filter, field, direction, limit, after, scope }: FieldPageArgs,
+  { filter, direction, limit, after, scope }: PageArgs,
+  name: string,
+  keys: ReturnType<typeof sortKeys> | { sortHas: number; sortValue: object },
 ) {
   const hash = new Bun.CryptoHasher("sha256").update(scope).digest("hex");
-  const key = `customField:${direction}#${hash.slice(0, 16)}`;
+  const key = `${name}:${direction}#${hash.slice(0, 16)}`;
   const order = direction === "asc" ? 1 : -1;
   const rows = (await mongo.db.issues.raw
     .aggregate([
       { $match: filter },
-      { $addFields: sortKeys(field) },
+      { $addFields: keys },
       ...(after ? [{ $match: past(after, key, direction) }] : []),
       { $sort: { sortHas: order, sortValue: order, _id: order } },
       { $limit: limit + 1 },
@@ -114,4 +115,30 @@ export async function pageByField(
           })
         : null,
   };
+}
+
+export function pageByField(
+  mongo: IssuesMongo,
+  { field, ...page }: PageArgs & { field: CustomFieldDocument },
+) {
+  return pageByKeys(mongo, page, "customField", sortKeys(field));
+}
+
+// A page of a project's issues in its statuses' order. The order is part of
+// the cursor's scope: a cursor of another order would skip or repeat issues.
+export async function pageByStatus(
+  mongo: IssuesMongo,
+  { projectId, ...page }: PageArgs & { projectId: ObjectId },
+) {
+  const statuses = await mongo.db.statuses.findMany({
+    filter: { projectId },
+    sort: { order: 1, _id: 1 },
+  });
+  const order = statuses.map((status) => status._id);
+  return pageByKeys(
+    mongo,
+    { ...page, scope: `${page.scope}:${order.join()}` },
+    "status",
+    { sortHas: 1, sortValue: { $indexOfArray: [order, "$statusId"] } },
+  );
 }

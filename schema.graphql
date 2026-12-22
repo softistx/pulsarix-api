@@ -1296,6 +1296,8 @@ type Issue {
   """
   links: [IssueLink!]!
   number: Int!
+  """The issue `parentId` names, or null."""
+  parent: Issue
   parentId: ID
   """
   Its place among the issues of its sprint or of the backlog (a string that sorts by plain order); set by `planIssues`.
@@ -1364,6 +1366,14 @@ type IssueEvent {
   fields: [String!]!
   issueId: ID!
   issueKey: String!
+  """
+  The issue's parent after the change (its last one for a deletion), or null.
+  """
+  parentId: ID
+  """
+  The parent the change took it from, when it changed an existing parent; null otherwise.
+  """
+  previousParentId: ID
   projectId: ID!
   rank: String
   """Where the issue stands: its status and rank (null for a comment)."""
@@ -1521,6 +1531,10 @@ input IssueSort {
 }
 
 enum IssueSortField {
+  """
+  By the assignee's id, which groups a person's issues together (not by name). Unassigned come first ascending, last descending.
+  """
+  assignee
   createdAt
   """
   A custom field, named by `IssueSort.fieldId`. Choices sort by the field's
@@ -1536,6 +1550,12 @@ enum IssueSortField {
   priority
   rank
   startDate
+  """
+  The project's status order (its columns, left to right). The order is read
+  at each page: after the statuses are reordered, added or removed, a cursor
+  of the old order is refused (400 on `after`) and the list starts again.
+  """
+  status
   title
   updatedAt
 }
@@ -3213,7 +3233,11 @@ input UpdateCustomFieldInput {
 
 """
 A field left out stays as it is. Null clears `assigneeId`, `parentId`,
-`startDate`, `dueDate`, `estimateHours` and `points`, and is refused for the others. The status changes
+`startDate`, `dueDate`, `estimateHours` and `points`, and is refused for the others. A `statusId` moves
+the issue to the end of that status with everything `moveIssue` enforces (the
+workflow's transitions and conditions), in the same write and as one `moved`
+activity: if either the status or a field is refused, nothing changes. The
+status the issue already has changes nothing. Place it among a column's issues
 with `moveIssue`. A new `type` or `parentId` is checked against the rules of
 `IssueType` (and a new type against the issue's children); a link that already
 broke them is left alone until it is edited.
@@ -3232,6 +3256,8 @@ input UpdateIssueInput {
   points: Int
   priority: IssuePriority
   startDate: DateTime
+  """A status of the issue's project; null is refused."""
+  statusId: ID
   title: String @constraint(minLength: 1, maxLength: 200)
   type: IssueType
 }

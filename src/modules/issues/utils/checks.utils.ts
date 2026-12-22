@@ -21,6 +21,7 @@ export function createIssues(input: CreateIssueInput): FieldIssue[] {
 export function updateIssues(input: UpdateIssueInput): FieldIssue[] {
   const issues: FieldIssue[] = required(input, [
     "title",
+    "statusId",
     "type",
     "description",
     "priority",

@@ -69,4 +69,26 @@ describe("issuesLoaders", () => {
     );
     await expect(progress.load(a.toHexString())).rejects.toThrow("forbidden");
   });
+
+  test("N parents are one read, a missing one null", async () => {
+    const row = { id: a.toHexString(), title: "Epic" };
+    let reads = 0;
+    const mongo = {
+      db: {
+        issues: {
+          findMany: () => {
+            reads += 1;
+            return Promise.resolve([row]);
+          },
+        },
+      },
+    } as unknown as IssuesMongo;
+    const { byId } = issuesLoaders(() => Promise.resolve(mongo));
+    const found = await Promise.all([
+      byId.load(a.toHexString()),
+      byId.load(b.toHexString()),
+    ]);
+    expect(reads).toBe(1);
+    expect(found.map((issue) => issue?.title ?? null)).toEqual(["Epic", null]);
+  });
 });
