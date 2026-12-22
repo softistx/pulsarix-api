@@ -161,7 +161,7 @@ describe("submitting a report", () => {
   test("a body past the limit is refused before it is read", async () => {
     const kit = await intakeKit();
     const { response } = await kit.submit(
-      goodReport({ description: "x".repeat(70_000) }),
+      goodReport({ description: "x".repeat(140_000) }),
     );
     expect([400, 413]).toContain(response.status);
     expect(await reportsOf(kit)).toHaveLength(0);

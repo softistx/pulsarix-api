@@ -27,8 +27,9 @@ import type { Caller, PublicIntake } from "../services";
 import { IDENTITY_HEADER } from "../services";
 
 // The body /public/graphql reads: a report is at most 10 000 characters of
-// description plus a title and 2 KB of metadata.
-export const PUBLIC_BODY_LIMIT = 64 * 1024;
+// description plus a title, 2 KB of metadata and at most 30 form answers of
+// 2 000 characters.
+export const PUBLIC_BODY_LIMIT = 128 * 1024;
 
 const isPersisted = (id: unknown): id is PersistedId =>
   typeof id === "string" && Object.hasOwn(persistedOperations, id);

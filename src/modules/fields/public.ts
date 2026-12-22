@@ -32,6 +32,7 @@ export {
   type FieldValue,
   type FieldValues,
   isChoice,
+  MAX_TEXT,
   memberOf,
   parsedValue,
   readableValue,

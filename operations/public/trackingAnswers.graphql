@@ -1,0 +1,13 @@
+query trackingAnswers($token: String) {
+  trackingAnswers(token: $token) {
+    fieldId
+    source
+    group
+    label
+    kind
+    text
+    number
+    date
+    options
+  }
+}

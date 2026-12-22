@@ -1,0 +1,13 @@
+query requestAnswers($publicKey: String!, $id: ID!) {
+  requestAnswers(publicKey: $publicKey, id: $id) {
+    fieldId
+    source
+    group
+    label
+    kind
+    text
+    number
+    date
+    options
+  }
+}

@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongodb";
 import type { Locale } from "../../../i18n/locale";
+import type { RequestForm } from "../models";
 import { pageUrlOf, type SubmittedReport } from "../rules/submit-input.rules";
 import { stripControl } from "./text.utils";
 
@@ -37,6 +38,7 @@ export function newReportFields(input: {
   caller: { userAgent: string | null; language: Locale };
   metadata: { key: string; value: string }[];
   tracking: { hash: string; sealed: string } | null;
+  form: RequestForm | null;
 }) {
   const { key, report, email, identity, caller, metadata, tracking } = input;
   return {
@@ -63,6 +65,7 @@ export function newReportFields(input: {
     userAgent: stripControl(caller.userAgent ?? "").slice(0, 512) || null,
     locale: report.locale ?? caller.language,
     metadata,
+    form: input.form,
     decidedBy: null,
     decidedAt: null,
     closedAt: null,

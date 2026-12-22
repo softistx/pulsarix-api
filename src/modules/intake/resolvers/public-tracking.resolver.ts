@@ -1,5 +1,6 @@
 import { TRACKING_FILES_PATH } from "../intake.http";
 import {
+  answersOfTracking,
   trackingEmails,
   trackingErase,
   trackingReopen,
@@ -12,6 +13,16 @@ import { type PublicContext, withIsoTickets } from "./intake.resolver-support";
 // tracking token in the caller, never a key or an identity.
 
 export const trackingQuery = {
+  trackingAnswers: (
+    _: unknown,
+    args: { token?: string | null },
+    ctx: PublicContext,
+  ) =>
+    answersOfTracking(
+      ctx.intake,
+      ctx.caller.tracking ?? args.token ?? "",
+      ctx.caller.ip,
+    ),
   clientReportStatus: async (
     _: unknown,
     args: { token?: string | null },

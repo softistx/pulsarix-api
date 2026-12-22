@@ -130,6 +130,20 @@ export const persistedOperations = {
       }
     }
   `,
+  requestAnswers: /* GraphQL */ `
+    query requestAnswers($publicKey: String!, $id: ID!) {
+      requestAnswers(publicKey: $publicKey, id: $id) {
+        fieldId source group label kind text number date options
+      }
+    }
+  `,
+  trackingAnswers: /* GraphQL */ `
+    query trackingAnswers($token: String) {
+      trackingAnswers(token: $token) {
+        fieldId source group label kind text number date options
+      }
+    }
+  `,
   replyToRequest: /* GraphQL */ `
     mutation replyToRequest($publicKey: String!, $id: ID!, $input: RequestReplyInput!) {
       replyToRequest(publicKey: $publicKey, id: $id, input: $input) {
@@ -238,6 +252,7 @@ export type PersistedId = keyof typeof persistedOperations;
 // the client header), the tracking token in `x-pulsarix-tracking`.
 export const trackingOperations: ReadonlySet<PersistedId> = new Set([
   "clientReportStatus",
+  "trackingAnswers",
   "trackingReply",
   "trackingResolve",
   "trackingReopen",
