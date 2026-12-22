@@ -426,7 +426,7 @@ least one step failed; the other steps still ran.
 type AutomationRun {
   at: DateTime!
   """
-  The error code when the run could not start (`projects.errors.archived`, ...); null otherwise.
+  The first failed step's error code, or `automations.errors.interrupted`; null otherwise.
   """
   error: String
   id: ID!
@@ -1771,7 +1771,7 @@ type Mutation {
   confirmStepUp(challenge: String! @constraint(maxLength: 200), code: String! @constraint(maxLength: 20)): Boolean!
   """
   Needs `project:manage`. 404 `projects.errors.not-found`; 409
-  `projects.errors.archived`, `automations.errors.name-taken`,
+  `issues.errors.project-archived`, `automations.errors.name-taken`,
   `automations.errors.too-many` (50 rules per project); 400
   `automations.errors.invalid-rule` (a status, member, label, field or option
   that is not the project's, at its path), `validation.errors.invalid-input`.
@@ -1865,7 +1865,7 @@ type Mutation {
   """
   Deletes the rule and its runs. Needs `project:manage`. 404
   `automations.errors.not-found`; 409 `projects.errors.wrong-project`,
-  `projects.errors.archived`.
+  `issues.errors.project-archived`.
   """
   deleteAutomationRule(id: ID!, projectId: ID!): Boolean!
   """
@@ -2214,7 +2214,7 @@ type Mutation {
   unwatchIssue(id: ID!, projectId: ID!): Issue!
   """
   Needs `project:manage`. 404 `automations.errors.not-found`; 409
-  `projects.errors.wrong-project`, `projects.errors.archived`,
+  `projects.errors.wrong-project`, `issues.errors.project-archived`,
   `automations.errors.name-taken`; 400 `automations.errors.invalid-rule`,
   `validation.errors.invalid-input`.
   """
