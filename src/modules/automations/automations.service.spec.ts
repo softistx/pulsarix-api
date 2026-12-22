@@ -78,6 +78,8 @@ beforeEach(() => {
     add: async (job) => {
       jobs.push(job);
     },
+    get: async () => undefined,
+    retry: async () => {},
   });
 });
 afterEach(() => restore());

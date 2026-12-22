@@ -36,6 +36,8 @@ export function stubQueue() {
     add: async (job) => {
       jobs.push(job);
     },
+    get: async () => undefined,
+    retry: async () => {},
   });
   const drain = async () => {
     for (const job of jobs.splice(0)) await runAutomations(engineDeps, job);
