@@ -1,20 +1,13 @@
-import { createHash } from "node:crypto";
+import {
+  translationState as stateOf,
+  type TranslationState,
+} from "@softistx/ai-core/translate";
 
-// Temporary, until @softistx/ai-core/translate is published: its `sourceHash`
-// and `translationState`, with the same hash and state names.
+export { sourceHash, type TranslationState } from "@softistx/ai-core/translate";
 
-export function sourceHash(source: string): string {
-  return createHash("sha256").update(source.trim()).digest("hex").slice(0, 32);
-}
-
-export type TranslationState = "missing" | "current" | "outdated" | "to-review";
-
-// A changed source makes an automatic text outdated and a person's to-review.
-export function translationState(
+// The package asks for a whole stored translation; only these two decide.
+export const translationState = (
   stored: { origin: "automatic" | "human"; sourceHash: string } | null,
   source: string,
-): TranslationState {
-  if (!stored) return "missing";
-  if (stored.sourceHash === sourceHash(source)) return "current";
-  return stored.origin === "human" ? "to-review" : "outdated";
-}
+): TranslationState =>
+  stateOf(stored && { path: "", text: "", ...stored }, source);

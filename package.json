@@ -29,7 +29,8 @@
   "dependencies": {
     "@graphql-tools/merge": "^10.0.11",
     "@napi-rs/canvas": "^1.2.1",
-    "@softistx/ai-core": "^0.10.0",
+    "@softistx/ai-anthropic": "^0.6.5",
+    "@softistx/ai-core": "^0.11.0",
     "@softistx/ai-graphql": "^0.8.7",
     "@softistx/ai-mcp": "^0.7.0",
     "@softistx/alxia": "^0.29.2",
@@ -76,6 +77,7 @@
     "@graphql-codegen/typescript": "6.1.2",
     "@graphql-codegen/typescript-resolvers": "6.1.1",
     "@graphql-tools/utils": "^13.2.4",
+    "@softistx/ai-testing": "^0.5.2",
     "@softistx/graphql-codegen-zod": "^0.6.2",
     "@types/bun": "^1.5.0",
     "@types/nodemailer": "^8.0.2",
