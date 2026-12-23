@@ -1,0 +1,72 @@
+# Assumed sizes: four languages; forty translation rows (a draft of a few texts
+# in three languages), a scalar-only list whose rows add little to the cost.
+
+"""
+What a text is against today's main-language text: `outdated` is an automatic
+text and `to_review` a person's one, written from a text that has changed.
+"""
+enum FormTranslationState {
+  missing
+  current
+  outdated
+  to_review
+}
+
+"""
+One text of the draft in one language. `path` names it by ids, such as
+`groups[#g1].fields[#f2].labels`.
+"""
+type FormTranslation {
+  path: String!
+  language: Locale!
+  state: FormTranslationState!
+  "The person's text, else the automatic one."
+  text: String
+  "A newer automatic text offered beside the person's."
+  proposal: String
+  "Current, and a person's or one a person accepted."
+  reviewed: Boolean!
+  "Why the last automatic translation of this text failed."
+  failure: String
+}
+
+"What a publication would show of each language but the main one."
+type FormTranslationSummary {
+  "Every text would be shown in the language."
+  complete: [Locale!]! @listSize(assumedSize: 4)
+  "Some text waits for a person's review."
+  unreviewed: [Locale!]! @listSize(assumedSize: 4)
+}
+
+extend type Form {
+  "The languages the form is read in, the main one included."
+  languages: [Locale!]! @listSize(assumedSize: 4)
+  "Every text of the draft in every language but the main one."
+  translations: [FormTranslation!]! @listSize(assumedSize: 40)
+  translationSummary: FormTranslationSummary!
+}
+
+extend type Mutation {
+  """
+  Sets the languages the form is read in, the main one among them (409
+  `forms.errors.main-language`). 409 `forms.errors.language-has-texts` while the
+  draft holds a person's text in a removed one; its automatic texts are dropped.
+  400 for more than 10, or one the API does not ship.
+  """
+  setFormLanguages(id: ID!, projectId: ID!, languages: [Locale!]!): Form!
+  """
+  The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
+  there is none, or it was made from an older main-language text.
+  """
+  takeFormTranslationProposal(
+    id: ID!
+    projectId: ID!
+    language: Locale!
+    path: String!
+  ): Form!
+  """
+  Accepts every text of a language against today's main-language text. 409
+  `forms.errors.language-not-listed`.
+  """
+  reviewFormTranslations(id: ID!, projectId: ID!, language: Locale!): Form!
+}
