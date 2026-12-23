@@ -1,10 +1,10 @@
-import type { Recipient } from "@softistx/notify";
+import type { PushSubscriptionJson, Recipient } from "@softistx/notify";
 import type { CoreMongo, ModuleMongo } from "../../../config/db";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { refusing } from "../notifications.errors";
 import type { NotificationKind } from "../notifications.model";
-import { noticeCentre, unworded } from "../notifications.notices";
+import { inCall, noticeCentre } from "../notifications.notices";
 import {
   type NoticeData,
   type NoticeWords,
@@ -40,22 +40,19 @@ export class NoticesService {
   constructor(private readonly deps: NoticesDeps) {}
 
   private centre() {
-    const { core, words } = this.deps;
-    return noticeCentre(core, {
-      ...unworded,
-      locale: words.locale,
-      render: renderer(words),
-    });
+    return noticeCentre(this.deps.core);
   }
 
   // Newest first. The centre words each row; its data says what it is about.
   async list({ first, after, unread }: NoticeQuery) {
     const { core, recipient } = this.deps;
-    const page = await this.centre().notices.list(recipient, {
-      first,
-      ...(after && { after }),
-      ...(unread && { unread }),
-    });
+    const page = await inCall({ render: renderer(this.deps.words) }, () =>
+      this.centre().notices.list(recipient, {
+        first,
+        ...(after && { after }),
+        ...(unread && { unread }),
+      }),
+    );
     const stored = await core.db.notifyNotices.findMany({
       filter: { ...recipient, _id: { $in: page.items.map((item) => item.id) } },
     });
@@ -87,7 +84,7 @@ export class NoticesService {
   }
 
   // Reads `ids`, or every unread notice without them; answers how many were.
-  // The outbox rows are marked too, so the digest leaves them out.
+  // The outbox rows are marked too: a notice made later is read already.
   async markRead(ids: readonly string[] | null | undefined): Promise<number> {
     if (ids && ids.length > MAX_IDS) {
       throw invalid([{ path: "ids", code: "validation.errors.out-of-range" }]);
@@ -131,5 +128,18 @@ export class NoticesService {
       ),
     );
     return preferencesOf(view);
+  }
+
+  // A device of the viewer's that gets their pushes; the newest subscriber of
+  // an endpoint owns it.
+  async subscribePush(input: PushSubscriptionJson) {
+    return refusing(() =>
+      this.centre().subscribePush(this.deps.recipient, input),
+    );
+  }
+
+  // False when the viewer had no such device: another's is never removed.
+  async unsubscribePush(endpoint: string): Promise<boolean> {
+    return this.centre().unsubscribePush(this.deps.recipient, endpoint);
   }
 }

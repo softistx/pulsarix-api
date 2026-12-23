@@ -22,7 +22,7 @@ registerActivityRecorded((mongo, recorded) =>
 // The members' notifications: mentions, assignments and changes to the issues
 // they watch. Each is written in the organisation's database with the change,
 // then handed to the notice centre in the core database (@softistx/notify),
-// with an e-mail digest through a queue. Reading and marking one's own needs
+// which lists it, pushes it and mails it through its queues. Reading and marking one's own needs
 // membership only (no permission of its own); the live events are the activity
 // module's `notificationReceived` and `notificationsRead`.
 export const notificationsModule = defineModule({

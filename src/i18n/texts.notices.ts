@@ -7,6 +7,10 @@ const en = {
     "In-app notifications cannot be turned off.",
   "notifications.errors.invalid-preferences":
     "These notification preferences are not valid.",
+  "notifications.errors.push-unavailable":
+    "Push notifications are not available.",
+  "notifications.errors.invalid-subscription":
+    "This device cannot receive push notifications.",
 };
 
 const fr: Record<keyof typeof en, string> = {
@@ -15,6 +19,10 @@ const fr: Record<keyof typeof en, string> = {
     "Les notifications dans l'application ne peuvent pas être désactivées.",
   "notifications.errors.invalid-preferences":
     "Ces préférences de notification ne sont pas valides.",
+  "notifications.errors.push-unavailable":
+    "Les notifications push ne sont pas disponibles.",
+  "notifications.errors.invalid-subscription":
+    "Cet appareil ne peut pas recevoir de notifications push.",
 };
 
 export const noticesTexts = { en, fr };

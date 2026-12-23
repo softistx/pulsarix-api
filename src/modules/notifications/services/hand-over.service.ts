@@ -5,7 +5,7 @@ import { realtime } from "../../../config/redis";
 import { runAfterCommit } from "../../../core/shared/after-commit";
 import { stillMembers } from "../notifications.members";
 import type { NotificationDocument } from "../notifications.model";
-import { noticeCentre, unworded } from "../notifications.notices";
+import { inCall, noticeCentre } from "../notifications.notices";
 import { noticeData } from "../notifications.utils";
 import type { NotificationsMongo } from "./notices.service";
 
@@ -51,16 +51,21 @@ async function deliver(
   });
   if (made > 0) return;
   // The notice takes the row's id and date.
-  const centre = noticeCentre(core, {
-    ...unworded,
-    newId: () => row.id,
-    clock: () => row.createdAt,
-  });
-  await centre.notify(recipient, {
-    type: row.kind,
-    ref: row.id,
-    data: noticeData(row),
-  });
+  try {
+    await inCall({ id: row.id, at: row.createdAt }, () =>
+      noticeCentre(core).notify(recipient, {
+        type: row.kind,
+        ref: row.id,
+        data: noticeData(row),
+      }),
+    );
+  } catch (error) {
+    // The centre stores the notice before it queues its delivery, and offers no
+    // way to queue one again: the notice goes, so that the sweep makes and
+    // queues it anew. A job queued already is the same one by its id.
+    await core.db.notifyNotices.raw.deleteMany({ _id: row.id });
+    throw error;
+  }
 }
 
 // Read before its notice existed ("mark all"): the notice says so too. Then
@@ -72,7 +77,7 @@ async function announce(
 ) {
   const row = await mongo.db.notifications.findById(rowId);
   if (!row) return;
-  const { store } = noticeCentre(core, unworded);
+  const { store } = noticeCentre(core);
   if (row.readAt) await store.markRead(recipient, [row.id], row.readAt);
   const unreadCount = await store.countUnread(recipient);
   await realtime.channels.notificationReceived.publish({

@@ -1,5 +1,9 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
-import { scoped } from "./notifications.resolver-support";
+import {
+  scoped,
+  subscriptionOf,
+  throttlePushSubscribe,
+} from "./notifications.resolver-support";
 
 export const notificationsResolvers: Resolvers = {
   Query: {
@@ -15,5 +19,12 @@ export const notificationsResolvers: Resolvers = {
       (await scoped(ctx)).markSeen(upTo),
     updateNotificationPreferences: async (_, input, ctx) =>
       (await scoped(ctx)).updatePreferences(input),
+    subscribePush: async (_, { input }, ctx) => {
+      const service = await scoped(ctx);
+      await throttlePushSubscribe(ctx);
+      return service.subscribePush(subscriptionOf(input));
+    },
+    unsubscribePush: async (_, { endpoint }, ctx) =>
+      (await scoped(ctx)).unsubscribePush(endpoint),
   },
 };

@@ -79,19 +79,19 @@ describe("across API instances", () => {
   );
 
   real(
-    "the digest queue is wired: one job per id, run by a worker, absent without Redis",
+    "the notice queues are wired: one job per id, run by a worker, absent without Redis",
     async () => {
       expect((await openRealtime(undefined)).queues).toBeUndefined();
       redis = await startTestRedis({ binary });
       const realtime = await openRealtime(redis.uri, () => {});
-      const queue = realtime.queues?.notificationDigest;
-      if (!queue) throw new Error("no digest queue");
-      const job = { organisationId: "o1", recipientId: "r1" };
+      const queue = realtime.queues?.notifyDeliver;
+      if (!queue) throw new Error("no delivery queue");
+      const job = { noticeId: "n1" };
       // The client connects in the background: add once it has.
       const add = async (): Promise<Awaited<ReturnType<typeof queue.add>>> => {
         for (let tries = 0; ; tries++) {
           try {
-            return await queue.add(job, { id: "digest:o1:r1:1" });
+            return await queue.add(job, { id: "notice:n1" });
           } catch (error) {
             if (tries >= 50) throw error;
             await Bun.sleep(100);
@@ -99,7 +99,7 @@ describe("across API instances", () => {
         }
       };
       const first = await add();
-      const again = await queue.add(job, { id: "digest:o1:r1:1" });
+      const again = await queue.add(job, { id: "notice:n1" });
       expect([first.deduplicated, again.deduplicated]).toEqual([false, true]);
       const seen: unknown[] = [];
       const worker = queue.work(async ({ data }) => {

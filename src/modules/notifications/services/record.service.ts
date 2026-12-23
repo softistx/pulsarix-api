@@ -6,7 +6,6 @@ import type { ActivityRecorded } from "../../activity/public";
 import { stillMembers } from "../notifications.members";
 import type { NotificationKind } from "../notifications.model";
 import { recipientsOf } from "../notifications.rules";
-import { scheduleDigest } from "./digest.service";
 import { handOver } from "./hand-over.service";
 import type { NotificationsMongo } from "./notices.service";
 
@@ -67,7 +66,7 @@ async function freshRecipients(
 
 // The work for after the commit, for each new row: its hand-over to the notice
 // centre, which publishes the live event (a sweep repairs what a crash or a
-// failure leaves), and the digest of its recipient. Each piece alone.
+// failure leaves). Each row alone.
 export function publisher(
   created: Created,
   organisationId: string,
@@ -81,15 +80,10 @@ export function publisher(
         const after = (await tenancy.databaseOf(
           organisationId,
         )) as unknown as NotificationsMongo;
-        await runAfterCommit([
-          async () => {
-            await handOver(
-              { core: coreMongo, mongo: after, organisationId },
-              row._id,
-            );
-          },
-          () => scheduleDigest(organisationId, row.recipientId),
-        ]);
+        await handOver(
+          { core: coreMongo, mongo: after, organisationId },
+          row._id,
+        );
       }),
     );
 }

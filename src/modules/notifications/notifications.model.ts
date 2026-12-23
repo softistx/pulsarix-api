@@ -27,7 +27,9 @@ export type NotificationKind = z.infer<typeof notificationKind>;
 // edit that keeps a mention does not tell its member again) and
 // `activity:<activity id>` for the rest, unique per recipient. The issue's key
 // and title are copied so that the row reads after the issue is gone. `readAt`
-// is when the member read it; `digestedAt` is when a mailed digest carried it.
+// is when the member read it; `digestedAt` is when the former
+// e-mail digest carried it: nothing reads or writes it now, kept as data is
+// never deleted.
 // The row is also the outbox of the notice centre (@softistx/notify): after the
 // commit it is handed over (the notice takes the row's id), `handedAt` marking
 // it done and `claimedAt` being who works on it now (services/hand-over).

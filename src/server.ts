@@ -18,8 +18,8 @@ import {
   startRetentionWorker,
 } from "./modules/intake/public";
 import {
-  startDigestWorker,
   startHandOverWorker,
+  startNoticeDelivery,
 } from "./modules/notifications/public";
 import { startSnapshotWorker } from "./modules/sprints/public";
 import { startWorkflowWorker } from "./modules/workflow/public";
@@ -57,7 +57,7 @@ if (mailTransport.kind === "bumail") {
   else console.info(`bumail key valid${code}`);
 }
 
-await startDigestWorker();
+await startNoticeDelivery();
 await startHandOverWorker(tenancy);
 await startAutomationWorker();
 await startWorkflowWorker();
