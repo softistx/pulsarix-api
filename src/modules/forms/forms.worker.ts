@@ -1,5 +1,6 @@
 import { tenancy } from "../../config/db";
 import { realtime } from "../../config/redis";
+import { type GlossaryMongo, glossaryFor } from "../glossary/public";
 import type { FormsMongo } from "./forms.registry";
 import type { TranslationSetup } from "./forms.translation-setup";
 import { type TranslationAttempt, TranslationJobService } from "./services";
@@ -31,6 +32,8 @@ export async function runTranslation(
   };
   await new TranslationJobService(mongo, {
     translator,
+    glossary: (request) =>
+      glossaryFor(mongo as unknown as GlossaryMongo, request),
     monthlyCap,
     now,
     changed,

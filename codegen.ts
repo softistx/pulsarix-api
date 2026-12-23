@@ -23,6 +23,8 @@ const config: CodegenConfig = {
         enumsAsTypes: true,
         mappers: {
           Viewer: "@/core/auth/viewer#ViewerModel",
+          GlossaryTerm:
+            "@/modules/glossary/glossary.model#GlossaryTermDocument",
           Organisation:
             "@/core/organisations/organisations.model#OrganisationDocument",
           Member: "@/core/members/members.service#MemberView",

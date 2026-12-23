@@ -16,7 +16,14 @@ import {
 // reading follows `project:read`, writing `project:manage`.
 export const formsModule = defineModule({
   name: "forms",
-  dependsOn: ["access", "organisations", "projects", "fields", "languages"],
+  dependsOn: [
+    "access",
+    "organisations",
+    "projects",
+    "fields",
+    "languages",
+    "glossary",
+  ],
   collections: { forms, formTranslations, formVersions, translationUsage },
   typeDefs: [formsTypeDefs, translationsTypeDefs],
   resolvers: formsResolvers as never,

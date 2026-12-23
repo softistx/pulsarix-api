@@ -213,6 +213,16 @@ input AddIssueLinkInput {
 }
 
 """
+A correction: translate `term`, written in `sourceLanguage`, as `label` in `language`.
+"""
+input AlwaysTranslateInput {
+  label: String! @constraint(minLength: 1, maxLength: 100)
+  language: Locale!
+  sourceLanguage: Locale!
+  term: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+"""
 An issue assigned to the viewer, with what Home shows beside it: its status,
 its project's key, and whether it is late (due before the start of today in the
 organisation's time zone).
@@ -1043,6 +1053,16 @@ input CreateFormInput {
 }
 
 """
+A term is kept as is (`keepAsIs`, no translations) or has at least one translation.
+"""
+input CreateGlossaryTermInput {
+  keepAsIs: Boolean = false
+  sourceLanguage: Locale!
+  term: String! @constraint(minLength: 1, maxLength: 100)
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+}
+
+"""
 `statusId` defaults to the first Backlog status, `type` to `task`. `dueDate`
 may not precede `startDate`; `assigneeId` must be a member; labels and the
 parent belong to the project; the parent follows the rules of `IssueType`.
@@ -1511,6 +1531,36 @@ type FormVersion {
 
 """A GUID: 8-4-4-4-12 hexadecimal digits, with no version check."""
 scalar GUID
+
+"""
+A term of the organisation's translation glossary, sent with each machine translation it matters to.
+"""
+type GlossaryTerm {
+  id: ID!
+  """True: the term is never translated, and `translations` is empty."""
+  keepAsIs: Boolean!
+  sourceLanguage: Locale!
+  """
+  Unique in the organisation, without regard to case, accents or spacing.
+  """
+  term: String!
+  translations: [GlossaryTranslation!]! @listSize(assumedSize: 4)
+  version: Int!
+}
+
+"""How a term reads in one language."""
+type GlossaryTranslation {
+  label: String!
+  language: Locale!
+}
+
+"""
+`label` null drops the language; left out, the language stays as it was.
+"""
+input GlossaryTranslationInput {
+  label: String @constraint(maxLength: 100)
+  language: Locale!
+}
 
 """A CSS hsl() color, such as hsl(120, 100%, 50%)."""
 scalar HSL @specifiedBy(url: "https://www.w3.org/TR/css-color-4/#the-hsl-notation")
@@ -2098,6 +2148,14 @@ type Mutation {
   """
   addIssueLink(input: AddIssueLinkInput!, issueId: ID!): IssueLink!
   """
+  Records a correction: creates the term, or sets that language on it (a term
+  kept as is becomes a translated one). Repeated, it changes nothing. Needs
+  `organisation:manage`. 409 `glossary.errors.duplicate` (the term is listed
+  with another source language), `glossary.errors.too-many`; 400
+  `validation.errors.invalid-input`.
+  """
+  alwaysTranslate(input: AlwaysTranslateInput!): GlossaryTerm!
+  """
   Takes the field out of use; issues keep their values. Archiving an archived
   field changes nothing. Needs `project:manage`. 404
   `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
@@ -2191,6 +2249,12 @@ type Mutation {
   `forms.errors.name-taken`, `forms.errors.too-many` (20 per project).
   """
   createForm(input: CreateFormInput!): Form!
+  """
+  Needs `organisation:manage`. A term changed or added retranslates nothing by
+  itself. 409 `glossary.errors.duplicate`, `glossary.errors.too-many` (200
+  terms); 400 `validation.errors.invalid-input`.
+  """
+  createGlossaryTerm(input: CreateGlossaryTermInput!): GlossaryTerm!
   """
   Makes an issue at the end of its status. Needs `issue:write`. 404
   `projects.errors.not-found`; 400 `validation.errors.invalid-input`
@@ -2287,6 +2351,10 @@ type Mutation {
   Its versions are kept. 409 `forms.errors.in-use` while a widget key shows it.
   """
   deleteForm(id: ID!, projectId: ID!): Boolean!
+  """
+  Needs `organisation:manage`. Answers the deleted id. 404 `glossary.errors.not-found`.
+  """
+  deleteGlossaryTerm(id: ID!): ID!
   """
   Deletes an issue; its children lose their parent. Answers its id. Needs
   `issue:delete` (admin, owner). The `projectId` is the project the
@@ -2520,8 +2588,8 @@ type Mutation {
   `forms.errors.translation-cap-reached` or `forms.errors.language-not-listed`.
   
   Saving a draft, or changing the form's languages, queues its missing and
-  outdated texts for the translator when one is configured. Only those texts and
-  their two languages are sent to it.
+  outdated texts for the translator when one is configured. Those texts, their two languages and
+  the glossary terms that occur in them are sent to it.
   """
   retryFormTranslations(id: ID!, language: Locale, projectId: ID!): Form!
   """
@@ -2703,6 +2771,12 @@ type Mutation {
   `projects.errors.wrong-project`.
   """
   updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
+  """
+  Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
+  `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
+  `validation.errors.invalid-input`.
+  """
+  updateGlossaryTerm(id: ID!, input: UpdateGlossaryTermInput!): GlossaryTerm!
   """
   Changes the given fields. Needs `issue:write`. The `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
@@ -3127,6 +3201,8 @@ type Query {
   form(id: ID!, projectId: ID!): Form!
   """Needs `project:read`."""
   formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
+  """The organisation's glossary, by term (200 at most). Any member."""
+  glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
   The request's organisation's invitations, newest first, at most 100.
   Organisation admins and owners only (`member:manage`).
@@ -3740,6 +3816,19 @@ input UpdateCustomFieldInput {
   name: String @constraint(minLength: 1, maxLength: 100)
   options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
   types: [IssueType!] @constraint(maxItems: 20)
+}
+
+"""
+A field left out stays as it is; null is refused. In `translations` a language
+left out stays. `keepAsIs: true` drops the translations. `version` is the one
+read.
+"""
+input UpdateGlossaryTermInput {
+  keepAsIs: Boolean
+  sourceLanguage: Locale
+  term: String @constraint(minLength: 1, maxLength: 100)
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+  version: Int
 }
 
 """

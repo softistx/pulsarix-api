@@ -14,7 +14,11 @@ const batch: Batch = {
 
 describe("a call to the translator", () => {
   test("sends texts under positions", () => {
-    expect(requestOf(batch).texts.map(({ id }) => id)).toEqual(["0", "1", "2"]);
+    expect(requestOf(batch, []).texts.map(({ id }) => id)).toEqual([
+      "0",
+      "1",
+      "2",
+    ]);
   });
 
   test("counts a text left out or empty as failed", () => {

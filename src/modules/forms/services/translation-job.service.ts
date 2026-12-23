@@ -1,4 +1,5 @@
 import { GraphQLError } from "graphql";
+import type { GlossaryEntry, GlossaryRequest } from "../../glossary/public";
 import { isProjectArchived } from "../../projects/public";
 import type { FormsMongo } from "../forms.registry";
 import { entriesOf } from "../forms.translation-records";
@@ -26,6 +27,8 @@ export interface TranslationJob {
 
 export interface TranslationJobDeps {
   translator: Translator;
+  // The glossary entries that matter to one call.
+  glossary: (request: GlossaryRequest) => Promise<GlossaryEntry[]>;
   monthlyCap: number;
   now: () => Date;
   // Something a reader of the form would see changed.
@@ -77,7 +80,12 @@ export class TranslationJobService {
     batch: Batch,
     attempt: TranslationAttempt,
   ) {
-    const answer = await this.ask(requestOf(batch), attempt);
+    const glossary = await this.deps.glossary({
+      from: batch.from,
+      to: batch.to,
+      texts: batch.texts.map(({ text }) => text),
+    });
+    const answer = await this.ask(requestOf(batch, glossary), attempt);
     if (answer) await this.store(job, outcomesOf(batch, answer));
     await this.deps.changed();
     return answer !== null;

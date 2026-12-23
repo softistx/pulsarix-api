@@ -9,6 +9,7 @@ import {
   REVIEW_TRANSLATIONS_MUTATION,
   withForms,
 } from "~/forms";
+import { ALWAYS_TRANSLATE_MUTATION, correction } from "~/glossary";
 import { Archive } from "~/projects";
 import { fakeTranslator } from "~/translator";
 import { tenancy } from "../../../config/db";
@@ -55,6 +56,34 @@ const retitled = (label: string) => ({
 });
 
 describe("a translation job", () => {
+  test("sends the glossary terms that occur in the texts", async () => {
+    const { run, translator, asOwner, usage } = await setup();
+    for (const [term, label] of [
+      ["CONTACT", "Nous joindre"],
+      ["Invoice", "Facture"],
+    ]) {
+      await asOwner.call(ALWAYS_TRANSLATE_MUTATION, {
+        input: correction(term as string, label as string),
+      });
+    }
+    await run();
+    expect(translator.calls.map((call) => call.glossary)).toEqual([
+      [{ term: "CONTACT", translation: "Nous joindre" }],
+    ]);
+    // 15 characters of text and 19 of glossary.
+    expect((await usage()).map((row) => row.tokens)).toEqual([34]);
+  });
+
+  test("does not translate again because a term changed", async () => {
+    const { run, translator, asOwner } = await setup();
+    await run();
+    await asOwner.call(ALWAYS_TRANSLATE_MUTATION, {
+      input: correction("Title", "Intitulé"),
+    });
+    await run();
+    expect(translator.calls).toHaveLength(1);
+  });
+
   test("stores what waits, sends the texts only and asks nothing twice", async () => {
     const { run, translator, french, form, read, usage } = await setup();
     await run();
@@ -70,6 +99,7 @@ describe("a translation job", () => {
           { id: "0", text: "Contact us" },
           { id: "1", text: "Title" },
         ],
+        glossary: [],
       },
     ]);
     expect((await read(form.id)).version).toBe(form.version);
