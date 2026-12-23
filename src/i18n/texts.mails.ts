@@ -57,6 +57,8 @@ const en = {
   "mail.digest.line.clientReopened": "A client reopened {key}: {title}",
   "mail.digest.line.automation":
     "An automation notifies you about {key}: {title}",
+  "mail.digest.line.newRequest":
+    "New request {reference} in {project}: {title}",
   "mail.digest.more": "And {count} more.",
   "mail.digest.action": "Open your notifications",
 };
@@ -121,6 +123,8 @@ const fr: Record<keyof typeof en, string> = {
   "mail.digest.line.clientReopened": "Un client a rouvert {key} : {title}",
   "mail.digest.line.automation":
     "Une automatisation vous signale {key} : {title}",
+  "mail.digest.line.newRequest":
+    "Nouvelle demande {reference} dans {project} : {title}",
   "mail.digest.more": "Et {count} de plus.",
   "mail.digest.action": "Ouvrir vos notifications",
 };

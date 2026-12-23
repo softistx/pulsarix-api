@@ -13,6 +13,8 @@ enum NotificationKind {
   clientReopened
   "An automation rule of the project notifies the viewer."
   automation
+  "A request arrived through a form of a project the viewer leads, or has no lead to triage it (owners and admins)."
+  newRequest
 }
 
 enum NotificationChannel {
@@ -24,7 +26,9 @@ enum NotificationChannel {
 """
 A notice of the viewer, in the organisation of `x-organization-id`. `title`,
 `body` and `href` are worded in the request's language. The issue's key and
-title are those at the time, so the row reads after the issue is gone.
+title are those at the time, so the row reads after the issue is gone. A
+`newRequest` has no issue: its `issueId`, `issueKey` and `issueTitle` are null
+and `reportId` names the client request.
 """
 type Notice {
   id: ID!
@@ -32,15 +36,20 @@ type Notice {
   type: String!
   kind: NotificationKind!
   title: String!
-  "The issue's title."
+  "The issue's title, or the request's."
   body: String
-  "The web app's path of the issue."
+  "The web app's path of the issue, or of the request."
   href: String!
   projectId: ID!
-  issueId: ID!
-  issueKey: String!
-  issueTitle: String!
-  "Who did it (never the viewer)."
+  "Null for a `newRequest`."
+  issueId: ID
+  "Null for a `newRequest`."
+  issueKey: String
+  "Null for a `newRequest`."
+  issueTitle: String
+  "The client request of a `newRequest`; null otherwise."
+  reportId: ID
+  "Who did it (never the viewer); the system's fixed id for a `newRequest`."
   actorId: ID!
   "The comment, for a mention."
   commentId: ID
@@ -133,7 +142,7 @@ What the viewer chose, and the default for the rest, followed by the delivery
 in the application, by mail and by push.
 """
 type NotificationPreferences {
-  preferences: [NotificationPreference!]! @listSize(assumedSize: 21)
+  preferences: [NotificationPreference!]! @listSize(assumedSize: 24)
   showPreviews: Boolean!
   disabledChannels: [DisabledChannel!]! @listSize(assumedSize: 1)
   quietHours: QuietHours

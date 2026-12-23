@@ -2949,30 +2949,39 @@ scalar NonPositiveInt
 """
 A notice of the viewer, in the organisation of `x-organization-id`. `title`,
 `body` and `href` are worded in the request's language. The issue's key and
-title are those at the time, so the row reads after the issue is gone.
+title are those at the time, so the row reads after the issue is gone. A
+`newRequest` has no issue: its `issueId`, `issueKey` and `issueTitle` are null
+and `reportId` names the client request.
 """
 type Notice {
   """
   The journal row the notice comes from; null for an automation that no change set off.
   """
   activityId: ID
-  """Who did it (never the viewer)."""
+  """
+  Who did it (never the viewer); the system's fixed id for a `newRequest`.
+  """
   actorId: ID!
-  """The issue's title."""
+  """The issue's title, or the request's."""
   body: String
   """The comment, for a mention."""
   commentId: ID
   createdAt: DateTime!
-  """The web app's path of the issue."""
+  """The web app's path of the issue, or of the request."""
   href: String!
   id: ID!
-  issueId: ID!
-  issueKey: String!
-  issueTitle: String!
+  """Null for a `newRequest`."""
+  issueId: ID
+  """Null for a `newRequest`."""
+  issueKey: String
+  """Null for a `newRequest`."""
+  issueTitle: String
   kind: NotificationKind!
   projectId: ID!
   """When the viewer read it; null while unread."""
   readAt: DateTime
+  """The client request of a `newRequest`; null otherwise."""
+  reportId: ID
   title: String!
   """The kind, as the preferences name it: the value of `kind`."""
   type: String!
@@ -3029,6 +3038,10 @@ enum NotificationKind {
   clientResolved
   """The viewer was mentioned in a comment."""
   mention
+  """
+  A request arrived through a form of a project the viewer leads, or has no lead to triage it (owners and admins).
+  """
+  newRequest
   """An issue the viewer watches changed or was commented."""
   watchedChange
 }
@@ -3052,7 +3065,7 @@ in the application, by mail and by push.
 type NotificationPreferences {
   disabledChannels: [DisabledChannel!]! @listSize(assumedSize: 1)
   mailDigest: MailDigest
-  preferences: [NotificationPreference!]! @listSize(assumedSize: 21)
+  preferences: [NotificationPreference!]! @listSize(assumedSize: 24)
   push: PushAvailability!
   quietHours: QuietHours
   showPreviews: Boolean!

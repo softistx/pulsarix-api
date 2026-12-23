@@ -2,7 +2,7 @@ import { ObjectId } from "mongodb";
 import { keyDisabled, tooFast } from "../intake.errors";
 import { announceRequests, requestsOf } from "../intake.live";
 import type { Caller, Submitted } from "../intake.types";
-import type { ClientReportDocument, WidgetKeyDocument } from "../models";
+import type { WidgetKeyDocument } from "../models";
 import type { CheckedFile } from "../rules/files-input.rules";
 import {
   checkMetadata,
@@ -24,6 +24,7 @@ import { newTrackingToken } from "../utils/token.utils";
 import { requestFormOf } from "./form-answers.service";
 import { identifyCaller } from "./identity.service";
 import { reserveSlots } from "./slots.service";
+import { storeReport } from "./store-report.service";
 import type { PublicIntake } from "./submit.service";
 
 // The report, its tickets and what follows it (the live event, the e-mail).
@@ -52,8 +53,11 @@ async function fileReport(
   });
   const organisationId = key.organisationId.toHexString();
   const tracking = email ? newTrackingToken(organisationId) : null;
-  const created: ClientReportDocument = await mongo.db.clientReports.create(
-    newReportFields({
+  // The team hears of it: the notices are written with the report.
+  const created = await storeReport(mongo, {
+    organisationId,
+    project,
+    fields: newReportFields({
       key,
       report,
       email,
@@ -68,7 +72,7 @@ async function fileReport(
           }
         : null,
     }),
-  );
+  });
   intake.touch(key);
   const tickets = await reserveSlots(
     intake.deps.ticketSecret,

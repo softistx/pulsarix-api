@@ -10,7 +10,8 @@ import { accountId, actors } from "../../core/shared/actors";
 // Why a member is told, strongest first: a mention beats an assignment, which
 // beats a change to an issue they watch; `clientReplied` (a reporter wrote in
 // the thread of a client report of the issue) is told to its assignee and
-// watchers.
+// watchers. `newRequest` (a request arrived through a form) is about a client
+// report, not an issue.
 export const notificationKind = z.enum([
   "mention",
   "assigned",
@@ -19,14 +20,18 @@ export const notificationKind = z.enum([
   "clientResolved",
   "clientReopened",
   "automation",
+  "newRequest",
 ]);
 export type NotificationKind = z.infer<typeof notificationKind>;
 
 // A member's notification, in the organisation's database. One event gives one
 // row per recipient: `dedupeKey` is `mention:<comment id>` for a mention (an
 // edit that keeps a mention does not tell its member again) and
-// `activity:<activity id>` for the rest, unique per recipient. The issue's key
-// and title are copied so that the row reads after the issue is gone. `readAt`
+// `activity:<activity id>` for the rest (`report:<report id>` for a new
+// request), unique per recipient. The issue's key and title are copied so that
+// the row reads after the issue is gone. A new request has no issue: the issue
+// fields are null, `reportId`, `reportTitle` and `projectName` say what it is
+// about, and its `actorId` is the system (no member did it). `readAt`
 // is when the member read it; `digestedAt` is when the former
 // e-mail digest carried it: nothing reads or writes it now, kept as data is
 // never deleted.
@@ -42,9 +47,12 @@ export const notifications = defineCollection({
     // Null when no journalled change set it off (a scheduled automation).
     activityId: objectId().nullable(),
     projectId: objectId(),
-    issueId: objectId(),
-    issueKey: z.string(),
-    issueTitle: z.string(),
+    issueId: objectId().nullable().default(null),
+    issueKey: z.string().nullable().default(null),
+    issueTitle: z.string().nullable().default(null),
+    reportId: objectId().nullable().default(null),
+    reportTitle: z.string().nullable().default(null),
+    projectName: z.string().nullable().default(null),
     actorId: accountId,
     commentId: objectId().nullable().default(null),
     dedupeKey: z.string(),

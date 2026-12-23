@@ -54,14 +54,44 @@ describe("the words of a notice", () => {
   });
 });
 
+describe("the words of a new request", () => {
+  const request: NoticeData = {
+    ...data,
+    issueId: null,
+    issueKey: null,
+    issueTitle: null,
+    activityId: null,
+    actorId: "system",
+    reportId: "0123456789abcdef01a2b3c4",
+    reportTitle: "Nothing saves",
+    projectName: "Alpha",
+  };
+
+  test("carry the reference, the title and the project, and lead to the request", async () => {
+    const view = await render([])({
+      type: "newRequest",
+      data: { ...request },
+    });
+
+    expect(view).toEqual({
+      title: "New request #A2B3C4 in Alpha",
+      body: "Nothing saves",
+      href: "/requests/0123456789abcdef01a2b3c4",
+    });
+  });
+});
+
 describe("what a row carries", () => {
   test("keeps what the inbox renders and nothing else of the row", () => {
     const id = () => new ObjectId();
     const ids = { projectId: id(), issueId: id(), activityId: id() };
-    const row = { ...data, ...ids, recipientId: "r", readAt: null };
+    const none = { reportTitle: null, projectName: null };
+    const row = { ...data, ...ids, ...none, recipientId: "r", readAt: null };
 
     expect(noticeData(row as never)).toEqual({
       ...data,
+      ...none,
+      reportId: null,
       projectId: ids.projectId.toHexString(),
       issueId: ids.issueId.toHexString(),
       activityId: ids.activityId.toHexString(),

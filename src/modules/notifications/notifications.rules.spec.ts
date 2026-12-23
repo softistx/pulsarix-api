@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type NotifyEvent, recipientsOf } from "./notifications.rules";
+import {
+  type NotifyEvent,
+  recipientsOf,
+  requestRecipientsOf,
+} from "./notifications.rules";
 
 const base: NotifyEvent = {
   verb: "commented",
@@ -87,5 +91,43 @@ describe("who is told of an event", () => {
     for (const verb of ["deleted", "commentDeleted"] as const) {
       expect(of({ verb, watcherIds: ["w"], mentionIds: ["a"] })).toEqual({});
     }
+  });
+});
+
+describe("who is told of a new request", () => {
+  const mayTriage = (role: string) => role !== "viewer";
+  const managers = [
+    { id: "owner", role: "owner" as const },
+    { id: "admin", role: "admin" as const },
+  ];
+
+  test("the project's lead alone, while they may triage", () => {
+    const lead = { id: "lead", role: "member" as const };
+    expect(requestRecipientsOf(lead, managers, mayTriage)).toEqual(["lead"]);
+  });
+
+  test("the owners and admins without a lead, or when the lead left or may not triage", () => {
+    for (const lead of [
+      null,
+      { id: "gone", role: null },
+      { id: "reader", role: "viewer" as const },
+    ]) {
+      expect(requestRecipientsOf(lead, managers, mayTriage)).toEqual([
+        "owner",
+        "admin",
+      ]);
+    }
+  });
+
+  test("once each, and never an account whose role is in conflict", () => {
+    const listed = [
+      ...managers,
+      { id: "admin", role: "admin" as const },
+      { id: "two", role: null },
+    ];
+    expect(requestRecipientsOf(null, listed, mayTriage)).toEqual([
+      "owner",
+      "admin",
+    ]);
   });
 });
