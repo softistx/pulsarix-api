@@ -478,7 +478,7 @@ unhealthy at 26 h. With a bucket it also copies the dump and a mirror of the med
 
    ```sh
    docker exec pulsarix-backup backup-run     # <prefix>-pulsarix-backup for a prefixed stack
-   bun deploy/restore-drill.ts                # needs `bun install` once on the host
+   bun deploy/restore-drill.ts                # needs `bun install` once on the host (from a login shell, for the npm read token)
    ```
 
 `BACKUP_ENABLED` is read on every stack deploy (not by `--widget` or `--widget-rollback`), so an

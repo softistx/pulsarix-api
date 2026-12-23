@@ -20,7 +20,6 @@
 
 import { collectionsOf, coreCollectionsOf } from "@softistx/alxia-modules";
 import { janusCollections } from "@softistx/janus-mongo";
-import { modules } from "../src/modules/registry";
 import {
   assertScratch,
   compareDatabases,
@@ -36,6 +35,11 @@ import {
   summarizeNumbering,
 } from "./numbering";
 import { drillScript } from "./restore-script";
+
+// Reading the collection lists imports src/config/env.ts, which requires MONGO_URI, though the
+// drill connects through the backup container only: the host has none, so a placeholder stands in.
+Bun.env["MONGO_URI"] ??= "mongodb://placeholder.invalid:27017";
+const { modules } = await import("../src/modules/registry");
 
 const args = Bun.argv.slice(2);
 const known = new Set(["--env", "--prefix", "--file"]);
