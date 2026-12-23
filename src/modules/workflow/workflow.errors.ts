@@ -1,6 +1,7 @@
 import { fail } from "../../core/shared/errors";
+import { isApiKey } from "../../i18n/base";
 import type { Locale } from "../../i18n/locale";
-import { conditionTexts } from "../../i18n/texts.workflow";
+import { say } from "../../i18n/say";
 import { CUSTOM_FIELD, type FieldFacts } from "./workflow.conditions.rules";
 import type { ConditionDocument } from "./workflow.model";
 
@@ -28,16 +29,20 @@ export function conditionPhrase(
   fields: readonly FieldFacts[],
   locale: Locale,
 ): string {
-  const texts = conditionTexts[locale];
-  if (condition.kind === "childrenDone") return texts.childrenDone;
+  if (condition.kind === "childrenDone") {
+    return say("workflow.condition.childrenDone", locale);
+  }
   if (condition.kind === "role") {
-    return texts.role(
-      (condition.roles ?? []).map((role) => texts.roles[role]).join(", "),
-    );
+    const roles = (condition.roles ?? [])
+      .map((role) => say(`workflow.role.${role}`, locale))
+      .join(", ");
+    return say("workflow.condition.role", locale, { roles });
   }
   const field = condition.field ?? "";
   const custom = fields.find((f) => `${CUSTOM_FIELD}${f.id}` === field);
-  return texts.requiredField(custom?.name ?? texts.fields[field] ?? field);
+  const key = `workflow.field.${field}`;
+  const name = custom?.name ?? (isApiKey(key) ? say(key, locale) : field);
+  return say("workflow.condition.requiredField", locale, { field: name });
 }
 
 export const conditionFailed = (to: string, condition: string) =>

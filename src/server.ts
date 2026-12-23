@@ -1,11 +1,13 @@
 import { probeKey } from "@softistx/mail-bumail";
 import { app } from "./app";
+import { seedLanguagesAtBoot } from "./config/core-languages";
 import { syncCoreAtBoot } from "./config/core-sync";
 import { coreMongo, tenancy } from "./config/db";
 import { env } from "./config/env";
 import { mailConfig } from "./config/mail";
 import { serverMedia } from "./config/media";
 import { migrateAtBoot } from "./config/migrate-at-boot";
+import { watchLanguages } from "./core/translations/translations.reload";
 import { resolveMailTransport } from "./mail/transport";
 import { startAutomationWorker } from "./modules/automations/public";
 import {
@@ -19,6 +21,8 @@ import { startWorkflowWorker } from "./modules/workflow/public";
 
 // Janus and core validators/indexes reach production here, before any request.
 await syncCoreAtBoot(coreMongo);
+await seedLanguagesAtBoot(coreMongo);
+watchLanguages(coreMongo);
 // Every organisation database to the data migrations (src/core/migrations).
 await migrateAtBoot(tenancy);
 

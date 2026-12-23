@@ -1,18 +1,18 @@
 import { ObjectId } from "mongodb";
 import type { FieldIssue } from "../../../core/shared/errors";
+import { textFor } from "../../../i18n/chain";
 import {
   appliesTo,
   type CustomFieldDocument,
   isChoice,
   parsedValue,
 } from "../../fields/public";
-import {
-  type FormDefinition,
-  type FormField,
-  type FormGroup,
-  type FormLanguage,
-  type LocalizedText,
-  textIn,
+import type {
+  FormDefinition,
+  FormField,
+  FormGroup,
+  FormLanguage,
+  LocalizedText,
 } from "../../forms/public";
 import type { RequestAnswer } from "../models";
 import { askable, keptChoices } from "./form-askable.rules";
@@ -24,7 +24,7 @@ import type { FormAnswer, SubmittedReport } from "./submit-input.rules";
 export interface AnsweredForm {
   definition: FormDefinition;
   projectFields: ReadonlyMap<string, CustomFieldDocument>;
-  // The language asked, else the form's main one.
+  // The language asked, else the form's main one, else English.
   asked: FormLanguage;
   main: FormLanguage;
   report: SubmittedReport;
@@ -50,7 +50,7 @@ const EMPTY: Value = { text: null, number: null, date: null, options: [] };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[0-9:.+Z-]+)?$/;
 
 const said = (texts: LocalizedText[], form: AnsweredForm) =>
-  textIn(texts, form.asked) ?? textIn(texts, form.main) ?? null;
+  textFor(texts, form.asked, form.main) ?? null;
 
 const refusal = (path: string, code: FieldIssue["code"]): Outcome => ({
   issue: { path, code },

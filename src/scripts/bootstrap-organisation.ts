@@ -15,7 +15,6 @@ import {
 import { SYSTEM_ACTOR } from "../core/shared/actors";
 import { exhausted } from "../core/shared/errors";
 import { retryWriteConflicts } from "../core/shared/locked";
-import type { Locale } from "../i18n/locale";
 
 export interface BootstrapInput {
   organisation: string;
@@ -23,7 +22,7 @@ export interface BootstrapInput {
   email: string;
   name: string;
   role: Role;
-  locale: Locale;
+  locale: string;
 }
 
 // The operator's first step on a fresh deployment (`dist/scripts/bootstrap.js`):

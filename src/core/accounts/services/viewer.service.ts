@@ -4,6 +4,7 @@ import { requireJanusSession } from "../../access";
 import type { Auth } from "../../auth";
 import { requireFresh } from "../../auth/fresh";
 import { type Viewer, viewerOf } from "../../auth/viewer";
+import { requireShipped } from "../../languages";
 import { invalid, required } from "../../shared/errors";
 import { authCall } from "../accounts.errors";
 
@@ -25,12 +26,13 @@ export class ViewerService {
   // The language only, whatever else the account holds (e-mail, roles): the
   // name and the photo are Clavix's, read live and never written here. A field
   // left out keeps its value; a null one is refused.
-  async update(input: { language?: "EN" | "FR" | null }) {
+  async update(input: { language?: string | null }) {
     const issues = required(input, ["language"]);
     if (issues.length > 0) throw invalid(issues);
-    const patch: { locale?: "en" | "fr" } = {};
+    const patch: { locale?: Locale } = {};
     if (input.language !== undefined && input.language !== null) {
-      patch.locale = input.language === "EN" ? "en" : "fr";
+      requireShipped("language", input.language);
+      patch.locale = input.language;
     }
     if (Object.keys(patch).length === 0) return this.viewer;
     const user = await authCall(() => this.users.update(this.viewer.id, patch));

@@ -1025,7 +1025,7 @@ input CreateCustomFieldInput {
 
 input CreateFormInput {
   """Left out, the request's language."""
-  mainLanguage: Language
+  mainLanguage: Locale
   name: String! @constraint(minLength: 1, maxLength: 100)
   preset: FormPreset!
   projectId: ID!
@@ -1264,7 +1264,7 @@ type Form {
   draft: FormDefinition!
   id: ID!
   """The language every text is needed in at publication."""
-  mainLanguage: Language!
+  mainLanguage: Locale!
   """Unique in the project, without regard to case or accents."""
   name: String!
   preset: FormPreset
@@ -1289,7 +1289,7 @@ A choice of the `type` or `impact` field, by its `ClientReportType` or
 """
 type FormChoice {
   id: ID!
-  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
 }
 
 input FormChoiceInput {
@@ -1306,9 +1306,9 @@ type FormCustomField {
 
 type FormDefinition {
   groups: [FormGroup!]! @listSize(assumedSize: 8)
-  intro: [LocalizedText!]! @listSize(assumedSize: 2)
-  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
-  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  intro: [LocalizedText!]! @listSize(assumedSize: 4)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 4)
+  title: [LocalizedText!]! @listSize(assumedSize: 4)
 }
 
 input FormDefinitionInput {
@@ -1325,13 +1325,13 @@ type FormField {
   customField: FormCustomField
   """A `custom` field's project field; null while `newField` waits."""
   customFieldId: ID
-  helps: [LocalizedText!]! @listSize(assumedSize: 2)
+  helps: [LocalizedText!]! @listSize(assumedSize: 4)
   hidden: Boolean!
   """The key the host page prefills it by."""
   hostKey: String
   """Unique in the form, chosen by the client, kept from draft to version."""
   id: ID!
-  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
   multiline: Boolean!
   newField: FormNewField
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
@@ -1369,10 +1369,10 @@ enum FormFieldSource {
 
 type FormGroup {
   fields: [FormField!]! @listSize(assumedSize: 4)
-  help: [LocalizedText!]! @listSize(assumedSize: 2)
+  help: [LocalizedText!]! @listSize(assumedSize: 4)
   id: ID!
   """Empty for an untitled group."""
-  title: [LocalizedText!]! @listSize(assumedSize: 2)
+  title: [LocalizedText!]! @listSize(assumedSize: 4)
   types: [ClientReportType!]! @listSize(assumedSize: 3)
 }
 
@@ -1893,12 +1893,6 @@ type Label {
   projectId: ID!
 }
 
-"""The languages of mails and texts: English by default, French offered."""
-enum Language {
-  EN
-  FR
-}
-
 """A latitude in decimal degrees, from -90 to 90."""
 scalar Latitude
 
@@ -1914,13 +1908,13 @@ scalar Locale @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc5646")
 """A text in one language."""
 type LocalizedText {
   label: String!
-  language: Language!
+  language: Locale!
 }
 
 """A blank or missing `label` leaves the language out."""
 input LocalizedTextInput {
   label: String
-  language: Language!
+  language: Locale!
 }
 
 input LogIssueTimeInput {
@@ -3061,6 +3055,7 @@ type Query {
   `validation.errors.invalid-input` on `projectId`, `first` or `after`.
   """
   issues(after: String, filter: IssueFilter, first: Int = 50, projectId: ID!, sort: IssueSort): IssueConnection!
+  languages: [ShippedLanguage!]! @listSize(assumedSize: 10)
   """
   The request's organisation's members, by name. Any member
   (`member:read`).
@@ -3124,6 +3119,7 @@ type Query {
   Needs `sprint:read`. 404 `projects.errors.not-found`.
   """
   sprints(projectId: ID!, states: [SprintState!]): [Sprint!]!
+  textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
   """Whether the organisation is linked to chronix. Needs `time:read`."""
   timeLink: TimeLink!
   """
@@ -3318,6 +3314,11 @@ type Session {
   viewer: Viewer!
 }
 
+type ShippedLanguage {
+  code: Locale!
+  label: String!
+}
+
 input SignInInput {
   email: String! @constraint(maxLength: 320)
   password: String! @constraint(maxLength: 1024)
@@ -3507,6 +3508,17 @@ type Subscription {
   Every change on the client requests of the organisation, whatever the project: a new request, a message, a state change. Needs `issue:write`.
   """
   requestsChanged: RequestsEvent!
+}
+
+type TextCatalogue {
+  entries: JSONObject!
+  language: Locale!
+  version: String!
+}
+
+enum TextScope {
+  app
+  widget
 }
 
 """A time of day with its offset, such as 10:15:30Z (RFC 3339 full-time)."""
@@ -3709,7 +3721,7 @@ input UpdateStatusInput {
 
 input UpdateViewerInput {
   """The account's preferred language. Left out keeps it; null is refused."""
-  language: Language
+  language: Locale
 }
 
 """A field left out stays as it is; null is refused, but for `formId`."""
@@ -3770,7 +3782,7 @@ type Viewer {
   hasSecondFactor: Boolean!
   id: ID!
   """The account's preferred language, or null when it never chose."""
-  language: Language
+  language: Locale
   """
   The profile's language tag at Clavix (`fr-CA`), read live, or null; `language` is the app's own.
   """

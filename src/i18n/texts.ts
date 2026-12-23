@@ -1,4 +1,3 @@
-import type { Locale } from "./locale";
 import { automationsTexts } from "./texts.automations";
 import { fieldsTexts } from "./texts.fields";
 import { formsTexts } from "./texts.forms";
@@ -11,7 +10,7 @@ import { workflowTexts } from "./texts.workflow";
 // The text of every error code in each language (ICU messages, interpolating
 // the `params` of the refusal). English is the default, French is offered
 // (plan Q14). `src/i18n/texts.spec.ts` fails when a declared code lacks one.
-export const texts: Record<Locale, Record<string, string>> = {
+export const texts: Record<string, Record<string, string>> = {
   en: {
     ...intakeTexts.en,
     ...projectsTexts.en,
@@ -50,6 +49,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     "tenancy.errors.unknown-organization": "This organisation does not exist.",
     "tenancy.errors.slug-taken": 'The address "{slug}" is already taken.',
     "validation.errors.invalid-input": "Some fields are invalid.",
+    "languages.errors.unshipped": "The language {language} is not available.",
     "validation.errors.required": "This field is required.",
     "validation.errors.invalid": "This value is invalid.",
     "validation.errors.too-short":
@@ -162,6 +162,7 @@ export const texts: Record<Locale, Record<string, string>> = {
     "tenancy.errors.unknown-organization": "Cette organisation n'existe pas.",
     "tenancy.errors.slug-taken": "L'adresse « {slug} » est déjà prise.",
     "validation.errors.invalid-input": "Certains champs sont invalides.",
+    "languages.errors.unshipped": "La langue {language} n'est pas disponible.",
     "validation.errors.required": "Ce champ est obligatoire.",
     "validation.errors.invalid": "Cette valeur est invalide.",
     "validation.errors.too-short":

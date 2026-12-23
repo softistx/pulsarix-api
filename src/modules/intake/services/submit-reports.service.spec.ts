@@ -117,7 +117,8 @@ describe("submitting a report", () => {
       [goodReport({ title: "x".repeat(201) }), "title"],
       [goodReport({ description: "x".repeat(10_001) }), "description"],
       [goodReport({ email: "not an email" }), "email"],
-      [goodReport({ locale: "de" }), "locale"],
+      // An unshipped locale falls back; only an absurdly long one is refused.
+      [goodReport({ locale: "x".repeat(256) }), "locale"],
       [
         goodReport({
           metadata: Array.from({ length: 21 }, (_, i) => ({

@@ -150,7 +150,7 @@ describe("the mail", () => {
     const fr = await signedUp(kit);
     await kit
       .client(fr.token)
-      .call(`mutation { updateViewer(input: { language: FR }) { id } }`);
+      .call(`mutation { updateViewer(input: { language: "fr" }) { id } }`);
     await kit.client(fr.token).call(Request);
     await kit.settled();
     const subject = (to: string) =>

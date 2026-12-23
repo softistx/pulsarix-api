@@ -3,9 +3,11 @@ import type { Resolvers } from "@softistx/graxia";
 import { access } from "../core/access/module";
 import { accountsModule } from "../core/accounts/module";
 import { invitationsModule } from "../core/invitations/module";
+import { languagesModule } from "../core/languages/module";
 import { membersModule } from "../core/members/module";
 import { organisationsModule } from "../core/organisations/module";
 import { system } from "../core/system/module";
+import { translationsModule } from "../core/translations/module";
 import type { Context } from "../http/context";
 import { activityModule } from "./activity/module";
 import { attachmentsModule } from "./attachments/module";
@@ -29,6 +31,8 @@ import { workflowModule } from "./workflow/module";
 const registered = [
   system,
   access,
+  languagesModule,
+  translationsModule,
   accountsModule,
   organisationsModule,
   membersModule,

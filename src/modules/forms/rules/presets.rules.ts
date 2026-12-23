@@ -6,6 +6,7 @@ import type {
 } from "../models";
 import { custom, group, predefined, version } from "./preset-fields.rules";
 import * as words from "./preset-texts.rules";
+import { fillMain } from "./texts.rules";
 
 // The forms a new one is copied from; it is then free to change.
 
@@ -22,20 +23,20 @@ const report = (): FormGroup[] => [
 
 const idea = (): FormGroup[] => [
   group("main", [
-    predefined("title", { labels: words.labels.yourIdea, helps: [] }),
+    predefined("title", { labels: words.label("yourIdea"), helps: [] }),
     predefined("description", {
-      labels: words.labels.details,
-      helps: words.helps.details,
+      labels: words.label("details"),
+      helps: words.help("details"),
     }),
-    custom("benefit", words.labels.benefit),
+    custom("benefit", words.label("benefit")),
     predefined("email"),
   ]),
 ];
 
 const question = (): FormGroup[] => [
   group("main", [
-    predefined("title", { labels: words.labels.yourQuestion, helps: [] }),
-    predefined("description", { labels: words.labels.precisions, helps: [] }),
+    predefined("title", { labels: words.label("yourQuestion"), helps: [] }),
+    predefined("description", { labels: words.label("precisions"), helps: [] }),
     predefined("email", { required: true }),
     predefined("attachments"),
   ]),
@@ -50,20 +51,20 @@ const bug = (main: FormLanguage): FormGroup[] => [
       predefined("impact"),
       predefined("description"),
     ],
-    { title: words.groupTitles.request },
+    { title: words.groupTitle("request") },
   ),
   group(
     "reproduce",
     [
-      custom("steps", words.labels.steps, {}, { multiline: true }),
-      custom("expected", words.labels.expected, {}, { multiline: true }),
+      custom("steps", words.label("steps"), {}, { multiline: true }),
+      custom("expected", words.label("expected"), {}, { multiline: true }),
       version(main),
-      custom("browser", words.labels.browser),
+      custom("browser", words.label("browser")),
     ],
-    { title: words.groupTitles.reproduce, types: ["bug"] },
+    { title: words.groupTitle("reproduce"), types: ["bug"] },
   ),
   group("contact", [predefined("email"), predefined("attachments")], {
-    title: words.groupTitles.contact,
+    title: words.groupTitle("contact"),
   }),
 ];
 
@@ -87,10 +88,13 @@ export function presetDefinition(
 ): FormDefinition {
   const title =
     preset === "idea" || preset === "question" ? preset : ("usual" as const);
-  return structuredClone({
-    title: words.formTitles[title],
-    intro: words.intro,
-    thanks: words.thanks,
-    groups: groups[preset](main),
-  });
+  return fillMain(
+    structuredClone({
+      title: words.formTitle(title),
+      intro: words.intro(),
+      thanks: words.thanks(),
+      groups: groups[preset](main),
+    }),
+    main,
+  );
 }

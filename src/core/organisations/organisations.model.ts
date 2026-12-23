@@ -1,3 +1,4 @@
+import { localeSchema } from "@softistx/graphql-scalars";
 import { defineCollection, id, type ReadDocumentOf } from "@softistx/mongo";
 import { z } from "zod";
 import type { Role } from "../access";
@@ -76,7 +77,7 @@ export const settings = defineCollection({
   schema: z.object({
     _id: z.literal("main"),
     // The language of notifications and digests the organisation sends.
-    defaultLocale: z.enum(["en", "fr"]).default("en"),
+    defaultLocale: localeSchema.default("en"),
   }),
   timestamps: true,
   actors,

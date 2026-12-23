@@ -1,3 +1,4 @@
+import { localeSchema } from "@softistx/graphql-scalars";
 import {
   type Clock,
   janus,
@@ -22,7 +23,7 @@ type Store = ReturnType<typeof createMongoAdapter>;
 const Account = z.object({
   email: z.email(),
   name: z.string().trim().min(1).max(200),
-  locale: z.enum(["en", "fr"]).optional(),
+  locale: localeSchema.optional(),
 });
 
 export interface AccountsOptions {

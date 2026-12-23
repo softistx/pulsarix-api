@@ -1,3 +1,4 @@
+import { localeSchema } from "@softistx/graphql-scalars";
 import {
   defineCollection,
   id,
@@ -12,7 +13,7 @@ import { requestForm } from "./request-form.model";
 export const reportState = z.enum(["new", "accepted", "declined", "closed"]);
 export type ReportState = z.infer<typeof reportState>;
 
-export const reportLocale = z.enum(["en", "fr"]);
+export const reportLocale = localeSchema;
 
 // What the reporter says about the request (plan §19, Q27). `impact` prefills
 // the priority of the issue an acceptance makes; `type` becomes a label.

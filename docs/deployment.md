@@ -278,7 +278,7 @@ the organisation with no account (stamped `SYSTEM_ACTOR`) and mails an invitatio
 ```sh
 docker compose -f deploy/docker-compose.yaml --env-file deploy/.env exec api \
   bun --no-install dist/scripts/bootstrap.js \
-  --organisation "Acme" --invite ada@acme.test --name "Ada Lovelace" [--slug acme] [--role owner|admin|member|viewer] [--locale en|fr]
+  --organisation "Acme" --invite ada@acme.test --name "Ada Lovelace" [--slug acme] [--role owner|admin|member|viewer] [--locale <tag>]
 ```
 
 It reads the api container's own environment (Mongo, mail, `UI_ORIGIN`). Safe to run again: an
@@ -307,6 +307,29 @@ sets "Screenshots and files". `--out` gets `PULSARIX_PROJECT_KEY` and, when a se
 `PULSARIX_IDENTITY_SECRET`, as a 0600 file renamed into place; an existing file is rewritten only if it
 holds PULSARIX_* lines alone. A key that already has a secret keeps it (a notice says so) unless
 `--rotate-identity` is given. The secret is never printed.
+
+## Languages and texts
+
+A language and its texts are data (CONTEXT.md "Languages"): no release, no restart; running
+processes read them within 10 seconds. In the api container:
+
+```bash
+# Add a language (again: rename it or bring it back), or retire it.
+bun dist/scripts/language.js add pt-BR --label en="Portuguese (Brazil)" --label pt-BR="Português (Brasil)"
+bun dist/scripts/language.js retire pt-BR
+
+# What there is to translate, by key: {"en": ..., "shipped": ..., "text": null}.
+bun dist/scripts/texts-export.js --scope api --language pt-BR --file /tmp/pt-BR.json
+
+# After filling each "text". A value may also be a plain string, or null to drop the text.
+bun dist/scripts/texts-import.js --scope api --language pt-BR --file /tmp/pt-BR.json
+```
+
+The scopes are `api` (the API's messages and mails), `app` and `widget` (the clients' texts). An
+import is all or nothing: an `api` key the code does not have, a broken ICU message or a placeholder
+the English text lacks refuses the whole file. An empty `text` is left untranslated. For `app` and
+`widget` the API has no English of its own: import the `en` texts first to have them in the export.
+A base language (`pt`) can be given texts without being added; its variants read them.
 
 ## Mail
 

@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the issues module's error codes, in each language; merged into
 // `texts` by `texts.ts`.
-export const issuesTexts: Record<Locale, Record<string, string>> = {
+export const issuesTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "issues.errors.not-found": "This issue does not exist.",
     "issues.errors.parent-cycle":

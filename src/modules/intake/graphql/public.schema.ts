@@ -1,3 +1,4 @@
+import { scalarResolvers } from "@softistx/graphql-scalars";
 import { createSchema } from "@softistx/graxia";
 import type { GraphQLSchema } from "graphql";
 import type { PublicContext } from "../resolvers/intake.resolver-support";
@@ -31,6 +32,8 @@ export function publicSchema(): GraphQLSchema {
     // @stream: the schema does not declare them.
     incremental: false,
     resolvers: {
+      Locale: scalarResolvers["Locale"],
+      JSONObject: scalarResolvers["JSONObject"],
       // A message has a sender, an event a kind.
       ThreadItem: {
         __resolveType: (item: object) =>

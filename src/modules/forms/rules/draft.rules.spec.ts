@@ -5,8 +5,8 @@ describe("toDefinition", () => {
   test("trims, drops blank texts and fills the defaults", () => {
     const { definition, issues } = toDefinition({
       title: [
-        { language: "EN", label: " Hello " },
-        { language: "FR", label: "  " },
+        { language: "en", label: " Hello " },
+        { language: "fr", label: "  " },
       ],
       groups: [
         {
@@ -42,8 +42,8 @@ describe("toDefinition", () => {
   test("reports a language given twice", () => {
     const { issues } = toDefinition({
       title: [
-        { language: "EN", label: "a" },
-        { language: "EN", label: "b" },
+        { language: "en", label: "a" },
+        { language: "en", label: "b" },
       ],
       groups: [],
     });

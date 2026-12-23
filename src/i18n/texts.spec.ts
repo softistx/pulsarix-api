@@ -3,22 +3,26 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { authApp, signedUp } from "~/auth";
 import { codeOf } from "~/http";
 import { errorCodes } from "./codes";
-import { locales } from "./locale";
 import { texts } from "./texts";
+
+// The languages the API has its own texts in; any other one shipped falls back.
+const locales = ["en", "fr"] as const;
 
 describe("error texts", () => {
   test("every declared code has an English and a French text, and no text is orphaned", () => {
     for (const locale of locales) {
-      expect(errorCodes.filter((code) => !texts[locale][code])).toEqual([]);
+      expect(errorCodes.filter((code) => !texts[locale]?.[code])).toEqual([]);
       expect(
-        Object.keys(texts[locale]).filter((code) => !errorCodes.includes(code)),
+        Object.keys(texts[locale] ?? {}).filter(
+          (code) => !errorCodes.includes(code),
+        ),
       ).toEqual([]);
     }
   });
 
   test("every text is a valid ICU message", () => {
     for (const locale of locales) {
-      for (const [code, text] of Object.entries(texts[locale])) {
+      for (const [code, text] of Object.entries(texts[locale] ?? {})) {
         expect(() => new IntlMessageFormat(text, locale), code).not.toThrow();
       }
     }

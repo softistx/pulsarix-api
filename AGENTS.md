@@ -12,15 +12,23 @@ This file states only what is pulsarix-api's own.
 - `bun run verify` is the green bar; `typecheck` is `bun check`.
 - The dev services use ports 27018, 6380, 1026/8026 and 9002/9003 so they run beside operix-api's.
 - A gap in an in-house package is filed on that package, never worked around.
-- Error texts (`src/i18n/texts.ts`, English and French) live in code, not in core-database
+- The API's texts (`src/i18n/texts*.ts`, English and French) live in code, not in core-database
   migrations as operix's D9/D10 have them: a deliberate departure: the texts change with the
-  code that raises them.
+  code that uses them. The core database holds only overrides and further languages, laid over
+  them (CONTEXT.md "Languages"). A new text takes a key there and is read with `say(key, locale)`,
+  never written inline; no seed copies the code's texts into the database.
+- **A language is an open tag, not an enum** (`Locale`, never `enum Language`): the list of
+  languages is data (the core database's `languages` collection, CONTEXT.md "Languages"), so
+  shipping one needs no schema change and no client release. An input's language is checked against
+  the shipped list by the service (`languages.errors.unshipped`), never by the schema or a stored
+  validator, so a retired language still reads.
 - **Data migrations only grow** (alxia skill §14, plan §20.3). `src/core/migrations/index.ts`
   is the list in execution order, one `<id>.migration.ts` per entry (`defineMigration` of
   `@softistx/mongo/migrations`, id `YYYY-MM-DD-<slug>`), applied to every organisation database
   and recorded there (`nxgt_migrations`): by `provision` when an organisation is created, and by
   `migrateAtBoot` (`src/config/migrate-at-boot.ts`) before the API listens, under the library's
-  lock. A migration is appended at the end; a merged one is never edited, reordered or removed
+  lock. The core database has its own list, `src/core/migrations/core/`, run at boot under the same
+  rules. A migration is appended at the end; a merged one is never edited, reordered or removed
   (a fix is a new migration). It imports nothing from `src/modules/` (models evolve) and writes
   through the driver, past the validator when it moves the previous shape. Each has a spec:
   the cases, a second run changing nothing, a typed record untouched.

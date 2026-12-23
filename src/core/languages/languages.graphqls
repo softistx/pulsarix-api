@@ -1,0 +1,11 @@
+# A language the product ships, to write a form in or to read the interface in.
+type ShippedLanguage {
+  code: Locale!
+  # Its name, in the request's language.
+  label: String!
+}
+
+extend type Query {
+  # The languages shipped, in the order to list them. A retired one is absent.
+  languages: [ShippedLanguage!]! @listSize(assumedSize: 10)
+}
