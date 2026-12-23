@@ -44,11 +44,24 @@ export type IssueChangeHandler = (
   change: IssueChange,
 ) => Promise<AfterCommit | undefined>;
 
-const changeHandlers = new Set<IssueChangeHandler>();
+// The same handler for many changes of one write, for one that can take them
+// with fewer writes than one call each.
+export type IssueChangesHandler = (
+  mongo: AnyDb,
+  changes: IssueChange[],
+) => Promise<AfterCommit[]>;
+
+const changeHandlers = new Map<
+  IssueChangeHandler,
+  IssueChangesHandler | undefined
+>();
 
 // Registers a handler; the returned function removes it.
-export function registerIssueChange(handler: IssueChangeHandler): () => void {
-  changeHandlers.add(handler);
+export function registerIssueChange(
+  handler: IssueChangeHandler,
+  inBulk?: IssueChangesHandler,
+): () => void {
+  changeHandlers.set(handler, inBulk);
   return () => {
     changeHandlers.delete(handler);
   };
@@ -59,9 +72,27 @@ export async function issueChanged(
   change: IssueChange,
 ): Promise<AfterCommit[]> {
   const later: AfterCommit[] = [];
-  for (const handler of changeHandlers) {
+  for (const handler of changeHandlers.keys()) {
     const afterCommit = await handler(mongo as AnyDb, change);
     if (afterCommit) later.push(afterCommit);
+  }
+  return later;
+}
+
+export async function issuesChanged(
+  mongo: ModuleMongo<"issues">,
+  changes: IssueChange[],
+): Promise<AfterCommit[]> {
+  const later: AfterCommit[] = [];
+  for (const [handler, inBulk] of changeHandlers) {
+    if (inBulk) {
+      later.push(...(await inBulk(mongo as AnyDb, changes)));
+      continue;
+    }
+    for (const change of changes) {
+      const afterCommit = await handler(mongo as AnyDb, change);
+      if (afterCommit) later.push(afterCommit);
+    }
   }
   return later;
 }

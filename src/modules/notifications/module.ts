@@ -11,12 +11,13 @@ import notificationsTypeDefs from "./notifications.graphqls" with {
 };
 import { notifications } from "./notifications.model";
 import { notificationsResolvers } from "./notifications.resolver";
-import { recordNotifications } from "./services";
+import { recordManyNotifications, recordNotifications } from "./services";
 
 // Every journalled change is turned into notifications inside the transaction
 // that wrote it (notifications.rules.ts decides who is told).
-registerActivityRecorded((mongo, recorded) =>
-  recordNotifications(mongo, recorded),
+registerActivityRecorded(
+  (mongo, recorded) => recordNotifications(mongo, recorded),
+  (mongo, recorded) => recordManyNotifications(mongo, recorded),
 );
 
 // The members' notifications: mentions, assignments and changes to the issues

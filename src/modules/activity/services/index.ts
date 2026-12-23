@@ -5,6 +5,7 @@ export {
   type ActivityScope,
   ActivityService,
   MAX_PAGE,
+  recordActivities,
   recordActivity,
 } from "./activity.service";
 export { journalOnIssue, journalOnSprint } from "./journal.service";

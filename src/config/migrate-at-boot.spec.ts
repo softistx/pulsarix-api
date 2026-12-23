@@ -59,6 +59,32 @@ describe("migrateAtBoot", () => {
     );
   }, 60_000);
 
+  test("says nothing was migrated when nothing was applied", async () => {
+    const lines: string[] = [];
+    const log = console.log;
+    console.log = (line: string) => {
+      lines.push(line);
+    };
+    try {
+      await migrateAtBoot({
+        migrateTenants: async () =>
+          [
+            {
+              tenant: "a",
+              database: "db_a",
+              ok: true,
+              outcome: { kind: "apply", ids: [] },
+            },
+          ] as never,
+      });
+    } finally {
+      console.log = log;
+    }
+    expect(lines).toEqual([
+      "pulsarix-api: 1 organisation database(s) up to date, nothing to migrate",
+    ]);
+  });
+
   test("a failing organisation exits 1", async () => {
     const codes: number[] = [];
     await quiet(() =>

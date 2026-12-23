@@ -23,13 +23,24 @@ export type ActivityRecordedHandler = (
   recorded: ActivityRecorded,
 ) => Promise<AfterCommit | undefined>;
 
-const handlers = new Set<ActivityRecordedHandler>();
+// The same handler for many rows of one write, for one that can take them with
+// fewer writes than one call each.
+export type ActivitiesRecordedHandler = (
+  mongo: AnyDb,
+  recorded: ActivityRecorded[],
+) => Promise<AfterCommit | undefined>;
+
+const handlers = new Map<
+  ActivityRecordedHandler,
+  ActivitiesRecordedHandler | undefined
+>();
 
 // Registers a handler; the returned function removes it.
 export function registerActivityRecorded(
   handler: ActivityRecordedHandler,
+  inBulk?: ActivitiesRecordedHandler,
 ): () => void {
-  handlers.add(handler);
+  handlers.set(handler, inBulk);
   return () => {
     handlers.delete(handler);
   };
@@ -40,9 +51,28 @@ export async function activityRecorded(
   recorded: ActivityRecorded,
 ): Promise<AfterCommit[]> {
   const later: AfterCommit[] = [];
-  for (const handler of handlers) {
+  for (const handler of handlers.keys()) {
     const afterCommit = await handler(mongo as AnyDb, recorded);
     if (afterCommit) later.push(afterCommit);
+  }
+  return later;
+}
+
+export async function activitiesRecorded(
+  mongo: ModuleMongo<"activity">,
+  recorded: ActivityRecorded[],
+): Promise<AfterCommit[]> {
+  const later: AfterCommit[] = [];
+  for (const [handler, inBulk] of handlers) {
+    if (inBulk) {
+      const afterCommit = await inBulk(mongo as AnyDb, recorded);
+      if (afterCommit) later.push(afterCommit);
+      continue;
+    }
+    for (const one of recorded) {
+      const afterCommit = await handler(mongo as AnyDb, one);
+      if (afterCommit) later.push(afterCommit);
+    }
   }
   return later;
 }

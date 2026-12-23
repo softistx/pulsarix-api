@@ -2,10 +2,12 @@ import type { PreferencesUpdate, PreferencesView } from "@softistx/notify";
 import DataLoader from "dataloader";
 import type { LiveProfiles } from "../../core/auth/live-profile";
 import { say } from "../../i18n/say";
+import type { ActivityRecorded } from "../activity/public";
 import type {
   NotificationDocument,
   NotificationKind,
 } from "./notifications.model";
+import { recipientsOf } from "./notifications.rules";
 
 // What an outbox row tells the notice centre, all strings.
 export type NoticeData = {
@@ -166,3 +168,49 @@ export function preferenceChange(
     ...(mailDigest !== undefined && { mailDigest }),
   };
 }
+
+export const TITLE_CLIP = 200;
+
+// A row to tell one recipient about one journalled change.
+export type Wanted = {
+  recipientId: string;
+  kind: NotificationKind;
+  dedupeKey: string;
+  recorded: ActivityRecorded;
+};
+
+// The recipients the rules name for one journalled change.
+export function wantedBy(recorded: ActivityRecorded): Wanted[] {
+  const { activity, issue, comment } = recorded;
+  const recipients = recipientsOf({
+    verb: activity.verb,
+    actorId: activity.actorId,
+    assigneeId: issue.assigneeId,
+    watcherIds: issue.watcherIds,
+    changes: recorded.changes,
+    mentionIds: comment?.mentionIds ?? [],
+  });
+  const dedupeKey = (kind: NotificationKind) =>
+    kind === "mention" && comment
+      ? `mention:${comment.id}`
+      : `activity:${activity.id}`;
+  return [...recipients].map(([recipientId, kind]) => ({
+    recipientId,
+    kind,
+    dedupeKey: dedupeKey(kind),
+    recorded,
+  }));
+}
+
+export const rowOf = ({ recipientId, kind, dedupeKey, recorded }: Wanted) => ({
+  recipientId,
+  kind,
+  dedupeKey,
+  activityId: recorded.activity._id,
+  projectId: recorded.issue.projectId,
+  issueId: recorded.issue._id,
+  issueKey: recorded.issue.key,
+  issueTitle: recorded.issue.title.slice(0, TITLE_CLIP),
+  actorId: recorded.activity.actorId,
+  commentId: recorded.comment?._id ?? null,
+});

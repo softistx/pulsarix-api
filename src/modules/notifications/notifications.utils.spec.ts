@@ -6,6 +6,9 @@ import {
   preferenceChange,
   preferencesOf,
   renderer,
+  rowOf,
+  TITLE_CLIP,
+  wantedBy,
 } from "./notifications.utils";
 
 const data: NoticeData = {
@@ -135,5 +138,41 @@ describe("preferences", () => {
     expect(change.quietHours).toBeNull();
     expect(change).not.toHaveProperty("showPreviews");
     expect(change).not.toHaveProperty("mailDigest");
+  });
+});
+
+describe("wantedBy and rowOf", () => {
+  const recorded = {
+    activity: {
+      id: "act",
+      _id: "act-id",
+      verb: "updated",
+      actorId: "owner",
+    },
+    organisationId: "org",
+    issue: {
+      _id: "issue-id",
+      projectId: "project-id",
+      key: "P-1",
+      title: "t".repeat(TITLE_CLIP + 1),
+      assigneeId: "ada",
+      watcherIds: ["ada", "owner"],
+    },
+    comment: null,
+    changes: [{ field: "parentId", from: "x", to: null }],
+  } as unknown as Parameters<typeof wantedBy>[0];
+
+  test("tells everyone but the actor, one row per change", () => {
+    expect(
+      wantedBy(recorded).map((w) => [w.recipientId, w.kind, w.dedupeKey]),
+    ).toEqual([["ada", "watchedChange", "activity:act"]]);
+  });
+
+  test("copies the issue and the change, the title clipped", () => {
+    const [wanted] = wantedBy(recorded);
+    const row = rowOf(wanted as NonNullable<typeof wanted>);
+    expect(row.issueKey).toBe("P-1");
+    expect(row.issueTitle).toHaveLength(TITLE_CLIP);
+    expect(row.commentId).toBeNull();
   });
 });

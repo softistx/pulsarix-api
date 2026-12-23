@@ -2,6 +2,7 @@
 
 export type { ActivityDocument, ActivityVerb } from "./activity.model";
 export {
+  type ActivitiesRecordedHandler,
   type ActivityRecorded,
   type ActivityRecordedHandler,
   registerActivityRecorded,

@@ -1,3 +1,4 @@
+import type { ObjectId } from "mongodb";
 import type { AnyDb } from "../../../config/db";
 import { changesBetween } from "../../../core/shared/changes";
 import { issueNotFound } from "../issues.errors";
@@ -12,8 +13,8 @@ import type {
   NewIssue,
   UpdateIssueInput,
 } from "../issues.types";
-import { issueRemoved } from "../issues.usage";
-import { orphanPatch } from "../utils/orphan.utils";
+import { issueRemoved, issuesChanged } from "../issues.usage";
+import { orphanGroups } from "../utils/orphan.utils";
 import { IssueCreation } from "./create.service";
 import { IssuesProject } from "./issues-project.service";
 import { IssueMoves } from "./move.service";
@@ -92,24 +93,45 @@ export class IssuesService {
   }
 
   // Answers the issue's id. Its children lose their parent; a Sub-task would
-  // be left without one, so it becomes a Task (one activity row each).
+  // be left without one, so it becomes a Task (one activity row each),
+  // in as many writes whatever their number.
   async delete(id: string, projectId: string): Promise<string> {
     const current = await this.project.byId(id, projectId);
-    await this.project.inProject(current.projectId, async (tx, _, changed) => {
-      await tx.db.issues.hardDelete(current._id);
-      await changed("deleted", current, []);
-      await issueRemoved(tx as IssuesMongo, current.id);
-      const children = await tx.db.issues.findMany({
-        filter: { parentId: current._id },
-      });
-      for (const child of children) {
-        const patch = orphanPatch(child);
-        const updated = await tx.db.issues.update(child._id, patch);
-        const changes = changesBetween(child, updated, ["type", "parentId"]);
-        if (changes.length > 0) await changed("updated", updated, changes);
-      }
-    });
+    await this.project.inProject(
+      current.projectId,
+      async (tx, _, changed, after) => {
+        await tx.db.issues.hardDelete(current._id);
+        await changed("deleted", current, []);
+        await issueRemoved(tx as IssuesMongo, current.id);
+        after(await this.detachChildren(tx, current._id));
+      },
+    );
     return current.id;
+  }
+
+  private async detachChildren(tx: IssuesMongo, parentId: ObjectId) {
+    const children = await tx.db.issues.findMany({ filter: { parentId } });
+    if (children.length === 0) return [];
+    for (const { ids, patch } of orphanGroups(children)) {
+      await tx.db.issues.updateMany({ _id: { $in: ids } }, patch);
+    }
+    const detached = await tx.db.issues.findMany({
+      filter: { _id: { $in: children.map((child) => child._id) } },
+    });
+    const byId = new Map(detached.map((issue) => [issue.id, issue]));
+    return issuesChanged(
+      tx,
+      children.map((child) => {
+        const issue = byId.get(child.id) as IssueDocument;
+        return {
+          verb: "updated",
+          issue,
+          changes: changesBetween(child, issue, ["type", "parentId"]),
+          actorId: this.viewerId,
+          organisationId: this.project.organisationId,
+        };
+      }),
+    );
   }
 
   // Repeatable, and so is its reverse.
