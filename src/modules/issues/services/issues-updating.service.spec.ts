@@ -60,6 +60,18 @@ describe("updating issues", () => {
         }),
       ),
     ).toBe("validation.errors.invalid-input");
+    await asOwner.call(Update, {
+      id: child.id,
+      input: { startDate: null, dueDate: "2026-03-10T00:00:00Z" },
+    });
+    expect(
+      codeOf(
+        await asOwner.attempt(Update, {
+          id: child.id,
+          input: { startDate: "2026-03-11T00:00:00Z" },
+        }),
+      ),
+    ).toBe("validation.errors.invalid-input");
     expect(
       codeOf(
         await asOwner.attempt(Update, {

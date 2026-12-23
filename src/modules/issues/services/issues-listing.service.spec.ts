@@ -17,6 +17,13 @@ describe("listing issues", () => {
       "Gamma [x]",
     ]);
     expect(await t.titles({ categories: ["done"] })).toEqual(["Gamma [x]"]);
+    // Categories and statuses together narrow to what both allow.
+    expect(
+      await t.titles({ categories: ["done"], statusIds: [t.todo, t.done] }),
+    ).toEqual(["Gamma [x]"]);
+    expect(
+      await t.titles({ categories: ["done"], statusIds: [t.todo] }),
+    ).toEqual([]);
     expect(await t.titles({ priorities: ["low", "high"] })).toEqual([
       "Alpha login",
       "Gamma [x]",

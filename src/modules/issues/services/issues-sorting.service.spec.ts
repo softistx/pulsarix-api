@@ -80,3 +80,32 @@ describe("sorting by assignee", () => {
     );
   });
 });
+
+describe("sorting by title", () => {
+  test("ignores case and accents, across pages", async () => {
+    const t = await fixture();
+    for (const title of ["Zeta", "alpha", "Écran", "echo", "Alpha", "beta"]) {
+      await t.make(title);
+    }
+    // Equal titles keep their creation order, and follow it backwards too.
+    const asc = ["alpha", "Alpha", "beta", "echo", "Écran", "Zeta"];
+
+    expect(await t.walk({ field: "title" })).toEqual(asc);
+    expect(await t.walk({ field: "title", direction: "desc" })).toEqual(
+      [...asc].reverse(),
+    );
+  });
+});
+
+describe("sorting by rank", () => {
+  test("pages follow the column order without skip or repeat", async () => {
+    const t = await fixture();
+    const titles = ["one", "two", "three", "four", "five"];
+    for (const title of titles) await t.make(title);
+
+    expect(await t.walk({ field: "rank" })).toEqual(titles);
+    expect(await t.walk({ field: "rank", direction: "desc" })).toEqual(
+      [...titles].reverse(),
+    );
+  });
+});

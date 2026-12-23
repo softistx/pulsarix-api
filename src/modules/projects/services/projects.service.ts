@@ -7,7 +7,7 @@ import {
 } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
 import { keyReserved, keyTaken, projectNotFound } from "../projects.errors";
-import { lockProject } from "../projects.lock";
+import { lockWritableProject } from "../projects.lock";
 import {
   defaultPublicState,
   type ProjectDocument,
@@ -189,16 +189,13 @@ export class ProjectsService {
     const newKey = key !== undefined && key !== project.key ? key : null;
     const sprintsOff =
       input.sprintsEnabled === false && project.sprintsEnabled === true;
-    if (newKey === null && !sprintsOff) {
-      return this.mongo.db.projects.update(project._id, patch);
-    }
-    // Under the project's lock, so a sprint cannot be started and an issue
-    // cannot be made with the old key meanwhile.
+    // Under the project's lock: refused when archived, and no sprint can be
+    // started nor issue made with the old key meanwhile.
     try {
       return await retryWriteConflicts(
         () =>
           this.mongo.transaction(async (tx) => {
-            const locked = await lockProject(tx, project._id);
+            const locked = await lockWritableProject(tx, project._id);
             if (sprintsOff) await checkSprintsOff(tx, project._id);
             const keys =
               newKey === null ? {} : await this.changeKey(tx, locked, newKey);

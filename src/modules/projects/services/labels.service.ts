@@ -1,4 +1,5 @@
 import { ConflictError, toObjectId } from "@softistx/mongo";
+import type { ObjectId } from "mongodb";
 import {
   exhausted,
   type FieldIssue,
@@ -10,10 +11,9 @@ import { retryWriteConflicts } from "../../../core/shared/locked";
 import {
   labelNameTaken,
   labelNotFound,
-  projectNotFound,
   projectWrongProject,
 } from "../projects.errors";
-import { lockProject } from "../projects.lock";
+import { lockWritableProject } from "../projects.lock";
 import { colour, type LabelDocument } from "../projects.model";
 import { labelRemoved, type ProjectsMongo } from "../projects.usage";
 import { LABELS_ORDER } from "../projects.utils";
@@ -40,6 +40,21 @@ export class LabelsService {
     });
   }
 
+  // One transaction on the project, locked and not archived.
+  private writing<T>(
+    projectId: ObjectId,
+    work: (tx: ProjectsMongo) => Promise<T>,
+  ): Promise<T> {
+    return retryWriteConflicts(
+      () =>
+        this.mongo.transaction(async (tx) => {
+          await lockWritableProject(tx, projectId);
+          return work(tx);
+        }),
+      exhausted,
+    );
+  }
+
   // The label, which must be in `projectId`.
   private async byId(id: string, projectId: string) {
     const found = await this.mongo.db.labels.findById(toObjectId(id));
@@ -58,15 +73,10 @@ export class LabelsService {
     }
     if (issues.length > 0) throw invalid(issues);
     const projectId = toObjectId(input.projectId);
-    if (!(await this.mongo.db.projects.exists({ _id: projectId }))) {
-      throw projectNotFound();
-    }
     try {
-      return await this.mongo.db.labels.create({
-        projectId,
-        name,
-        colour: input.colour,
-      });
+      return await this.writing(projectId, (tx) =>
+        tx.db.labels.create({ projectId, name, colour: input.colour }),
+      );
     } catch (error) {
       if (error instanceof ConflictError) throw labelNameTaken(name);
       throw error;
@@ -88,10 +98,12 @@ export class LabelsService {
     if (issues.length > 0) throw invalid(issues);
     const label = await this.byId(id, projectId);
     try {
-      return await this.mongo.db.labels.update(label._id, {
-        ...(name && { name }),
-        ...(input.colour && { colour: input.colour }),
-      });
+      return await this.writing(label.projectId, (tx) =>
+        tx.db.labels.update(label._id, {
+          ...(name && { name }),
+          ...(input.colour && { colour: input.colour }),
+        }),
+      );
     } catch (error) {
       if (error instanceof ConflictError) throw labelNameTaken(name ?? "");
       throw error;
@@ -102,21 +114,16 @@ export class LabelsService {
   // transaction (`registerLabelRemoval`).
   async delete(id: string, projectId: string): Promise<string> {
     const label = await this.byId(id, projectId);
-    await retryWriteConflicts(
-      () =>
-        this.mongo.transaction(async (tx) => {
-          // Serialised with a template being set.
-          await lockProject(tx, label.projectId);
-          await labelRemoved(tx, label.id);
-          // The templates that named it stop naming it.
-          await tx.db.issueTemplates.updateMany(
-            { labelIds: label._id },
-            { $pull: { labelIds: label._id } },
-          );
-          await tx.db.labels.hardDelete(label._id);
-        }),
-      exhausted,
-    );
+    // The lock also serialises it with a template being set.
+    await this.writing(label.projectId, async (tx) => {
+      await labelRemoved(tx, label.id);
+      // The templates that named it stop naming it.
+      await tx.db.issueTemplates.updateMany(
+        { labelIds: label._id },
+        { $pull: { labelIds: label._id } },
+      );
+      await tx.db.labels.hardDelete(label._id);
+    });
     return label.id;
   }
 }

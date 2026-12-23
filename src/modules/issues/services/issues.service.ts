@@ -131,7 +131,7 @@ export class IssuesService {
             : issue.watcherIds.filter((account) => account !== this.viewerId),
         });
       },
-      { archivedOk: true },
+      { archivedOk: !watching },
     );
   }
 }

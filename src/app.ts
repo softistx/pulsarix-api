@@ -53,6 +53,7 @@ import { trackingFileRoutes } from "./modules/intake/routes/tracking.routes";
 import { uploadRoutes } from "./modules/intake/routes/uploads.routes";
 import type { PublicIntake } from "./modules/intake/services";
 import { unsubscribeSecret } from "./modules/intake/utils/mail.utils";
+import { useRecipientMembers } from "./modules/notifications/notifications.members";
 import { modules } from "./modules/registry";
 import {
   type ChronixLinkFactory,
@@ -131,6 +132,7 @@ export function createApp(options: AppOptions = {}) {
   const media = "media" in options ? options.media : serverMedia;
   useMedia(media);
   useChronix(options.chronix);
+  useRecipientMembers(membership);
   const intake = options.intake ?? serverIntake(tenancy);
   const pipeline = mediaPipeline({
     media,

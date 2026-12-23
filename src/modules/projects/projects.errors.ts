@@ -3,6 +3,13 @@ import { fail } from "../../core/shared/errors";
 export const projectNotFound = () =>
   fail("projects.errors.not-found", { status: 404 });
 
+// An archived project is read-only: every write on it (workflow, labels,
+// fields, templates, settings, issues, comments, files) is refused (409).
+// Reading and `unarchiveProject` stay allowed. The code is the issues module's
+// (registered and worded there), which was the first to refuse.
+export const projectArchived = () =>
+  fail("issues.errors.project-archived", { status: 409 });
+
 export const keyTaken = (key: string) =>
   fail("projects.errors.key-taken", {
     params: { key },

@@ -11,7 +11,11 @@ import {
 } from "../../../core/shared/errors";
 import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
-import { lockProject, type ProjectDocument } from "../../projects/public";
+import {
+  lockProject,
+  lockWritableProject,
+  type ProjectDocument,
+} from "../../projects/public";
 import {
   issueNotFound,
   issueWrongProject,
@@ -19,7 +23,6 @@ import {
   parentNotAllowed,
   parentRequired,
   parentTypeInvalid,
-  projectArchived,
   typeBreaksChildren,
 } from "../issues.errors";
 import { type IssueDocument, type IssueType, typeOf } from "../issues.model";
@@ -31,7 +34,7 @@ import { distinct, invalidField } from "../issues.validation";
 import { rankAfter } from "../rank";
 import { splitIssueKey } from "../utils";
 
-// The fields that name other records, checked against the issue's project.
+// The fields naming other records, checked against the issue's project.
 export interface ReferenceFields {
   assigneeId?: string | null | undefined;
   labelIds?: string[] | null | undefined;
@@ -40,10 +43,9 @@ export interface ReferenceFields {
   dueDate?: Date | null | undefined;
 }
 
-// Every write of a project's issues runs in one transaction that locks the
-// project (`lockProject`), so numbers, ranks and the checks against the
-// workflow are serialised per project: two writers never read the same
-// "last" and a status or label cannot go while an issue lands on it.
+// A project's issue writes run in a transaction locking it (`lockProject`), so
+// numbers, ranks and workflow checks are serialised: two writers never read the
+// same "last", and no status or label goes while an issue lands on it.
 export class IssuesProject {
   constructor(
     readonly mongo: IssuesMongo,
@@ -105,7 +107,7 @@ export class IssuesProject {
       changed: Changed,
       after: (work: AfterCommit[]) => void,
     ) => Promise<T>,
-    // Watching is a viewer's own mark, not a change of the issue.
+    // Only unwatching passes it: it lets go of notifications, nothing else.
     options: { archivedOk?: boolean } = {},
   ): Promise<T> {
     let later: AfterCommit[] = [];
@@ -113,10 +115,8 @@ export class IssuesProject {
       () =>
         this.mongo.transaction(async (tx) => {
           later = [];
-          const project = await lockProject(tx, projectId);
-          if (project.archivedAt && !options.archivedOk) {
-            throw projectArchived();
-          }
+          const lock = options.archivedOk ? lockProject : lockWritableProject;
+          const project = await lock(tx, projectId);
           const changed: Changed = async (verb, issue, changes) => {
             later.push(
               ...(await issueChanged(tx as IssuesMongo, {
@@ -144,9 +144,11 @@ export class IssuesProject {
     tx: IssuesMongo,
     projectId: ObjectId,
     fields: ReferenceFields,
+    // Asked before the transaction (`knownMembers`).
+    isMember: IsMember,
   ): Promise<void> {
     const issues: FieldIssue[] = [];
-    if (fields.assigneeId && !(await this.isMember(fields.assigneeId))) {
+    if (fields.assigneeId && !(await isMember(fields.assigneeId))) {
       issues.push(invalidField("assigneeId"));
     }
     if (fields.labelIds && fields.labelIds.length > 0) {

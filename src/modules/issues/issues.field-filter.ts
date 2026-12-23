@@ -96,6 +96,11 @@ function comparison(field: CustomFieldDocument, filter: FieldFilter) {
     return { $in: chosen(field, filter) };
   }
   const value = compared(field, filter);
+  // A pattern, not `$eq`: the title sort's collation would loosen an equality,
+  // and a filter must not depend on the sort.
+  if (field.kind === "text") {
+    return { $regex: new RegExp(`^${RegExp.escape(value as string)}$`) };
+  }
   return { [`$${filter.op}`]: value };
 }
 

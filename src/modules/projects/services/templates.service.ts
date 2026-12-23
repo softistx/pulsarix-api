@@ -1,8 +1,8 @@
 import { toObjectId } from "@softistx/mongo";
 import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
-import { labelNotFound, projectNotFound } from "../projects.errors";
-import { lockProject } from "../projects.lock";
+import { labelNotFound } from "../projects.errors";
+import { lockWritableProject } from "../projects.lock";
 import type {
   IssueTemplateDocument,
   TemplatePriority,
@@ -45,11 +45,8 @@ export class TemplatesService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          if (!(await tx.db.projects.exists({ _id: id }))) {
-            throw projectNotFound();
-          }
           // Serialised with label deletion, which takes the lock too.
-          await lockProject(tx, id);
+          await lockWritableProject(tx, id);
           const found = await tx.db.labels.count({
             projectId: id,
             _id: { $in: values.labelIds },
@@ -70,15 +67,19 @@ export class TemplatesService {
   // Removes the template of `type`; answers whether there was one.
   async clear(projectId: string, type: TemplateType): Promise<boolean> {
     const id = toObjectId(projectId);
-    if (!(await this.mongo.db.projects.exists({ _id: id }))) {
-      throw projectNotFound();
-    }
-    const current = await this.mongo.db.issueTemplates.findFirst({
-      projectId: id,
-      type,
-    });
-    if (!current) return false;
-    await this.mongo.db.issueTemplates.hardDelete(current._id);
-    return true;
+    return retryWriteConflicts(
+      () =>
+        this.mongo.transaction(async (tx) => {
+          await lockWritableProject(tx, id);
+          const current = await tx.db.issueTemplates.findFirst({
+            projectId: id,
+            type,
+          });
+          if (!current) return false;
+          await tx.db.issueTemplates.hardDelete(current._id);
+          return true;
+        }),
+      exhausted,
+    );
   }
 }

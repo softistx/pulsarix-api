@@ -5,7 +5,7 @@ import { exhausted, invalid } from "../../core/shared/errors";
 import { idOrInvalid, wantedProject } from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import type { IsMember } from "../automations/public";
-import { lockProject, type TemplateType } from "../projects/public";
+import { lockWritableProject, type TemplateType } from "../projects/public";
 import { workflowInvalid, workflowStale } from "./workflow.errors";
 import type { WorkflowDocument, WorkflowRunDocument } from "./workflow.model";
 import { keptTransitions, refusedField, type Wanted } from "./workflow.rules";
@@ -125,7 +125,7 @@ export class WorkflowService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await lockProject(tx, projectId);
+          await lockWritableProject(tx, projectId);
           return work(tx);
         }),
       exhausted,

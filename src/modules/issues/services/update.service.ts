@@ -9,6 +9,7 @@ import { checkMove, sprintLeft } from "../issues.registry";
 import type {
   BulkUpdateIssueInput,
   BulkUpdateResult,
+  IsMember,
   IssuesMongo,
   UpdateIssueInput,
 } from "../issues.types";
@@ -21,6 +22,7 @@ import {
   TRACKED,
   updatedFields,
 } from "../utils/fields.utils";
+import { knownMembers } from "../utils/members.utils";
 import { failureOf, labelChanges, patchInput } from "../utils/patch.utils";
 import { applyFields, fieldWrites } from "./field-values.service";
 import type { IssuesProject } from "./issues-project.service";
@@ -50,12 +52,18 @@ export class IssueUpdates {
       ? idOrInvalid(input.statusId, "statusId")
       : null;
     const current = await this.project.byId(id, projectId);
+    const isMember = await knownMembers(this.project.isMember, [input]);
     return this.project.inProject(
       current.projectId,
       async (tx, _, changed, after) => {
         const issue = await tx.db.issues.findById(current._id);
         if (!issue) throw issueNotFound();
-        const { write, fieldChanges } = await this.editOf(tx, issue, input);
+        const { write, fieldChanges } = await this.editOf(
+          tx,
+          issue,
+          input,
+          isMember,
+        );
         // The status the issue already has is no move.
         const entry =
           target && !target.equals(issue.statusId)
@@ -86,15 +94,22 @@ export class IssueUpdates {
     tx: IssuesMongo,
     issue: IssueDocument,
     input: UpdateIssueInput,
+    isMember: IsMember,
   ) {
-    await this.project.checkReferences(tx, issue.projectId, {
+    const references = {
       assigneeId: input.assigneeId,
       labelIds: input.labelIds,
       parentId: input.parentId,
       startDate:
         input.startDate !== undefined ? input.startDate : issue.startDate,
       dueDate: input.dueDate !== undefined ? input.dueDate : issue.dueDate,
-    });
+    };
+    await this.project.checkReferences(
+      tx,
+      issue.projectId,
+      references,
+      isMember,
+    );
     if (input.parentId) {
       await this.project.checkNoLoop(
         tx,
@@ -105,7 +120,7 @@ export class IssueUpdates {
     await this.checkTypeRules(tx, issue, input);
     const custom = applyFields(
       issue,
-      await this.writesOf(tx, issue.projectId, input.fields),
+      await fieldWrites(tx, issue.projectId, input.fields ?? [], isMember),
     );
     return {
       write: {
