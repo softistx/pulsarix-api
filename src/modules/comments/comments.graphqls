@@ -82,7 +82,9 @@ type Mutation {
   """
   editComment(id: ID!, input: EditCommentInput!, projectId: ID!): Comment!
   """
-  Deletes a comment; answers its id. Same rules as `editComment`. The required
+  Deletes a comment; answers its id. Needs `comment:read`, and being the author
+  (a member since made a viewer included) or an admin: 403
+  `comments.errors.not-yours` otherwise. The required
   `projectId` is the project the caller works in: a comment on an issue of
   another one is refused with 409 `comments.errors.wrong-project`. A comment
   whose issue no longer exists is a 404 `issues.errors.not-found`.

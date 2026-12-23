@@ -12,8 +12,10 @@ export const commentsResolvers: Resolvers = {
       (await scoped(ctx, "comment:write")).add(issueId, input, projectId),
     editComment: async (_, { id, input, projectId }, ctx) =>
       (await scoped(ctx, "comment:write")).edit(id, input, projectId),
+    // Reading is enough: the service lets through the author (who may have been
+    // made a viewer since) and an admin or an owner, no one else.
     deleteComment: async (_, { id, projectId }, ctx) =>
-      (await scoped(ctx, "comment:write")).delete(id, projectId),
+      (await scoped(ctx, "comment:read")).delete(id, projectId),
   },
   Comment: {
     id: (comment) => comment.id,

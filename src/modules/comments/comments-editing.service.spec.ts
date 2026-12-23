@@ -83,4 +83,29 @@ describe("editing and deleting", () => {
       "comments.errors.not-found",
     );
   });
+
+  test("an author made a viewer deletes their own comment, and nothing more", async () => {
+    const { asMember, asAdmin, asViewer, member, issue } = await setup(kit);
+    const own = await comment(asMember, issue.id, "mine");
+    const other = await comment(asAdmin, issue.id, "theirs");
+    await asAdmin.call(
+      `mutation($id: ID!) { changeMemberRole(id: $id, role: viewer) { id } }`,
+      { id: member.id },
+    );
+    expect(codeOf(await asViewer.attempt(Delete, { id: own.id }))).toBe(
+      "comments.errors.not-yours",
+    );
+    expect(codeOf(await asMember.attempt(Delete, { id: other.id }))).toBe(
+      "comments.errors.not-yours",
+    );
+    expect(
+      codeOf(
+        await asMember.attempt(Edit, { id: own.id, input: { body: "x" } }),
+      ),
+    ).toBe("auth.errors.forbidden");
+    const done = await asMember.call<{ deleteComment: string }>(Delete, {
+      id: own.id,
+    });
+    expect(done.deleteComment).toBe(own.id);
+  });
 });
