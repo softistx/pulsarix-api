@@ -5,6 +5,7 @@
 
 import { statSync } from "node:fs";
 import { $ } from "bun";
+import { DRAIN_MARKER } from "./drain";
 import {
   BUMAIL_KEY_MOUNT,
   bumailKeyExists,
@@ -105,6 +106,26 @@ function standbyDocker(r: Rollout): StandbyDocker {
       await $`docker stop ${name}`.quiet().nothrow();
       await $`docker rm -f ${name}`.quiet().nothrow();
     },
+    drainable: async (name) => {
+      const res =
+        await $`docker container inspect -f ${"{{json .Config.Healthcheck.Test}}"} ${name}`
+          .quiet()
+          .nothrow();
+      return res.stdout.toString().includes(DRAIN_MARKER);
+    },
+    mark: async (name) => {
+      const res = await $`docker exec ${name} touch ${DRAIN_MARKER}`
+        .quiet()
+        .nothrow();
+      return res.exitCode === 0;
+    },
+    unmark: async (name) => {
+      const script = `test -e ${DRAIN_MARKER} && rm -f ${DRAIN_MARKER}`;
+      const res = await $`docker exec ${name} sh -c ${script}`
+        .quiet()
+        .nothrow();
+      return res.exitCode === 0;
+    },
     logs: async (name) => {
       const res = await $`docker logs --tail 40 ${name} 2>&1`.quiet().nothrow();
       return res.stdout.toString();
@@ -134,7 +155,11 @@ export async function rollout(r: Rollout): Promise<void> {
           await up(r, "api");
           await remountKey(r, "api");
         },
-        replace: async () => {
+        replace: async (recreate) => {
+          if (recreate) {
+            r.step("recreate", "ui, behind the standby");
+            await up(r, "--force-recreate", "--no-deps", "ui");
+          }
           await upAll();
           await remountKey(r, "ui");
         },

@@ -118,11 +118,12 @@ describe("deploySteps", () => {
       namePrefix: "staging-",
       options: { ...input.options, ui: true },
     });
-    expect(names(steps).slice(4, 11)).toEqual([
+    expect(names(steps).slice(4, 12)).toEqual([
       "build",
       "api",
       "standby",
       "healthy",
+      "drain",
       "up",
       "key",
       "retire",

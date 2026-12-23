@@ -2,7 +2,8 @@
  * Keeps the public UI answering while its container is replaced: a second UI
  * container (a `compose run` one-off of the new image, with the service's
  * labels and healthcheck, so Traefik adds it to the same service) serves while
- * `up` recreates the regular one, then is removed.
+ * `up` recreates the regular one, then is removed. Each of the two is drained
+ * before it stops (drain.ts), never both at once.
  *
  * Traefik drops a router that two containers define differently, so when the
  * `traefik.*` labels changed, the old UI is stopped as soon as the standby is
@@ -10,6 +11,10 @@
  *
  * No docker here: everything goes through `StandbyDocker` (rollout.ts).
  */
+
+import { drain, isHealthy, POLL_MS, SETTLE_MS, undrain } from "./drain";
+
+export { isHealthy, SETTLE_MS };
 
 export type ContainerState = { status: string; health: string };
 
@@ -23,6 +28,12 @@ export type StandbyDocker = {
   stop: (name: string) => Promise<void>;
   /** Stops gracefully, then removes; nothing when there is none. */
   remove: (name: string) => Promise<void>;
+  /** Whether its healthcheck fails on the drain marker (an older one does not). */
+  drainable: (name: string) => Promise<boolean>;
+  /** Creates the drain marker; false when it could not. */
+  mark: (name: string) => Promise<boolean>;
+  /** Removes the drain marker; true only when there was one. */
+  unmark: (name: string) => Promise<boolean>;
   /** The container's last log lines. */
   logs: (name: string) => Promise<string>;
   sleep: (ms: number) => Promise<void>;
@@ -30,16 +41,9 @@ export type StandbyDocker = {
   step: (name: string, detail: string) => void;
 };
 
-/** Traefik applies docker events at most every 2 s (providersThrottleDuration). */
-export const SETTLE_MS = 3000;
-const POLL_MS = 2000;
-
 export const uiName = (namePrefix: string) => `${namePrefix}pulsarix-ui`;
 export const standbyName = (namePrefix: string) =>
   `${uiName(namePrefix)}-standby`;
-
-export const isHealthy = (state: ContainerState | undefined): boolean =>
-  state?.status === "running" && state.health === "healthy";
 
 /**
  * - `none`: no UI is serving or running (first deploy): a plain `up`;
@@ -122,24 +126,38 @@ async function retireStandby(
   }
   // Traefik must have seen the new UI before the standby goes; not when their
   // labels conflict, since only the standby's removal ends the conflict.
-  if (!traefikLabelsDiffer(await docker.labels(ui), await docker.labels(name)))
+  if (
+    !traefikLabelsDiffer(await docker.labels(ui), await docker.labels(name))
+  ) {
     await docker.sleep(SETTLE_MS);
+    await drain(docker, name);
+  }
   await docker.remove(name);
   docker.step("retire", `${name} removed, ${ui} serves`);
 }
 
 /**
- * Runs `prepare` (the API and its dependencies), starts the standby, runs
- * `replace` (the full `up`), then retires the standby. Returns false, having
- * done nothing, when there is no UI to stand in for.
+ * Runs `prepare` (the API and its dependencies), starts the standby, drains the
+ * regular UI, runs `replace` (the full `up`), then retires the standby. Returns
+ * false, having done nothing, when there is no UI to stand in for.
+ *
+ * `replace(true)` must recreate the UI container even when nothing changed:
+ * `up --wait` fails on an unhealthy container that it leaves in place, and a new
+ * one carries no marker.
  */
 export async function behindStandby(
   docker: StandbyDocker,
   input: { namePrefix: string; timeoutMs: number },
-  work: { prepare: () => Promise<void>; replace: () => Promise<void> },
+  work: {
+    prepare: () => Promise<void>;
+    replace: (recreate: boolean) => Promise<void>;
+  },
 ): Promise<boolean> {
   const ui = uiName(input.namePrefix);
   const name = standbyName(input.namePrefix);
+  // An interrupted run may have left the standby marked: it is only relied on
+  // undrained and healthy.
+  if (!isHealthy(await docker.state(ui))) await undrain(docker, name);
   const choice = standbyChoice(
     await docker.state(ui),
     await docker.state(name),
@@ -149,6 +167,8 @@ export async function behindStandby(
   if (choice === "reuse")
     docker.step("standby", `${name} of an earlier run is serving: kept`);
   else {
+    // A healthy leftover here serves beside a healthy UI: drained before it goes.
+    await drain(docker, name);
     await startStandby(docker, name, input.timeoutMs);
     if (
       traefikLabelsDiffer(await docker.labels(ui), await docker.labels(name))
@@ -157,12 +177,16 @@ export async function behindStandby(
       await docker.stop(ui);
     } else await docker.sleep(SETTLE_MS);
   }
+  const drained = await drain(docker, ui);
+  // A UI that is not serving is recreated too: it may hold an old marker.
+  const recreate = drained || !isHealthy(await docker.state(ui));
   try {
-    await work.replace();
-  } catch (error) {
+    await work.replace(recreate);
+  } finally {
+    // The regular UI survives a replace that failed early: undrain it before
+    // the standby may go.
+    if (drained) await undrain(docker, ui);
     await retireStandby(docker, ui, name);
-    throw error;
   }
-  await retireStandby(docker, ui, name);
   return true;
 }

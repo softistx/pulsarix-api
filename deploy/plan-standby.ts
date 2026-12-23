@@ -1,5 +1,6 @@
 /** The `--dry-run` lines of the standby UI (standby.ts). */
 
+import { DRAIN_MARKER, DRAIN_TIMEOUT_MS } from "./drain";
 import type { Step } from "./plan";
 import { standbyName, uiName } from "./standby";
 
@@ -29,12 +30,16 @@ export function standbySteps(
       name: "healthy",
       detail: `wait for ${name}; on failure print its logs, remove it and stop: the old UI serves. If the Traefik labels changed, stop the old UI now`,
     },
+    {
+      name: "drain",
+      detail: `only when a UI already runs: mark the old UI (${DRAIN_MARKER}) so that it turns unhealthy and Traefik drops it (up to ${DRAIN_TIMEOUT_MS / 1000} s, then go on), then recreate it (up --force-recreate --no-deps ui) before the full up. Skipped when its healthcheck ignores the marker`,
+    },
   ];
 }
 
 export function retireStep(namePrefix: string): Step {
   return {
     name: "retire",
-    detail: `remove ${standbyName(namePrefix)} once ${uiName(namePrefix)} is healthy (kept when it is not)`,
+    detail: `once ${uiName(namePrefix)} is healthy (kept when it is not), drain ${standbyName(namePrefix)} the same way, then remove it`,
   };
 }

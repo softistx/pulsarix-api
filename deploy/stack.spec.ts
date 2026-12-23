@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { DRAIN_MARKER } from "./drain";
 
 // The compose file and the Dockerfile are read as text and as YAML: what the
 // slice promises (routing, proxies, Redis, no published port) is pinned here
@@ -280,7 +281,10 @@ describe("limits sized to real use", () => {
     expect(
       JSON.stringify(compose.services["redis"]?.healthcheck?.test),
     ).toContain("redis-cli ping");
-    expect(compose.services["ui"]?.healthcheck?.test).toContain("wget");
+    const ui = compose.services["ui"]?.healthcheck?.test;
+    expect(ui?.[0]).toBe("CMD-SHELL");
+    expect(ui?.[1]).toContain("wget");
+    expect(ui?.[1]).toContain(`test ! -e ${DRAIN_MARKER} &&`);
     expect(
       JSON.stringify(compose.services["api"]?.healthcheck?.test),
     ).toContain("/dev/tcp/127.0.0.1/3000");

@@ -205,16 +205,30 @@ new one is healthy. With `--ui`, and a UI container already running, `deploy.ts`
    with the service's labels, networks, limits and healthcheck, so Traefik adds it as a second server
    of the UI's service once healthy. If it exits, is unhealthy or is not healthy within `--timeout`,
    its last log lines are printed, it is removed and the deploy fails with the old UI still serving;
-3. runs the full `up`, which recreates the regular UI, then checks its bumail key mount;
-4. removes the standby once the regular UI is healthy. When a later step fails and the regular UI is
+3. drains the regular UI (below), recreates it (`up --force-recreate --no-deps ui`, even when
+   nothing changed, since `up --wait` fails on an unhealthy container it leaves in place), runs the
+   full `up`, then checks its bumail key mount;
+4. once the regular UI is healthy, drains the standby and removes it. When a later step fails and the regular UI is
    not healthy, the standby is **kept**, since it is the one serving: fix the cause and deploy again
    with `--ui` (that run reuses it, then removes it). `up --remove-orphans` leaves a running standby
    alone.
 
 With no UI running (the first deploy) none of this happens.
 
+**Draining.** Traefik drops a stopped container only once it has handled the docker event, and a
+request sent to it meanwhile hangs until the dial timeout: seconds on a quiet host, far longer on a
+loaded one. So a UI container leaves the rotation while it still answers: the `ui` healthcheck fails
+when `/tmp/pulsarix-draining` exists, `deploy.ts` creates it, waits for docker to report the
+container `unhealthy` and 3 s more for Traefik, and only then stops it. The two are never drained
+together. A healthcheck turns unhealthy after 3 failures 30 s apart, so each drain takes up to about
+90 s, two drains per deploy (about 3 minutes); past 150 s the deploy warns and goes on. A drained
+UI that was not replaced has the marker removed and is waited back to healthy. A container whose
+healthcheck ignores the marker (an older configuration) is not drained, and neither is one stopped
+for changed Traefik labels. A deploy interrupted during a drain can leave the UI out of rotation:
+deploy again with `--ui`.
+
 **Memory:** the standby is a second container with the `ui` limits (512 MB, 0.5 CPU) for the time of
-the replacement, about a minute or two: keep that much free on the host.
+the replacement, about four or five minutes with the two drains: keep that much free on the host.
 
 The UI router retries a request once (`retry`, 2 attempts) when the backend it picked no longer
 accepts it. Traefik retries only when nothing of the request reached a backend, so nothing is
@@ -239,7 +253,7 @@ bun deploy/deploy.ts                    # pull, build, up --wait
 @softistx packages come from npmjs). Flags: `--env`, `--prefix` (a second stack), `--no-pull`, `--ui`,
 `--backup` (see "Backups"), `--timeout`. Without `--backup` the deploy prints one line saying the
 backup is off. A rerun with nothing changed recreates nothing (with `--ui`, a standby UI still
-starts and goes, see below).
+starts and goes and the UI is recreated behind it, see below).
 
 Every container is capped (`deploy.resources.limits`: mongo and api 1 cpu / 1G, ui, minio and
 backup 0.5 / 512M, redis 0.25 / 256M, one-shots 0.25 / 256M) because the host caps the VPS CPU.
