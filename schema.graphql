@@ -3398,7 +3398,10 @@ type Query {
   """
   Searches issues (title, key, description), projects (key, name, description)
   and members (name, e-mail) of the request's organisation, ranked best match
-  first, at most `first` per kind (1 to 50, default 10). `kinds` defaults to
+  first, at most `first` per kind (1 to 50, default 10). Each word (the first
+  four) matches anywhere inside a word, in any order, without regard to case or
+  accents, and all must match; a title, key or name match comes before one that
+  needs the description. `kinds` defaults to
   every kind the viewer may read (`issue:read`, `project:read`, `member:read`;
   an empty list means the same);
   naming a kind the viewer may not read is 403 `auth.errors.forbidden`. An

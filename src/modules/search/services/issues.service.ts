@@ -2,9 +2,9 @@ import { wordsFilter } from "../../../core/shared/search-words";
 import { type IssueDocument, splitIssueKey } from "../../issues/public";
 import { issueKeyOf, ranked, type SearchMongo } from "../search.utils";
 
-// Issues by relevance: an exact key first, then the text index (title and key
-// weigh more than the description), then a substring of the title or key. An
-// old key (`OLD-12`, its project since renamed) resolves through the project's
+// Issues by relevance: an exact key first, then the ones whose title or key
+// holds every word, then the ones that need the description too. An old key
+// (`OLD-12`, its project since renamed) resolves through the project's
 // `previousKeys`, as a link does.
 export async function searchIssues(
   mongo: SearchMongo,
@@ -13,21 +13,20 @@ export async function searchIssues(
 ): Promise<IssueDocument[]> {
   const key = issueKeyOf(query);
   const exact = key ? await exactIssue(mongo, key) : undefined;
+  const containing = async (fields: readonly string[], limit: number) => {
+    const filter = wordsFilter(query, fields);
+    if (filter === null) return [];
+    return mongo.db.issues.findMany({
+      filter: filter as never,
+      sort: { updatedAt: -1 } as never,
+      limit,
+    });
+  };
   return ranked(
     first,
     {
-      text: (limit) =>
-        mongo.db.issues.findMany({
-          filter: { $text: { $search: query, $language: "none" } } as never,
-          sort: { score: { $meta: "textScore" } } as never,
-          limit,
-        }),
-      contains: (limit) =>
-        mongo.db.issues.findMany({
-          filter: (wordsFilter(query, ["title", "key"]) ?? {}) as never,
-          sort: { updatedAt: -1 } as never,
-          limit,
-        }),
+      title: (limit) => containing(["title", "key"], limit),
+      anywhere: (limit) => containing(["title", "key", "description"], limit),
     },
     exact ? [exact] : [],
   );

@@ -1,7 +1,9 @@
 import type { Permission } from "@softistx/alxia-access";
+import { searchKey } from "@softistx/mongo/search";
 import type { ModuleMongo } from "../../config/db";
 import { can, requirePermission } from "../../core/access";
 import type { MemberView } from "../../core/members";
+import { queryWords } from "../../core/shared/search-words";
 import type { Context } from "../../http/context";
 
 export type SearchMongo = ModuleMongo<"search">;
@@ -51,15 +53,15 @@ interface Searchable {
   _id: { equals(other: unknown): boolean };
 }
 
-// The text-index hits (best score first), then, while the page is not full,
-// the documents whose `fields` contain the query as typed, newest first: a
-// text index matches whole words, and a command palette types prefixes. A
-// document found twice keeps its first place.
+// The documents whose headline fields (`title`: key, title or name) hold every
+// word of the query, then, while the page is not full, the ones that need the
+// description too; newest first in each. A document found twice keeps its
+// first place, and `head` (an exact key) comes before both.
 export async function ranked<D extends Searchable>(
   first: number,
   find: {
-    text(limit: number): Promise<D[]>;
-    contains(limit: number): Promise<D[]>;
+    title(limit: number): Promise<D[]>;
+    anywhere(limit: number): Promise<D[]>;
   },
   head: D[] = [],
 ): Promise<D[]> {
@@ -70,29 +72,30 @@ export async function ranked<D extends Searchable>(
       if (!found.some((seen) => seen._id.equals(doc._id))) found.push(doc);
     }
   };
-  add(await find.text(first + head.length));
-  if (found.length < first) {
-    add(await find.contains(first + head.length));
-  }
+  add(await find.title(first + head.length));
+  // The wide pass finds the title hits again: room for them and for new ones.
+  if (found.length < first) add(await find.anywhere(first + found.length));
   return found;
 }
 
-// Lower case without accents, so "elise" finds "Élise".
-const fold = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 // How well a member matches, 0 for not at all: the name equal to the query,
 // a word of the name starting with it, the name containing it, the e-mail
-// starting with it, the e-mail containing it.
+// starting with it, the e-mail containing it. Several words must all match, in
+// any order, and the weakest one decides.
 export function memberScore(member: MemberView, query: string): number {
-  const q = fold(query.trim());
-  const name = fold(member.name);
-  const email = fold(member.email);
-  if (name === q) return 5;
-  if (name.split(/[\s'-]+/).some((word) => word.startsWith(q))) return 4;
-  if (name.includes(q)) return 3;
-  if (email.startsWith(q)) return 2;
-  if (email.includes(q)) return 1;
+  const name = searchKey(member.name);
+  const email = searchKey(member.email);
+  const words = queryWords(query);
+  if (words.length === 0) return 0;
+  if (name === words.join(" ")) return 5;
+  return Math.min(...words.map((word) => wordScore(name, email, word)));
+}
+
+function wordScore(name: string, email: string, word: string): number {
+  if (name.split(/[\s'-]+/).some((part) => part.startsWith(word))) return 4;
+  if (name.includes(word)) return 3;
+  if (email.startsWith(word)) return 2;
+  if (email.includes(word)) return 1;
   return 0;
 }
 
