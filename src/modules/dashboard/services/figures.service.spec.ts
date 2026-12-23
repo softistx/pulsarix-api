@@ -95,10 +95,14 @@ describe("dashboard figures reading", () => {
     const explained = (await t.mongo.db.issues.raw
       .aggregate(pipeline)
       .explain("queryPlanner")) as {
-      queryPlanner: { winningPlan: unknown };
+      stages: [{ $cursor: { queryPlanner: { winningPlan: unknown } } }];
     };
-    // Rejected plans may fetch; the one that runs must not.
-    const plan = JSON.stringify(explained.queryPlanner.winningPlan);
+    // MongoDB 8.0 (production's series) runs $group after the query's cursor,
+    // so the plan is under it. Rejected plans may fetch; the one that runs
+    // must not.
+    const plan = JSON.stringify(
+      explained.stages[0].$cursor.queryPlanner.winningPlan,
+    );
     expect(plan).toContain("IXSCAN");
     expect(plan).not.toContain('"stage":"FETCH"');
   });
