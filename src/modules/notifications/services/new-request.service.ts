@@ -1,8 +1,9 @@
 import type { ObjectId } from "mongodb";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
 import type { AfterCommit } from "../../../core/shared/after-commit";
+import { TITLE_CLIP } from "../notifications.utils";
 import type { NotificationsMongo } from "./notices.service";
-import { publisher, TITLE_CLIP } from "./record.service";
+import { publisher } from "./record.service";
 
 export interface NewRequestNotice {
   organisationId: string;

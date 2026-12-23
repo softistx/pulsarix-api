@@ -4,45 +4,13 @@ import {
 } from "../../../core/shared/after-commit";
 import type { ActivityRecorded } from "../../activity/public";
 import { stillMembers } from "../notifications.members";
-import type { NotificationKind } from "../notifications.model";
-import { recipientsOf } from "../notifications.rules";
+import { rowOf, type Wanted, wantedBy } from "../notifications.utils";
 import { handOver } from "./hand-over.service";
 import type { NotificationsMongo } from "./notices.service";
 
-export const TITLE_CLIP = 200;
-
-type Wanted = {
-  recipientId: string;
-  kind: NotificationKind;
-  dedupeKey: string;
-  recorded: ActivityRecorded;
-};
 type Created = Awaited<
   ReturnType<NotificationsMongo["db"]["notifications"]["createMany"]>
 >;
-
-// The recipients the rules name for one journalled change.
-function wantedBy(recorded: ActivityRecorded): Wanted[] {
-  const { activity, issue, comment } = recorded;
-  const recipients = recipientsOf({
-    verb: activity.verb,
-    actorId: activity.actorId,
-    assigneeId: issue.assigneeId,
-    watcherIds: issue.watcherIds,
-    changes: recorded.changes,
-    mentionIds: comment?.mentionIds ?? [],
-  });
-  const dedupeKey = (kind: NotificationKind) =>
-    kind === "mention" && comment
-      ? `mention:${comment.id}`
-      : `activity:${activity.id}`;
-  return [...recipients].map(([recipientId, kind]) => ({
-    recipientId,
-    kind,
-    dedupeKey: dedupeKey(kind),
-    recorded,
-  }));
-}
 
 // The wanted rows nobody has yet (the same mention seen again on an edit).
 async function fresh(
@@ -67,19 +35,6 @@ async function fresh(
     ({ recipientId, dedupeKey }) => !seen.has(`${recipientId}\n${dedupeKey}`),
   );
 }
-
-const rowOf = ({ recipientId, kind, dedupeKey, recorded }: Wanted) => ({
-  recipientId,
-  kind,
-  dedupeKey,
-  activityId: recorded.activity._id,
-  projectId: recorded.issue.projectId,
-  issueId: recorded.issue._id,
-  issueKey: recorded.issue.key,
-  issueTitle: recorded.issue.title.slice(0, TITLE_CLIP),
-  actorId: recorded.activity.actorId,
-  commentId: recorded.comment?._id ?? null,
-});
 
 // The work for after the commit, for each new row: its hand-over to the notice
 // centre, which publishes the live event (a sweep repairs what a crash or a
