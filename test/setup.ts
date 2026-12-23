@@ -6,8 +6,11 @@ import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 // whole run. src/config/env.ts then reads its URI as MONGO_URI; the core
 // database and the organisation databases are named by the defaults
 // (pulsarix_core, pulsarix_org_<id>), on that one server. Nothing here needs
-// Docker or the developer's .env, so CI runs the same specs.
+// Docker or the developer's .env, so CI runs the same specs. The server is
+// pinned to the series production runs (mongo:8.0, deploy/docker-compose.yaml),
+// not the library's default, which moves with its majors.
 const replSet = await MongoMemoryReplSet.create({
+  binary: { version: "8.0.40" },
   replSet: { count: 1, storageEngine: "wiredTiger" },
   instanceOpts: [
     {
