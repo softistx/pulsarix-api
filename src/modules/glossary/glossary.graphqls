@@ -7,7 +7,7 @@ type GlossaryTranslation {
 "A term of the organisation's translation glossary, sent with each machine translation it matters to."
 type GlossaryTerm {
   id: ID!
-  "Unique in the organisation, without regard to case, accents or spacing."
+  "Unique per source language in the organisation, without regard to case, accents or spacing."
   term: String!
   sourceLanguage: Locale!
   "True: the term is never translated, and `translations` is empty."
@@ -74,8 +74,7 @@ type Mutation {
   """
   Records a correction: creates the term, or sets that language on it (a term
   kept as is becomes a translated one). Repeated, it changes nothing. Needs
-  `organisation:manage`. 409 `glossary.errors.duplicate` (the term is listed
-  with another source language), `glossary.errors.too-many`; 400
+  `organisation:manage`. 409 `glossary.errors.too-many`; 400
   `validation.errors.invalid-input`.
   """
   alwaysTranslate(input: AlwaysTranslateInput!): GlossaryTerm!

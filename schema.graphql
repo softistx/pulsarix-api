@@ -1541,7 +1541,7 @@ type GlossaryTerm {
   keepAsIs: Boolean!
   sourceLanguage: Locale!
   """
-  Unique in the organisation, without regard to case, accents or spacing.
+  Unique per source language in the organisation, without regard to case, accents or spacing.
   """
   term: String!
   translations: [GlossaryTranslation!]! @listSize(assumedSize: 4)
@@ -2150,8 +2150,7 @@ type Mutation {
   """
   Records a correction: creates the term, or sets that language on it (a term
   kept as is becomes a translated one). Repeated, it changes nothing. Needs
-  `organisation:manage`. 409 `glossary.errors.duplicate` (the term is listed
-  with another source language), `glossary.errors.too-many`; 400
+  `organisation:manage`. 409 `glossary.errors.too-many`; 400
   `validation.errors.invalid-input`.
   """
   alwaysTranslate(input: AlwaysTranslateInput!): GlossaryTerm!

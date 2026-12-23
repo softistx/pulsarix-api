@@ -37,7 +37,8 @@ export interface CorrectionInput {
 }
 
 // The organisation's translation glossary. Every write holds the glossary's
-// lock, which keeps the limit true; the unique index keeps one row per term.
+// lock, which keeps the limit true; the unique index keeps one row per
+// term and source language.
 export class GlossaryService {
   constructor(private readonly mongo: GlossaryMongo) {}
 
@@ -68,6 +69,7 @@ export class GlossaryService {
       }
       const row = this.checked(shapedTerm(found, input, isShipped));
       const taken = await tx.db.glossaryTerms.findFirst({
+        sourceLanguage: row.sourceLanguage,
         termKey: row.termKey,
       });
       if (taken && taken.id !== found.id) throw termDuplicate(row.term);
@@ -95,12 +97,9 @@ export class GlossaryService {
     };
     return this.write(term, async (tx) => {
       const found = await tx.db.glossaryTerms.findFirst({
+        sourceLanguage,
         termKey: termKey(term),
       });
-      // The same word of another language is another meaning: refused.
-      if (found && found.sourceLanguage !== sourceLanguage) {
-        throw termDuplicate(found.term);
-      }
       const shaped = shapedTerm(
         found ?? null,
         found ? changes : { ...changes, term, sourceLanguage },
@@ -127,7 +126,11 @@ export class GlossaryService {
 
   private async insert(tx: GlossaryMongo, row: TermRow) {
     const terms = await tx.db.glossaryTerms.findMany({});
-    if (terms.some((t) => t.termKey === row.termKey)) {
+    const taken = terms.some(
+      (t) =>
+        t.termKey === row.termKey && t.sourceLanguage === row.sourceLanguage,
+    );
+    if (taken) {
       throw termDuplicate(row.term);
     }
     if (terms.length >= MAX_TERMS) throw tooManyTerms(MAX_TERMS);

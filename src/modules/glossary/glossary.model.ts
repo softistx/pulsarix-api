@@ -12,7 +12,7 @@ const termTranslation = z.object({
 // A term of the organisation's translation glossary: how it reads in other
 // languages, or that it stays as it is (`keepAsIs`, then no translations).
 // `termKey` is the term folded for case, accents and spaces
-// (glossary.rules.ts), unique in the organisation.
+// (glossary.rules.ts), unique per source language in the organisation.
 export const glossaryTerms = defineCollection({
   name: "glossaryTerms",
   schema: z.object({
@@ -27,7 +27,11 @@ export const glossaryTerms = defineCollection({
   optimisticLock: true,
   actors,
   indexes: [
-    { key: { termKey: 1 }, unique: true, name: "glossaryTerms_termKeyUnique" },
+    {
+      key: { sourceLanguage: 1, termKey: 1 },
+      unique: true,
+      name: "glossaryTerms_sourceTermUnique",
+    },
   ],
 });
 export type GlossaryTermDocument = ReadDocumentOf<typeof glossaryTerms>;

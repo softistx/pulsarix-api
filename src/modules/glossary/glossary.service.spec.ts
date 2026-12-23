@@ -194,20 +194,20 @@ describe("the translation glossary", () => {
   });
 
   test("always translate turns a kept term into a translated one", async () => {
-    const { add, correct, asOwner } = await setup();
+    const { add, correct } = await setup();
     const kept = await add("Acme");
     expect(await correct("acme", "Acmé")).toMatchObject({
       id: kept.id,
       keepAsIs: false,
       translations: french("Acmé"),
     });
-    const elsewhere = { ...correction("Acme", "Acme"), sourceLanguage: "fr" };
-    expect(
-      codeOf(
-        await asOwner.attempt(ALWAYS_TRANSLATE_MUTATION, {
-          input: { ...elsewhere, language: "en" },
-        }),
-      ),
-    ).toBe("glossary.errors.duplicate");
+  });
+
+  test("the same word in another source language is another term", async () => {
+    const { add, list } = await setup();
+    const english = await add("Pain");
+    const french = await add("pain", { sourceLanguage: "fr" });
+    expect(french.id).not.toBe(english.id);
+    expect(await list()).toHaveLength(2);
   });
 });
