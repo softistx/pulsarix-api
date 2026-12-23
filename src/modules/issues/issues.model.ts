@@ -30,6 +30,10 @@ export type ClientMarker = z.infer<typeof clientMarker>;
 export const priorityOrigin = z.enum(["client", "team", "auto"]);
 export type PriorityOrigin = z.infer<typeof priorityOrigin>;
 
+// How a text is written: `plain` is shown as it is (a stranger wrote it).
+export const textFormat = z.enum(["plain", "markdown"]);
+export type TextFormat = z.infer<typeof textFormat>;
+
 // The weight of a priority, so that a sort by priority is numeric
 // (`none` 0 ... `urgent` 4); stored beside the name and kept in step with it.
 export const priorityLevel: Record<Priority, number> = {
@@ -55,8 +59,11 @@ export const issues = defineCollection({
     number: z.number().int().min(1),
     key: z.string().min(3).max(20),
     title: z.string().trim().min(1).max(200),
-    // Rich text, kept as the client sends it.
+    // Markdown or plain text (`descriptionFormat`), kept as it is sent.
     description: z.string().max(50_000).default(""),
+    // Set by the API, never by a client. Issues stored before lack it: read
+    // `descriptionFormatOf`.
+    descriptionFormat: textFormat.optional(),
     // +1 each time the title or the description changes, so a text edit made
     // from an old copy is refused. Issues never edited lack it: read
     // `textVersion ?? 0` (textVersionOf).
@@ -169,6 +176,14 @@ export const typeOf = (issue: { type?: IssueType | undefined }): IssueType =>
 export const textVersionOf = (issue: {
   textVersion?: number | undefined;
 }): number => issue.textVersion ?? 0;
+
+// The format of a stored description: one stored without it is the reporter's
+// text, so plain, when the issue came from a client report, else markdown.
+export const descriptionFormatOf = (issue: {
+  descriptionFormat?: TextFormat | undefined;
+  clientReportId?: unknown;
+}): TextFormat =>
+  issue.descriptionFormat ?? (issue.clientReportId ? "plain" : "markdown");
 
 // The plan rank of a stored issue: one stored before sprints has none yet.
 export const planRankOf = (issue: {

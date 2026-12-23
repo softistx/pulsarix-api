@@ -19,6 +19,7 @@ import { invalidField } from "../issues.validation";
 import { createIssues } from "../utils/checks.utils";
 import {
   CREATED,
+  createdFormat,
   isSet,
   newIssue,
   optionalId,
@@ -106,7 +107,11 @@ export class IssueCreation {
       isMember,
       fieldsPath,
     );
-    return this.insert(tx, project, changed, input, status._id, custom);
+    const written = {
+      statusId: status._id,
+      descriptionFormat: createdFormat(given),
+    };
+    return this.insert(tx, project, changed, input, written, custom);
   }
 
   // The status asked for, else the default one, checked against the type's
@@ -136,7 +141,10 @@ export class IssueCreation {
     project: ProjectDocument,
     changed: Changed,
     input: CreateIssueInput,
-    statusId: ObjectId,
+    written: Pick<
+      Parameters<typeof newIssue>[1],
+      "statusId" | "descriptionFormat"
+    >,
     custom: Awaited<ReturnType<typeof creationValues>>,
   ): Promise<IssueDocument> {
     const projectId = project._id;
@@ -144,10 +152,10 @@ export class IssueCreation {
     try {
       const fields = newIssue(input, {
         projectId,
-        statusId,
+        ...written,
         number,
         key: `${project.key}-${number}`,
-        rank: await this.project.endOfColumn(tx, statusId),
+        rank: await this.project.endOfColumn(tx, written.statusId),
         planRank: await this.project.endOfBacklog(tx, projectId),
         reporterId: this.project.viewerId,
       });

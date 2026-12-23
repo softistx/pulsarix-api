@@ -39,6 +39,14 @@ enum PriorityOrigin {
   auto
 }
 
+"How a text is written."
+enum TextFormat {
+  "Show it as it is, never as markup or links: a stranger wrote it."
+  plain
+  "Markdown."
+  markdown
+}
+
 """
 An issue of a project. Its `key` (`ABC-12`) is the project's key and its
 `number`, which counts from 1 with no gap.
@@ -51,8 +59,10 @@ type Issue {
   title: String!
   "An issue stored before the types reads as `task`."
   type: IssueType!
-  "Rich text, as the client wrote it."
+  "Markdown, or plain text: `descriptionFormat` says which."
   description: String!
+  "How `description` is written. The API sets it; no input takes it."
+  descriptionFormat: TextFormat!
   "Goes up by 1 each time `title` or `description` changes. Send it back in `UpdateIssueInput.textVersion`."
   textVersion: Int!
   statusId: ID!

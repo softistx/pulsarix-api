@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import type { IssueDocument } from "../issues.model";
-import { isSet, newIssue, optionalId, updatedFields } from "./fields.utils";
+import {
+  createdFormat,
+  isSet,
+  newIssue,
+  optionalId,
+  updatedFields,
+} from "./fields.utils";
 
 const labelA = new ObjectId();
 const place = {
@@ -12,6 +18,7 @@ const place = {
   rank: "m",
   planRank: "n",
   reporterId: "acc",
+  descriptionFormat: "markdown" as const,
 };
 
 describe("isSet", () => {
@@ -20,6 +27,20 @@ describe("isSet", () => {
     expect(isSet(null)).toBe(false);
     expect(isSet(0)).toBe(true);
     expect(isSet("")).toBe(true);
+  });
+});
+
+describe("createdFormat", () => {
+  const given = { projectId: "p", title: "T" };
+  test("only a client report's own text is plain", () => {
+    const clientReportId = new ObjectId();
+    expect(createdFormat({ ...given, description: "a" })).toBe("markdown");
+    expect(createdFormat({ ...given, clientReportId, description: "a" })).toBe(
+      "plain",
+    );
+    expect(createdFormat({ ...given, clientReportId, description: "  " })).toBe(
+      "markdown",
+    );
   });
 });
 
@@ -109,6 +130,7 @@ describe("updatedFields", () => {
     expect(updatedFields({ title: " A ", description: " B " }, issue)).toEqual({
       title: "A",
       description: "B",
+      descriptionFormat: "markdown",
       textVersion: 1,
     });
   });
