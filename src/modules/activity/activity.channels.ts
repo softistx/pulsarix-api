@@ -62,6 +62,19 @@ export const notificationReceived = defineChannel({
   onNoLocalReader: "drop",
 });
 
+// `member.notifications.read`: the viewer read notices, for their other tabs.
+export const notificationsRead = defineChannel({
+  name: "member.notifications.read",
+  schema: z.object({
+    organisationId: z.string(),
+    memberId: z.string(),
+    unreadCount: z.number().int().min(0),
+  }),
+  key: (event) => `${event.organisationId}:${event.memberId}`,
+  fallback: "local",
+  onNoLocalReader: "drop",
+});
+
 // `project.intake.file`: a file of a client report was stored (A12).
 export const clientReportFileReceived = defineChannel({
   name: "project.intake.file",

@@ -1,12 +1,12 @@
 import { serverAuth } from "../../config/auth";
 import { serverProfiles } from "../../config/clavix";
-import { coreMongo, tenancy } from "../../config/db";
+import { type AppTenancy, coreMongo, tenancy } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
 import { logTransportCode } from "../../mail/bumail";
 import type { NotificationsMongo } from "./services";
-import { type DigestDeps, sendDigest } from "./services";
+import { type DigestDeps, sendDigest, sweepHandOvers } from "./services";
 
 // The digest's reach into the running server: the organisation databases
 // through the process's tenancy store, the accounts and memberships through
@@ -67,5 +67,35 @@ export function startDigestWorker(log = console.warn) {
     },
   );
   worker.on("error", (error) => log("notification digest worker", error));
+  return worker;
+}
+
+// Starts the worker of the sweep that hands over the rows left behind (the
+// server calls it once). Without Redis there is no queue and no sweep: only in
+// development.
+export function startHandOverWorker(
+  tenancy: Pick<AppTenancy, "eachTenant">,
+  log = console.warn,
+) {
+  const queue = realtime.queues?.notificationHandOverSweep;
+  if (!queue) {
+    log("no REDIS_URL: notifications are not swept");
+    return null;
+  }
+  const worker = queue.work(async () => {
+    const results = await tenancy.eachTenant(
+      async (tenant, mongo) =>
+        sweepHandOvers({
+          core: coreMongo,
+          mongo: mongo as unknown as NotificationsMongo,
+          organisationId: tenant._id.toHexString(),
+        }),
+      { onError: "collect" },
+    );
+    for (const result of results) {
+      if (!result.ok) log("notification sweep failed", result.error);
+    }
+  });
+  worker.on("error", (error) => log("notification sweep worker", error));
   return worker;
 }

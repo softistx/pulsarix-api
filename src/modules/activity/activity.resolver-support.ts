@@ -96,6 +96,14 @@ export const openNotifications = async (ctx: Context) => {
   );
 };
 
+export const openNotificationsRead = async (ctx: Context) => {
+  const { organisationId, viewerId, holds } = await open(ctx, null);
+  return bounded(
+    realtime.channels.notificationsRead.stream(`${organisationId}:${viewerId}`),
+    holds,
+  );
+};
+
 // The inbox is for those who triage: who writes issues.
 export const openClientReports = async (ctx: Context, projectId: string) => {
   const { mongo, organisationId, holds } = await open(ctx, "issue:write");

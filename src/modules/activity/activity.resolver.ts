@@ -7,6 +7,7 @@ import {
   openFormTranslations,
   openIssueChanged,
   openNotifications,
+  openNotificationsRead,
   openProjectBoard,
   openRequests,
 } from "./activity.resolver-support";
@@ -44,6 +45,10 @@ export const activityResolvers: Resolvers = {
     },
     notificationReceived: {
       subscribe: (_, __, ctx) => openNotifications(ctx),
+      resolve: ((event: { [key: string]: unknown }) => event) as never,
+    },
+    notificationsRead: {
+      subscribe: (_, __, ctx) => openNotificationsRead(ctx),
       resolve: ((event: { [key: string]: unknown }) => event) as never,
     },
     clientReportReceived: {

@@ -4,9 +4,10 @@ import { authApp } from "~/auth";
 import {
   AddComment,
   List,
+  type Listed,
   MarkRead,
   mention,
-  type Row,
+  rowsOf,
   setup,
   UpdateIssue,
 } from "~/notifications";
@@ -104,9 +105,7 @@ describe("the e-mail digest", () => {
       input: { assigneeId: ada.id },
     });
     // Ada reads the first one meanwhile.
-    const [newest, oldest] = (
-      await as(ada.token).call<{ notifications: { nodes: Row[] } }>(List)
-    ).notifications.nodes;
+    const [newest, oldest] = rowsOf(await as(ada.token).call<Listed>(List));
     await as(ada.token).call(MarkRead, { ids: [oldest?.id] });
     expect(newest?.kind).toBe("assigned");
 
