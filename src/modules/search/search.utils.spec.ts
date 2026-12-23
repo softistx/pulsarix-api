@@ -31,6 +31,13 @@ describe("member matching", () => {
     expect(memberScore(member("Zoe", "zoe@x.test"), "nobody")).toBe(0);
   });
 
+  test("matches several words in any order, all of them", () => {
+    const marie = member("Marie Dupont", "md@corp.test");
+    expect(memberScore(marie, "dupont marie")).toBe(4);
+    expect(memberScore(marie, "upont corp")).toBe(1);
+    expect(memberScore(marie, "dupont paul")).toBe(0);
+  });
+
   test("lists active members, best match first", () => {
     const found = searchMembers(
       [

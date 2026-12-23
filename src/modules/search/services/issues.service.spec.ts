@@ -78,6 +78,25 @@ describe("search", () => {
     expect(wild.search.issues).toHaveLength(0);
   });
 
+  test("matches inside words, in any order, and wants every word", async () => {
+    const t = await setup();
+    const p = await t.project("ABC", "Alpha");
+    const inTitle = await t.issue(p.id, "Paiement refusé à la caisse");
+    const inBoth = await t.issue(p.id, "Caisse", "le paiement échoue");
+    await t.issue(p.id, "Paiement accepté");
+    const idsOf = async (query: string) =>
+      (
+        await t.asOwner.call<Found>(Search, { query, kinds: ["issue"] })
+      ).search.issues.map((i) => i.id);
+
+    // The older one ranks first: its title alone holds both words.
+    expect(await idsOf("caisse paiement")).toEqual([inTitle.id, inBoth.id]);
+    expect(await idsOf("aisse aiemen")).toEqual([inTitle.id, inBoth.id]);
+    expect(await idsOf("REFUSE")).toEqual([inTitle.id]);
+    expect(await idsOf("choue")).toEqual([inBoth.id]);
+    expect(await idsOf("caisse zzz")).toEqual([]);
+  });
+
   test("finds projects by key, name and description, archived ones too", async () => {
     const t = await setup();
     const alpha = await t.project("ALP", "Alpha", "billing back end");

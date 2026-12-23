@@ -93,7 +93,8 @@ export const projects = defineCollection({
   indexes: [
     { key: { key: 1 }, unique: true, name: "projects_keyUnique" },
     { key: { previousKeys: 1 }, name: "projects_previousKeys" },
-    // Search (A8): no stemming nor stop words, so French and English alike.
+    // Unused since search matches inside words (#34). Kept for one release, as
+    // the version it replaces still queries it during a deploy.
     {
       key: { key: "text", name: "text", description: "text" },
       weights: { key: 10, name: 10, description: 1 },

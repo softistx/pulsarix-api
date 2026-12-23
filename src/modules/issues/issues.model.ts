@@ -157,7 +157,8 @@ export const issues = defineCollection({
       key: { assigneeId: 1, statusId: 1 },
       name: "issues_assigneeIdStatusId",
     },
-    // Search (A8): no stemming nor stop words, so French and English alike.
+    // Unused since search matches inside words (#34). Kept for one release, as
+    // the version it replaces still queries it during a deploy.
     {
       key: { title: "text", key: "text", description: "text" },
       weights: { title: 10, key: 10, description: 1 },
