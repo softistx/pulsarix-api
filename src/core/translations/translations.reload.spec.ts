@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import { watchLanguages } from "./languages.reload";
+import { watchLanguages } from "./translations.reload";
 
 const core = {} as Parameters<typeof watchLanguages>[0];
 

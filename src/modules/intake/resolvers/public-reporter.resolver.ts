@@ -1,3 +1,4 @@
+import { textCatalogue } from "../../../core/translations";
 import type { RequestFilter } from "../rules/requests.rules";
 import type { PublicIntake } from "../services";
 import {
@@ -55,6 +56,15 @@ export const reporterQuery = {
     ),
   widgetConfig: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
     ctx.intake.config(args.publicKey, ctx.caller),
+  widgetTexts: async (
+    _: unknown,
+    args: { publicKey: string; language: string },
+    ctx: PublicContext,
+  ) => {
+    // The same limit and origin rule as `widgetConfig`.
+    await ctx.intake.admit(args.publicKey, ctx.caller);
+    return textCatalogue("widget", args.language);
+  },
   widgetForm: (_: unknown, args: { publicKey: string }, ctx: PublicContext) =>
     widgetForm(ctx.intake, args.publicKey, ctx.caller),
 };

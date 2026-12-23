@@ -1,7 +1,8 @@
 import { createI18n } from "@softistx/alxia-i18n";
+import { codeText, errorKeys } from "./base";
 import { chainOf, FALLBACK_LANGUAGE } from "./chain";
 import type { ErrorCode } from "./codes";
-import { texts } from "./texts";
+import { overrideOf } from "./overrides";
 
 type Catalogue = { [key: string]: string | Catalogue };
 
@@ -27,10 +28,21 @@ function nest(flat: Record<string, string>): Catalogue {
   return root;
 }
 
-// The API's own texts in a language: none for a language it was not written in
-// yet, which the chain answers in another.
-export const catalogueOf = (language: string): Catalogue =>
-  nest(Object.hasOwn(texts, language) ? (texts[language] ?? {}) : {});
+// The errors' texts for a language, each from the closest language of its chain
+// that has one: the database's text first, then the code's.
+export function catalogueOf(language: string): Catalogue {
+  const chain = chainOf(language);
+  const flat: Record<string, string> = {};
+  for (const key of errorKeys) {
+    for (const tag of chain) {
+      const text = overrideOf("api", key, tag) ?? codeText(key, tag);
+      if (text === undefined) continue;
+      flat[key] = text;
+      break;
+    }
+  }
+  return nest(flat);
+}
 
 export { FALLBACK_LANGUAGE } from "./chain";
 

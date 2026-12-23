@@ -12,8 +12,8 @@ export const formsResolvers: Resolvers = {
       await requirePermission(ctx, "project:read");
       return PRESETS.map((id) => ({
         id,
-        names: presetNames[id],
-        descriptions: presetDescriptions[id],
+        names: presetNames(id),
+        descriptions: presetDescriptions(id),
       }));
     },
   },

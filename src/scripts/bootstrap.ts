@@ -61,11 +61,13 @@ async function main() {
   // Imported here: the config modules open their connections on import.
   const { closeDatabases, coreMongo, tenancy } = await import("../config/db");
   const { serverAuth } = await import("../config/auth");
-  const { loadLanguages } = await import("../core/languages/languages.load");
+  const { loadLanguagesAndTexts } = await import(
+    "../core/translations/translations.load"
+  );
   const { isShipped } = await import("../i18n/shipped");
   const { bootstrapOrganisation } = await import("./bootstrap-organisation");
   try {
-    await loadLanguages(coreMongo);
+    await loadLanguagesAndTexts(coreMongo);
     if (!isShipped(input.locale))
       throw new Error(`--locale "${input.locale}" is not a shipped language`);
     const { organisation, invitation, created } = await bootstrapOrganisation(

@@ -7,7 +7,7 @@ import { env } from "./config/env";
 import { mailConfig } from "./config/mail";
 import { serverMedia } from "./config/media";
 import { migrateAtBoot } from "./config/migrate-at-boot";
-import { watchLanguages } from "./core/languages/languages.reload";
+import { watchLanguages } from "./core/translations/translations.reload";
 import { resolveMailTransport } from "./mail/transport";
 import { startAutomationWorker } from "./modules/automations/public";
 import {

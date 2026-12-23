@@ -11,6 +11,15 @@ export const persistedOperations = {
       }
     }
   `,
+  widgetTexts: /* GraphQL */ `
+    query widgetTexts($publicKey: String!, $language: Locale!) {
+      widgetTexts(publicKey: $publicKey, language: $language) {
+        language
+        version
+        entries
+      }
+    }
+  `,
   widgetForm: /* GraphQL */ `
     query widgetForm($publicKey: String!) {
       widgetForm(publicKey: $publicKey) {

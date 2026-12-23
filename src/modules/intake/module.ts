@@ -64,6 +64,7 @@ export const intakeModule = defineModule({
     "comments",
     "activity",
     "attachments",
+    "translations",
   ],
   coreCollections: { widgetKeys },
   collections: {

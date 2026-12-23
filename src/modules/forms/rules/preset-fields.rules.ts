@@ -30,28 +30,24 @@ const blank = (id: string, source: FormField["source"]): FormField => ({
   optionLabels: [],
 });
 
-const usualHelps: Partial<Record<Predefined, LocalizedText[]>> = {
-  title: words.helps.title,
-  description: words.helps.description,
-  email: words.helps.email,
-  attachments: words.helps.attachments,
-};
+// The sources that come with a help.
+const HELPED = new Set(["title", "description", "email", "attachments"]);
 
 export const predefined = (
   source: Predefined,
   more: Partial<FormField> = {},
 ): FormField => ({
   ...blank(source, source),
-  labels: words.labels[source],
-  helps: usualHelps[source] ?? [],
+  labels: words.label(source),
+  helps: HELPED.has(source) ? words.help(source) : [],
   required: source === "title",
   multiline: source === "description",
   types: source === "impact" ? ["bug"] : [],
   choices:
     source === "type"
-      ? words.typeChoices
+      ? words.typeChoices()
       : source === "impact"
-        ? words.impactChoices
+        ? words.impactChoices()
         : [],
   ...more,
 });
@@ -72,16 +68,16 @@ export const custom = (
 export const version = (main: FormLanguage): FormField =>
   custom(
     "version",
-    words.labels.version,
+    words.label("version"),
     {
       kind: "singleChoice",
-      options: words.versionOptions.map(({ id, labels }) => ({
+      options: words.versionOptions().map(({ id, labels }) => ({
         id,
         label: textFor(labels, main) ?? id,
         colour: "#6b7280",
       })),
     },
-    { optionLabels: words.versionOptions },
+    { optionLabels: words.versionOptions() },
   );
 
 export const group = (

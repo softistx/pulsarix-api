@@ -1,0 +1,21 @@
+# Whose texts: the web app's or the widget's. The API's own are served in its
+# answers, never listed.
+enum TextScope {
+  app
+  widget
+}
+
+# The texts the database holds for one scope in one language. A client lays them
+# over the English and French it embeds.
+type TextCatalogue {
+  language: Locale!
+  # Changes when one of these texts does: ask for it alone to know whether the
+  # entries held are still current.
+  version: String!
+  # A flat object, key to ICU message.
+  entries: JSONObject!
+}
+
+extend type Query {
+  textCatalogue(scope: TextScope!, language: Locale!): TextCatalogue!
+}
