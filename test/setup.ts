@@ -1,5 +1,6 @@
 import { afterAll } from "bun:test";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import { mountRamDisk } from "./ram-disk";
 
 // Preloaded by `bun test` (bunfig.toml), before any spec imports src/: one
 // in-memory MongoDB, a one-node replica set so that transactions work, for the
@@ -9,11 +10,13 @@ import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 // Docker or the developer's .env, so CI runs the same specs. The server is
 // pinned to the series production runs (mongo:8.0, deploy/docker-compose.yaml),
 // not the library's default, which moves with its majors.
+const ramDisk = mountRamDisk();
 const replSet = await MongoMemoryReplSet.create({
   binary: { version: "8.0.40" },
   replSet: { count: 1, storageEngine: "wiredTiger" },
   instanceOpts: [
     {
+      ...(ramDisk && { dbPath: ramDisk.path }),
       args: [
         "--wiredTigerCacheSizeGB=1",
         "--setParameter=diagnosticDataCollectionEnabled=false",
@@ -66,7 +69,7 @@ afterAll(async () => {
 // and index the run made, which grows with the suite and the machine's load.
 // Past 10 s, mongodb-memory-server falls back to SIGKILL anyway ("A
 // child-process didnt exit with signal SIGINT"). `stop` then only stops the
-// killer process and removes the data directory.
+// killer process and removes the data directory; the RAM disk goes with its files.
 async function discard(set: MongoMemoryReplSet) {
   await Promise.all(
     set.servers.map(async (server) => {
@@ -80,4 +83,5 @@ async function discard(set: MongoMemoryReplSet) {
     }),
   );
   await set.stop();
+  ramDisk?.detach();
 }

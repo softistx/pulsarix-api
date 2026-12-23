@@ -31,7 +31,7 @@
         "@softistx/janus": "^0.99.1",
         "@softistx/janus-mail": "^0.26.45",
         "@softistx/janus-mongo": "^0.39.0",
-        "@softistx/janus-oauth": "^0.36.4",
+        "@softistx/janus-oauth": "^0.37.0",
         "@softistx/janus-social": "^0.18.0",
         "@softistx/janus-webhooks": "^0.19.6",
         "@softistx/mail": "^1.8.2",
@@ -348,7 +348,7 @@
 
     "@softistx/janus-mongo": ["@softistx/janus-mongo@0.39.0", "", { "peerDependencies": { "@softistx/janus": "^0.99.1", "@softistx/mongo": ">=0.30.1 <1", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-pRjQIbrRa8zIF8R3NdWFHcTFjmBS5muQsqSSO/fX2dQg1gNt70CyBQdbR38NkH4pLP5X4BgLSSMd+tWQtYZjMg=="],
 
-    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.36.4", "", { "dependencies": { "jose": "^6.3.1" }, "peerDependencies": { "@softistx/janus": "^0.99.1", "@softistx/janus-graphql": "^0.39.4", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-iqI1xD1xPKfhjpVMRk+KfEZcZts/9Ag87rTb1b39+GYQdKgPYhPvHf6OZrCm73XNflYPRJu8mcss9OZitQoh1A=="],
+    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.37.0", "", { "dependencies": { "jose": "^6.3.1" }, "peerDependencies": { "@softistx/janus": "^0.99.1", "@softistx/janus-graphql": "^0.39.4", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-sjiKyZwynwdvFJeNCpK3kwIUiCfsOCrOOmsnxCqKkJnUWNllfyfZsu9gs1Lqnyc3QTOcWQSQQ9tURVwyFo+JGQ=="],
 
     "@softistx/janus-social": ["@softistx/janus-social@0.18.0", "", { "dependencies": { "oauth4webapi": "^3.8.9" }, "peerDependencies": { "@softistx/janus": "^0.99.1", "@softistx/janus-mongo": "^0.39.0", "@softistx/mongo": ">=0.30.1 <1", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-mongo", "@softistx/mongo", "mongodb"], "bin": { "clavix-export": "dist/bin/clavix-export.js" } }, "sha512-llqOAcUxyHRSBMVEklbQVJyKfK6vx6H1nzi7a4k/SYPgK3DtNFkqxKIUufdijmrqPmjsri+BpdZr0Khjj8h87A=="],
 
