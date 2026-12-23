@@ -30,68 +30,48 @@ describe("a report with files hands out one ticket per file", () => {
     expect((await slots(kit)).findMany({})).resolves.toHaveLength(1);
   });
 
-  test("a fifth file, two screenshots, a foreign type or a PDF screenshot is refused before the report exists", async () => {
-    const file = (_n: number) => declared(shot, "file", "image/png");
-    // A kit each: five reports of one address in ten minutes are the limit.
-    const refuse = async (files: object[], code: string) => {
-      const kit = await kitWithMedia();
-      const { response, body } = await kit.submit(goodReport({ files }));
-      expect(await (await slots(kit)).findMany({})).toHaveLength(0);
-      expect(codeOfBody(body)).toBe(code);
-      expect(response.status).toBeGreaterThanOrEqual(400);
-    };
-    await refuse(
-      [file(1), file(2), file(3), file(4), file(5)],
-      "intake.errors.too-many-files",
-    );
-    await refuse(
-      [declared(shot), declared(shot)],
-      "intake.errors.too-many-files",
-    );
-    await refuse(
+  const anyFile = declared(shot, "file", "image/png");
+  const bigPdf = (role: string, type: string, size: number) => ({
+    role,
+    name: "a.pdf",
+    type,
+    size,
+  });
+
+  // One test each: every refusal builds its own kit (five reports of one
+  // address in ten minutes are the limit), and six kits do not fit one timeout.
+  test.each([
+    ["a fifth file", Array(5).fill(anyFile), "too-many-files"],
+    ["two screenshots", [declared(shot), declared(shot)], "too-many-files"],
+    [
+      "a foreign type",
       [declared(shot, "file", "image/gif")],
-      "intake.errors.file-unsupported-type",
-    );
-    await refuse(
+      "file-unsupported-type",
+    ],
+    [
+      "a PDF screenshot",
+      [bigPdf("screenshot", "application/pdf", 100)],
+      "file-unsupported-type",
+    ],
+    [
+      "a file over its limit",
+      [bigPdf("file", "application/pdf", 6 * 1024 * 1024)],
+      "file-too-large",
+    ],
+    [
+      "files over the report's limit",
       [
-        {
-          role: "screenshot",
-          name: "s.pdf",
-          type: "application/pdf",
-          size: 100,
-        },
+        ...Array(3).fill(bigPdf("file", "application/pdf", 4_900_000)),
+        { ...declared(shot), size: 4_900_000 },
       ],
-      "intake.errors.file-unsupported-type",
-    );
-    await refuse(
-      [
-        {
-          role: "file",
-          name: "big.pdf",
-          type: "application/pdf",
-          size: 6 * 1024 * 1024,
-        },
-      ],
-      "intake.errors.file-too-large",
-    );
-    await refuse(
-      [1, 2, 3]
-        .map(() => ({
-          role: "file",
-          name: "a.pdf",
-          type: "application/pdf",
-          size: 4_900_000,
-        }))
-        .concat([
-          {
-            role: "screenshot",
-            name: "s.png",
-            type: "image/png",
-            size: 4_900_000,
-          },
-        ]),
-      "intake.errors.files-too-large",
-    );
+      "files-too-large",
+    ],
+  ])("%s is refused before the report exists", async (_case, files, code) => {
+    const kit = await kitWithMedia();
+    const { response, body } = await kit.submit(goodReport({ files }));
+    expect(await (await slots(kit)).findMany({})).toHaveLength(0);
+    expect(codeOfBody(body)).toBe(`intake.errors.${code}`);
+    expect(response.status).toBeGreaterThanOrEqual(400);
   });
 
   test("a key with files off refuses them, and the widget config says so", async () => {
