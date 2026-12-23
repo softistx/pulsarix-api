@@ -175,6 +175,10 @@ input IssueFilter {
 }
 
 enum IssueSortField {
+  """
+  The board order. A rank is only meaningful within one status: over several
+  statuses it interleaves their columns; filter on one, or sort by `status`.
+  """
   rank
   "The plan order of the sprint or of the backlog."
   planRank

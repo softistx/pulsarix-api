@@ -1933,6 +1933,10 @@ enum IssueSortField {
   planRank
   points
   priority
+  """
+  The board order. A rank is only meaningful within one status: over several
+  statuses it interleaves their columns; filter on one, or sort by `status`.
+  """
   rank
   startDate
   """

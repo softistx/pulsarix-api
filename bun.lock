@@ -62,7 +62,7 @@
         "@softistx/graphql-codegen-zod": "^0.6.2",
         "@types/bun": "^1.5.0",
         "mongodb-memory-server-core": "^12.1.0",
-        "redis-memory-server": "^0.18.1",
+        "redis-memory-server": "^0.18.2",
         "typescript": "^7.1.2",
       },
     },
@@ -854,7 +854,7 @@
 
     "raw-body": ["raw-body@3.0.2", "", { "dependencies": { "bytes": "~3.1.2", "http-errors": "~2.0.1", "iconv-lite": "~0.7.0", "unpipe": "~1.0.0" } }, "sha512-K5zQjDllxWkf7Z5xJdV0/B0WTNqx6vxG70zJE4N0kBs4LovmEYWJzQGxC9bS9RAKu3bgM40lrd5zoLJ12MQ5BA=="],
 
-    "redis-memory-server": ["redis-memory-server@0.18.1", "", { "dependencies": { "camelcase": "^6.3.0", "cross-spawn": "^7.0.3", "debug": "^4.3.4", "find-cache-dir": "^3.3.2", "find-package-json": "^1.2.0", "get-port": "^5.1.1", "https-proxy-agent": "^7.0.0", "lockfile": "^1.0.4", "semver": "^7.5.3", "tar": "^8.0.2", "tmp": "^0.2.1" }, "hasInstallScript": true, "bin": "bin/index.js" }, "sha512-6oTbNfpvLIJo/9ACv+UIJDJ3xzGmfd4as+mOzfxMUlSTBdkBrwY6L7RRletX9/CGFbNGi8fHngQUHoMnROxEIQ=="],
+    "redis-memory-server": ["redis-memory-server@0.18.2", "", { "dependencies": { "camelcase": "^6.3.0", "cross-spawn": "^7.0.3", "debug": "^4.3.4", "find-cache-dir": "^3.3.2", "find-package-json": "^1.2.0", "get-port": "^5.1.1", "https-proxy-agent": "^7.0.0", "lockfile": "^1.0.4", "semver": "^7.5.3", "tar": "^8.0.2", "tmp": "^0.2.1" }, "hasInstallScript": true, "bin": { "redis-memory-server": "bin/index.js" } }, "sha512-Pli7PdnvoLRnZd3D+LuIm7IumTpQ8Xl1aU3XnnGQn0ShWu81br9UPx9YOLb94YUpPpypDpEMP7/54svKOtjoPA=="],
 
     "remedial": ["remedial@1.0.8", "", {}, "sha512-/62tYiOe6DzS5BqVsNpH/nkGlX45C/Sp6V+NtiN6JQNS1Viay7cWkazmRkrQrdFj2eshDe96SIQNIoMxqhzBOg=="],
 
