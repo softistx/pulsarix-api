@@ -1,4 +1,4 @@
-import { unshipped } from "../../../core/languages/languages.rules";
+import { unshipped } from "../../../core/languages";
 import type { FieldIssue } from "../../../core/shared/errors";
 import { isShipped } from "../../../i18n/shipped";
 import type {

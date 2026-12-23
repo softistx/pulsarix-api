@@ -8,7 +8,7 @@ import { accounts as resolvers } from "./accounts.resolver";
 // them, src/config/db.ts).
 export const accountsModule = defineModule({
   name: "accounts",
-  dependsOn: ["access"],
+  dependsOn: ["access", "languages"],
   typeDefs: [typeDefs],
   resolvers: resolvers,
 });

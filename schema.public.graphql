@@ -30,6 +30,10 @@ input FormAnswerInput {
   text: String
 }
 
+scalar JSONObject
+
+scalar Locale
+
 input MetadataEntryInput {
   key: String!
   value: String!
@@ -181,6 +185,9 @@ type Query {
 
   """What `widgetConfig` answers, and the published form of the key."""
   widgetForm(publicKey: String!): WidgetFormConfig!
+
+  """The widget's texts the database holds in one language."""
+  widgetTexts(language: Locale!, publicKey: String!): TextCatalogue!
 }
 
 """
@@ -388,6 +395,15 @@ type SubmittedReport {
   files: [FileTicket!]!
   reportId: ID!
   tracking: Boolean!
+}
+
+type TextCatalogue {
+  """A flat object, key to ICU message."""
+  entries: JSONObject!
+  language: Locale!
+
+  """Changes when one of these texts does."""
+  version: String!
 }
 
 """An entry of the thread: a message or a system event."""

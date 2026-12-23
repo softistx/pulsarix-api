@@ -1,5 +1,5 @@
 import type { ObjectId } from "mongodb";
-import { requireShipped } from "../../../core/languages/languages.rules";
+import { requireShipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
 import { wantedProject } from "../../../core/shared/ids";
 import { isShipped, shippedLanguages } from "../../../i18n/shipped";

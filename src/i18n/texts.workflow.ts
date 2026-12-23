@@ -1,56 +1,42 @@
-import type { Role } from "../core/access";
-
-// The `condition` param of `workflow.errors.condition-failed`.
-interface ConditionTexts {
-  requiredField: (field: string) => string;
-  childrenDone: string;
-  role: (roles: string) => string;
-  fields: Record<string, string>;
-  roles: Record<Role, string>;
-}
-
-export const conditionTexts: { en: ConditionTexts; fr: ConditionTexts } = {
-  en: {
-    requiredField: (field) => `"${field}" must be filled in`,
-    childrenDone: "every sub-issue must be done or cancelled",
-    role: (roles) => `only these roles may do it: ${roles}`,
-    fields: {
-      assigneeId: "assignee",
-      dueDate: "due date",
-      startDate: "start date",
-      priority: "priority",
-      points: "points",
-      description: "description",
-      labelIds: "labels",
-    },
-    roles: {
-      owner: "owner",
-      admin: "admin",
-      member: "member",
-      viewer: "viewer",
-    },
-  },
-  fr: {
-    requiredField: (field) => `le champ « ${field} » doit être renseigné`,
-    childrenDone: "tous les sous-tickets doivent être terminés ou annulés",
-    role: (roles) => `seuls ces rôles le peuvent : ${roles}`,
-    fields: {
-      assigneeId: "responsable",
-      dueDate: "échéance",
-      startDate: "date de début",
-      priority: "priorité",
-      points: "points",
-      description: "description",
-      labelIds: "étiquettes",
-    },
-    roles: {
-      owner: "propriétaire",
-      admin: "administrateur",
-      member: "membre",
-      viewer: "lecteur",
-    },
-  },
+// The words of the `condition` param of `workflow.errors.condition-failed`.
+const conditionsEn = {
+  "workflow.condition.requiredField": '"{field}" must be filled in',
+  "workflow.condition.childrenDone":
+    "every sub-issue must be done or cancelled",
+  "workflow.condition.role": "only these roles may do it: {roles}",
+  "workflow.field.assigneeId": "assignee",
+  "workflow.field.dueDate": "due date",
+  "workflow.field.startDate": "start date",
+  "workflow.field.priority": "priority",
+  "workflow.field.points": "points",
+  "workflow.field.description": "description",
+  "workflow.field.labelIds": "labels",
+  "workflow.role.owner": "owner",
+  "workflow.role.admin": "admin",
+  "workflow.role.member": "member",
+  "workflow.role.viewer": "viewer",
 };
+
+const conditionsFr: Record<keyof typeof conditionsEn, string> = {
+  "workflow.condition.requiredField":
+    "le champ « {field} » doit être renseigné",
+  "workflow.condition.childrenDone":
+    "tous les sous-tickets doivent être terminés ou annulés",
+  "workflow.condition.role": "seuls ces rôles le peuvent : {roles}",
+  "workflow.field.assigneeId": "responsable",
+  "workflow.field.dueDate": "échéance",
+  "workflow.field.startDate": "date de début",
+  "workflow.field.priority": "priorité",
+  "workflow.field.points": "points",
+  "workflow.field.description": "description",
+  "workflow.field.labelIds": "étiquettes",
+  "workflow.role.owner": "propriétaire",
+  "workflow.role.admin": "administrateur",
+  "workflow.role.member": "membre",
+  "workflow.role.viewer": "lecteur",
+};
+
+export const conditionTexts = { en: conditionsEn, fr: conditionsFr };
 
 // The text of the workflow module's error codes, in each language; merged into
 // `texts` by `texts.ts`.

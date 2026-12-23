@@ -1,4 +1,4 @@
-import { unshipped } from "../../../core/languages/languages.rules";
+import { unshipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
 import { wantedProject } from "../../../core/shared/ids";
 import { isShipped } from "../../../i18n/shipped";

@@ -3178,6 +3178,7 @@ type Query {
   Needs `sprint:read`. 404 `projects.errors.not-found`.
   """
   sprints(projectId: ID!, states: [SprintState!]): [Sprint!]!
+  textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
   """Whether the organisation is linked to chronix. Needs `time:read`."""
   timeLink: TimeLink!
   """
@@ -3566,6 +3567,17 @@ type Subscription {
   Every change on the client requests of the organisation, whatever the project: a new request, a message, a state change. Needs `issue:write`.
   """
   requestsChanged: RequestsEvent!
+}
+
+type TextCatalogue {
+  entries: JSONObject!
+  language: Locale!
+  version: String!
+}
+
+enum TextScope {
+  app
+  widget
 }
 
 """A time of day with its offset, such as 10:15:30Z (RFC 3339 full-time)."""
