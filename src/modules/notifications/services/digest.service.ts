@@ -2,7 +2,7 @@ import type { Address, Mailer } from "@softistx/mail";
 import { realtime } from "../../../config/redis";
 import type { Locale } from "../../../i18n/locale";
 import { digestMail } from "../notifications.mail";
-import type { NotificationsMongo } from "./notifications.service";
+import type { NotificationsMongo } from "./notices.service";
 
 // How long after a notification the member's digest is mailed: what they read
 // meanwhile is left out.

@@ -16,3 +16,17 @@ export const notificationDigest = defineQueue({
   keepCompleted: false,
   keepFailed: "7d",
 });
+
+// Hands over to the notice centre the rows a crash left behind.
+export const notificationHandOverSweep = defineQueue({
+  name: "notification-hand-over-sweep",
+  schema: z.object({}),
+  attempts: 3,
+  backoff: { base: "30s", max: "5m" },
+  timeout: "5m",
+  keepCompleted: false,
+  keepFailed: "7d",
+  schedules: {
+    frequent: { cron: "*/5 * * * *", timezone: "UTC", data: {} },
+  },
+});

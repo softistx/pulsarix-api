@@ -1243,7 +1243,7 @@ type Dashboard {
   moves at midnight. 400 `validation.errors.invalid-input` on `first` or `after`.
   """
   assigned(after: String, first: Int = 8): AssignedIssueConnection!
-  """The viewer's inbox, `latest` notifications (1 to 20, default 5)."""
+  """The viewer's inbox, `latest` notices (1 to 20, default 5)."""
   inbox(latest: Int = 5): DashboardInbox!
   """
   Every active project the viewer reads, by name, with its figures (zeros included). Needs `project:read` and `issue:read`.
@@ -1265,7 +1265,7 @@ The viewer's notifications for Home: how many are unread, and the newest
 unread ones (the newest of all when none is unread).
 """
 type DashboardInbox {
-  latest: [Notification!]!
+  latest: [Notice!]! @listSize(assumedSize: 5)
   unread: Int!
 }
 
@@ -1274,6 +1274,11 @@ scalar Date @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339#section-5.
 
 """An instant: an RFC 3339 date-time with its offset."""
 scalar DateTime @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339")
+
+type DisabledChannel {
+  channel: NotificationChannel!
+  type: String!
+}
 
 """An ISO 8601 duration, such as P1DT2H or PT0.5S."""
 scalar Duration @specifiedBy(url: "https://www.iso.org/iso-8601-date-and-time-format.html")
@@ -2072,6 +2077,16 @@ A MAC address: six hex pairs separated by colons (not the IEEE hyphen form).
 """
 scalar MAC
 
+type MailDigest {
+  hour: String!
+  timeZone: String!
+}
+
+input MailDigestInput {
+  hour: String!
+  timeZone: String!
+}
+
 """
 A person who works in the request's organisation: an account with one role there.
 """
@@ -2461,11 +2476,15 @@ type Mutation {
   """
   logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID!): LoggedTime!
   """
-  Marks the given notifications of the viewer as read (an unknown or foreign
-  id is ignored; at most 200), or every unread one when `ids` is left out.
-  Answers the unread count left. Needs organisation membership.
+  Marks the given notices of the viewer as read (an unknown or foreign id is
+  ignored; at most 100), or every unread one when `ids` is left out. Answers how
+  many it marked. Needs organisation membership.
   """
-  markNotificationsRead(ids: [ID!]): Int!
+  markNoticesRead(ids: [ID!] @constraint(maxItems: 100)): Int!
+  """
+  Records that the viewer saw their notices up to `upTo`. Needs organisation membership.
+  """
+  markNoticesSeen(upTo: DateTime!): Boolean!
   """
   Puts the issue in a status, right after `beforeId` and right before
   `afterId` (the issues that end up above and below it; both optional, both in
@@ -2808,6 +2827,13 @@ type Mutation {
   """
   updateLabel(id: ID!, input: UpdateLabelInput!, projectId: ID!): Label!
   """
+  Changes what is given; a `quietHours` or `mailDigest` of null removes it.
+  400 `notifications.errors.unknown-type`, `notifications.errors.channel-locked`
+  (in-app is always on) or `notifications.errors.invalid-preferences`. Needs
+  organisation membership.
+  """
+  updateNotificationPreferences(mailDigest: MailDigestInput, preferences: [NotificationPreferenceInput!] @constraint(maxItems: 40), quietHours: QuietHoursInput, showPreviews: Boolean): NotificationPreferences!
+  """
   Changes the name or the time zone of the request's organisation. Needs
   `organisation:manage` (admin, owner): 403 `auth.errors.forbidden` otherwise.
   """
@@ -2907,20 +2933,24 @@ scalar NonPositiveFloat
 scalar NonPositiveInt
 
 """
-A notification of the viewer, in the organisation of `x-organization-id`. The
-issue's key and title are those at the time, so the row reads after the issue
-is gone.
+A notice of the viewer, in the organisation of `x-organization-id`. `title`,
+`body` and `href` are worded in the request's language. The issue's key and
+title are those at the time, so the row reads after the issue is gone.
 """
-type Notification {
+type Notice {
   """
-  The journal row (`activity`) the notification comes from; null for an automation that no change set off (a due date, a sprint).
+  The journal row the notice comes from; null for an automation that no change set off.
   """
   activityId: ID
   """Who did it (never the viewer)."""
   actorId: ID!
+  """The issue's title."""
+  body: String
   """The comment, for a mention."""
   commentId: ID
   createdAt: DateTime!
+  """The web app's path of the issue."""
+  href: String!
   id: ID!
   issueId: ID!
   issueKey: String!
@@ -2929,13 +2959,34 @@ type Notification {
   projectId: ID!
   """When the viewer read it; null while unread."""
   readAt: DateTime
+  title: String!
+  """The kind, as the preferences name it: the value of `kind`."""
+  type: String!
 }
 
-type NotificationConnection {
-  """Pass it as `after` for the next page; null on the last."""
+type NoticeConnection {
+  edges: [NoticeEdge!]! @listSize(assumedSize: 20)
+  pageInfo: NoticePageInfo!
+  """What `markNoticesSeen` recorded last."""
+  seenUpTo: DateTime
+  """How many notices the viewer has not read."""
+  unreadCount: Int!
+}
+
+type NoticeEdge {
+  cursor: String!
+  node: Notice!
+}
+
+type NoticePageInfo {
   endCursor: String
   hasNextPage: Boolean!
-  nodes: [Notification!]!
+}
+
+enum NotificationChannel {
+  IN_APP
+  MAIL
+  PUSH
 }
 
 """A new notification of the viewer, and their unread count."""
@@ -2966,6 +3017,37 @@ enum NotificationKind {
   mention
   """An issue the viewer watches changed or was commented."""
   watchedChange
+}
+
+type NotificationPreference {
+  channel: NotificationChannel!
+  enabled: Boolean!
+  type: String!
+}
+
+input NotificationPreferenceInput {
+  channel: NotificationChannel!
+  enabled: Boolean!
+  type: String!
+}
+
+"""
+What the viewer chose, and the default for the rest. The mail and push choices
+are kept for the delivery through these channels: until then the only mail is
+the digest of the unread notifications, which they do not change.
+"""
+type NotificationPreferences {
+  disabledChannels: [DisabledChannel!]! @listSize(assumedSize: 1)
+  mailDigest: MailDigest
+  preferences: [NotificationPreference!]! @listSize(assumedSize: 21)
+  push: PushAvailability!
+  quietHours: QuietHours
+  showPreviews: Boolean!
+}
+
+"""The viewer read notices, here or elsewhere."""
+type NotificationsReadEvent {
+  unreadCount: Int!
 }
 
 """A MongoDB ObjectId: 24 hexadecimal digits."""
@@ -3139,6 +3221,13 @@ enum PublicState {
   resolved
 }
 
+type PushAvailability {
+  """False until Web Push is configured."""
+  available: Boolean!
+  kid: String
+  publicKey: String
+}
+
 type Query {
   """
   The journal of a project or of one issue (exactly one of `projectId` and
@@ -3243,11 +3332,13 @@ type Query {
   """
   myOrganisations: [MyOrganisation!]!
   """
-  The viewer's own notifications, newest first, paged by cursor (`first` 1 to
-  100, default 50); `unread: true` keeps the unread ones. Needs organisation
+  The viewer's own notices, newest first, paged by cursor (`first` 1 to 50,
+  default 20); `unread: true` keeps the unread ones. Needs organisation
   membership.
   """
-  notifications(after: String, first: Int = 50, unread: Boolean): NotificationConnection!
+  notices(after: String, first: Int! = 20 @constraint(min: 1, max: 50), unread: Boolean): NoticeConnection!
+  """The viewer's notification preferences. Needs organisation membership."""
+  notificationPreferences: NotificationPreferences!
   """
   The organisation the request names in `x-organization-id` (its id or slug).
   Any member. 401 `auth.errors.unauthenticated`, 400
@@ -3300,10 +3391,6 @@ type Query {
   """This month's usage. Needs `organisation:manage`."""
   translationUsage: TranslationUsage!
   """
-  How many notifications the viewer has not read. Needs organisation membership.
-  """
-  unreadNotificationCount: Int!
-  """
   The last `last` closed sprints of a project (6 by default, 1 to 50) and their
   mean completed points. Needs `sprint:read`. 404 `projects.errors.not-found`.
   """
@@ -3320,6 +3407,18 @@ type Query {
   The runs of a project's transitions, newest first (`first` 1 to 100, default 50). Needs `project:read`.
   """
   workflowRuns(after: String, first: Int = 50, projectId: ID!): WorkflowRunConnection!
+}
+
+type QuietHours {
+  end: String!
+  start: String!
+  timeZone: String!
+}
+
+input QuietHoursInput {
+  end: String!
+  start: String!
+  timeZone: String!
 }
 
 """A CSS rgb() color, such as rgb(255, 0, 0)."""
@@ -3681,6 +3780,8 @@ type Subscription {
   issueChanged(issueId: ID!): IssueEvent!
   """The viewer's own notifications. Needs organisation membership."""
   notificationReceived: NotificationEvent!
+  """The viewer marked notices read. Needs organisation membership."""
+  notificationsRead: NotificationsReadEvent!
   """
   Issues of a project created, updated, moved or deleted. Needs `issue:read`; 404 `projects.errors.not-found`.
   """

@@ -15,16 +15,27 @@ enum NotificationKind {
   automation
 }
 
+enum NotificationChannel {
+  IN_APP
+  PUSH
+  MAIL
+}
+
 """
-A notification of the viewer, in the organisation of `x-organization-id`. The
-issue's key and title are those at the time, so the row reads after the issue
-is gone.
+A notice of the viewer, in the organisation of `x-organization-id`. `title`,
+`body` and `href` are worded in the request's language. The issue's key and
+title are those at the time, so the row reads after the issue is gone.
 """
-type Notification {
+type Notice {
   id: ID!
+  "The kind, as the preferences name it: the value of `kind`."
+  type: String!
   kind: NotificationKind!
-  "The journal row (`activity`) the notification comes from; null for an automation that no change set off (a due date, a sprint)."
-  activityId: ID
+  title: String!
+  "The issue's title."
+  body: String
+  "The web app's path of the issue."
+  href: String!
   projectId: ID!
   issueId: ID!
   issueKey: String!
@@ -33,38 +44,126 @@ type Notification {
   actorId: ID!
   "The comment, for a mention."
   commentId: ID
+  "The journal row the notice comes from; null for an automation that no change set off."
+  activityId: ID
   "When the viewer read it; null while unread."
   readAt: DateTime
   createdAt: DateTime!
 }
 
-type NotificationConnection {
-  nodes: [Notification!]!
-  "Pass it as `after` for the next page; null on the last."
-  endCursor: String
+type NoticeEdge {
+  cursor: String!
+  node: Notice!
+}
+
+type NoticePageInfo {
   hasNextPage: Boolean!
+  endCursor: String
+}
+
+type NoticeConnection {
+  edges: [NoticeEdge!]! @listSize(assumedSize: 20)
+  pageInfo: NoticePageInfo!
+  "How many notices the viewer has not read."
+  unreadCount: Int!
+  "What `markNoticesSeen` recorded last."
+  seenUpTo: DateTime
+}
+
+type PushAvailability {
+  "False until Web Push is configured."
+  available: Boolean!
+  publicKey: String
+  kid: String
+}
+
+type NotificationPreference {
+  type: String!
+  channel: NotificationChannel!
+  enabled: Boolean!
+}
+
+type QuietHours {
+  start: String!
+  end: String!
+  timeZone: String!
+}
+
+input QuietHoursInput {
+  start: String!
+  end: String!
+  timeZone: String!
+}
+
+type MailDigest {
+  hour: String!
+  timeZone: String!
+}
+
+input MailDigestInput {
+  hour: String!
+  timeZone: String!
+}
+
+type DisabledChannel {
+  type: String!
+  channel: NotificationChannel!
+}
+
+"""
+What the viewer chose, and the default for the rest. The mail and push choices
+are kept for the delivery through these channels: until then the only mail is
+the digest of the unread notifications, which they do not change.
+"""
+type NotificationPreferences {
+  preferences: [NotificationPreference!]! @listSize(assumedSize: 21)
+  showPreviews: Boolean!
+  disabledChannels: [DisabledChannel!]! @listSize(assumedSize: 1)
+  quietHours: QuietHours
+  mailDigest: MailDigest
+  push: PushAvailability!
+}
+
+input NotificationPreferenceInput {
+  type: String!
+  channel: NotificationChannel!
+  enabled: Boolean!
 }
 
 type Query {
   """
-  The viewer's own notifications, newest first, paged by cursor (`first` 1 to
-  100, default 50); `unread: true` keeps the unread ones. Needs organisation
+  The viewer's own notices, newest first, paged by cursor (`first` 1 to 50,
+  default 20); `unread: true` keeps the unread ones. Needs organisation
   membership.
   """
-  notifications(
-    unread: Boolean
-    first: Int = 50
+  notices(
+    first: Int! = 20 @constraint(min: 1, max: 50)
     after: String
-  ): NotificationConnection!
-  "How many notifications the viewer has not read. Needs organisation membership."
-  unreadNotificationCount: Int!
+    unread: Boolean
+  ): NoticeConnection!
+  "The viewer's notification preferences. Needs organisation membership."
+  notificationPreferences: NotificationPreferences!
 }
 
 type Mutation {
   """
-  Marks the given notifications of the viewer as read (an unknown or foreign
-  id is ignored; at most 200), or every unread one when `ids` is left out.
-  Answers the unread count left. Needs organisation membership.
+  Marks the given notices of the viewer as read (an unknown or foreign id is
+  ignored; at most 100), or every unread one when `ids` is left out. Answers how
+  many it marked. Needs organisation membership.
   """
-  markNotificationsRead(ids: [ID!]): Int!
+  markNoticesRead(ids: [ID!] @constraint(maxItems: 100)): Int!
+  "Records that the viewer saw their notices up to `upTo`. Needs organisation membership."
+  markNoticesSeen(upTo: DateTime!): Boolean!
+  """
+  Changes what is given; a `quietHours` or `mailDigest` of null removes it.
+  400 `notifications.errors.unknown-type`, `notifications.errors.channel-locked`
+  (in-app is always on) or `notifications.errors.invalid-preferences`. Needs
+  organisation membership.
+  """
+  updateNotificationPreferences(
+    preferences: [NotificationPreferenceInput!] @constraint(maxItems: 40)
+    showPreviews: Boolean
+    quietHours: QuietHoursInput
+    mailDigest: MailDigestInput
+  ): NotificationPreferences!
 }

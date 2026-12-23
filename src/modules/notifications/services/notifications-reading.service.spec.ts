@@ -5,9 +5,10 @@ import {
   AddComment,
   Count,
   List,
+  type Listed,
   MarkRead,
   mention,
-  type Row,
+  rowsOf,
   setup,
 } from "~/notifications";
 
@@ -29,35 +30,35 @@ describe("notifications", () => {
     });
     const asAda = as(ada.token);
 
-    const page = await asAda.call<{
-      notifications: {
-        nodes: Row[];
-        endCursor: string | null;
-        hasNextPage: boolean;
-      };
-    }>(List, { first: 2 });
-    expect(page.notifications.nodes).toHaveLength(2);
-    expect(page.notifications.hasNextPage).toBe(true);
-    const rest = await asAda.call<{
-      notifications: { nodes: Row[]; hasNextPage: boolean };
-    }>(List, { first: 2, after: page.notifications.endCursor });
-    expect(rest.notifications.nodes).toHaveLength(1);
-    expect(rest.notifications.hasNextPage).toBe(false);
+    const page = await asAda.call<Listed>(List, { first: 2 });
+    expect(rowsOf(page)).toHaveLength(2);
+    expect(page.notices.pageInfo.hasNextPage).toBe(true);
+    const rest = await asAda.call<Listed>(List, {
+      first: 2,
+      after: page.notices.pageInfo.endCursor,
+    });
+    expect(rowsOf(rest)).toHaveLength(1);
+    expect(rest.notices.pageInfo.hasNextPage).toBe(false);
 
-    const [first] = page.notifications.nodes;
+    const [first] = rowsOf(page);
     const [bobs] = await inbox(bob.token);
     // Marking one's own, and Bob's id (ignored), leaves two unread.
-    const left = await asAda.call<{ markNotificationsRead: number }>(MarkRead, {
+    const one = await asAda.call<{ markNoticesRead: number }>(MarkRead, {
       ids: [first?.id, bobs?.id],
     });
-    expect(left.markNotificationsRead).toBe(2);
+    expect(one.markNoticesRead).toBe(1);
     expect((await inbox(ada.token, true)).map((row) => row.id)).not.toContain(
       first?.id,
     );
     expect(await inbox(bob.token, true)).toHaveLength(1);
 
-    const all = await asAda.call<{ markNotificationsRead: number }>(MarkRead);
-    expect(all.markNotificationsRead).toBe(0);
+    // An empty list marks nothing; no list marks every unread one.
+    const none = await asAda.call<{ markNoticesRead: number }>(MarkRead, {
+      ids: [],
+    });
+    expect(none.markNoticesRead).toBe(0);
+    const all = await asAda.call<{ markNoticesRead: number }>(MarkRead);
+    expect(all.markNoticesRead).toBe(2);
     expect(await inbox(ada.token, true)).toEqual([]);
     expect(await inbox(ada.token)).toHaveLength(3);
     // Read ones keep their time.

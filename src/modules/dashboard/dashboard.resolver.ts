@@ -6,6 +6,7 @@ import {
   requireViewer,
 } from "../../core/access";
 import { dayIn, startOfDayIn } from "../../core/shared/days";
+import { viewerNotices } from "../notifications/public";
 import {
   assignedPage,
   DEFAULT_FIRST,
@@ -35,8 +36,8 @@ export const dashboardResolvers: Resolvers = {
       await requirePermission(ctx, "issue:read");
       return assignedPage(parent, first ?? DEFAULT_FIRST, after) as never;
     },
-    inbox: (parent, { latest }) =>
-      inboxOf(parent, latest ?? DEFAULT_LATEST) as never,
+    inbox: async (_, { latest }, ctx) =>
+      inboxOf(await viewerNotices(ctx), latest ?? DEFAULT_LATEST) as never,
     projects: async (parent, _, ctx) => {
       await requirePermission(ctx, "project:read");
       await requirePermission(ctx, "issue:read");

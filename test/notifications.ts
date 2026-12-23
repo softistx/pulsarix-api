@@ -1,5 +1,11 @@
+import type { ObjectId } from "mongodb";
 import { type AuthApp, memberWith, ownerWithOrganisation } from "~/auth";
 import { subscribe } from "~/sse";
+import { coreMongo, tenancy } from "../src/config/db";
+import {
+  handOver,
+  type NotificationsMongo,
+} from "../src/modules/notifications/services";
 
 export const CreateProject = `mutation($input: CreateProjectInput!) {
   createProject(input: $input) { id }
@@ -17,14 +23,14 @@ export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $pr
 export const EditComment = `mutation($id: ID!, $input: EditCommentInput!, $projectId: ID!) {
   editComment(id: $id, input: $input, projectId: $projectId) { id }
 }`;
-export const List = `query($unread: Boolean, $first: Int, $after: String) {
-  notifications(unread: $unread, first: $first, after: $after) {
-    nodes { id kind activityId issueKey issueTitle actorId commentId readAt }
-    endCursor hasNextPage
+export const List = `query($unread: Boolean, $first: Int! = 20, $after: String) {
+  notices(unread: $unread, first: $first, after: $after) {
+    edges { node { id kind activityId issueKey issueTitle actorId commentId readAt } }
+    pageInfo { endCursor hasNextPage }
   }
 }`;
-export const Count = `query { unreadNotificationCount }`;
-export const MarkRead = `mutation($ids: [ID!]) { markNotificationsRead(ids: $ids) }`;
+export const Count = `query { notices(first: 1) { unreadCount } }`;
+export const MarkRead = `mutation($ids: [ID!]) { markNoticesRead(ids: $ids) }`;
 export const Live = `subscription { notificationReceived { notificationId kind unreadCount } }`;
 
 export interface Row {
@@ -36,6 +42,28 @@ export interface Row {
   actorId: string;
   commentId: string | null;
   readAt: string | null;
+}
+
+export interface Listed {
+  notices: {
+    edges: { node: Row }[];
+    pageInfo: { endCursor: string | null; hasNextPage: boolean };
+  };
+}
+export interface Counted {
+  notices: { unreadCount: number };
+}
+export const rowsOf = ({ notices }: Listed) =>
+  notices.edges.map((edge) => edge.node);
+
+// Hands over rows a spec wrote by hand, in the order given.
+export async function handOverRows(organisationId: string, ids: ObjectId[]) {
+  const mongo = (await tenancy.databaseOf(
+    organisationId,
+  )) as unknown as NotificationsMongo;
+  for (const id of ids) {
+    await handOver({ core: coreMongo, mongo, organisationId }, id);
+  }
 }
 
 export const mention = (id: string, label = "x") => `Hello @[${label}](${id})`;
@@ -58,11 +86,7 @@ export async function setup(kit: AuthApp) {
   const ada = await memberWith(kit, organisation.id, owner.token, "member");
   const bob = await memberWith(kit, organisation.id, owner.token, "member");
   const inbox = async (token: string, unread = false) =>
-    (
-      await as(token).call<{
-        notifications: { nodes: Row[]; endCursor: string | null };
-      }>(List, { unread })
-    ).notifications.nodes;
+    rowsOf(await as(token).call<Listed>(List, { unread }));
   const live = (token: string) =>
     subscribe<{
       notificationReceived: {

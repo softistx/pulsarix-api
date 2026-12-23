@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import { DAY, Dashboard, type DashboardData, setup } from "~/dashboard";
 import { codeOf } from "~/http";
+import { handOverRows } from "~/notifications";
 
 type Page = DashboardData["dashboard"]["assigned"];
 
@@ -161,8 +162,15 @@ describe("dashboard inbox", () => {
       _id: new ObjectId(),
       dedupeKey: `spec:${n}`,
       readAt: n < 3 ? new Date() : null,
+      createdAt: new Date(template.createdAt.getTime() + n + 1),
+      handedAt: null,
+      claimedAt: null,
     }));
     await t.mongo.db.notifications.raw.insertMany(rows as never);
+    await handOverRows(
+      t.organisation.id,
+      rows.map((row) => row._id),
+    );
     const unread = [
       template._id,
       ...rows.filter((r) => !r.readAt).map((r) => r._id),
@@ -177,7 +185,7 @@ describe("dashboard inbox", () => {
       unread.slice(0, 5),
     );
 
-    await t.asOwner.call(`mutation { markNotificationsRead }`);
+    await t.asOwner.call(`mutation { markNoticesRead }`);
     const read = (await t.asOwner.call<DashboardData>(Dashboard, { latest: 4 }))
       .dashboard.inbox;
     expect(read.unread).toBe(0);

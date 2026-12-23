@@ -17,7 +17,10 @@ import {
   startReporterMailWorker,
   startRetentionWorker,
 } from "./modules/intake/public";
-import { startDigestWorker } from "./modules/notifications/public";
+import {
+  startDigestWorker,
+  startHandOverWorker,
+} from "./modules/notifications/public";
 import { startSnapshotWorker } from "./modules/sprints/public";
 import { startWorkflowWorker } from "./modules/workflow/public";
 
@@ -55,6 +58,7 @@ if (mailTransport.kind === "bumail") {
 }
 
 await startDigestWorker();
+await startHandOverWorker(tenancy);
 await startAutomationWorker();
 await startWorkflowWorker();
 await startTranslationWorker(serverTranslation);

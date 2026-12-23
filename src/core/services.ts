@@ -45,6 +45,8 @@ export function services(deps: {
     // business module checks that an account it is given belongs there).
     roleOf: (organisationId: string, accountId: string) =>
       deps.auth.membership.roleOf(organisationId, accountId),
+    // The accounts of these ids, for their stored names.
+    accountsOf: (ids: string[]) => deps.auth.accounts.user.findMany(ids),
     // Anonymous, from a mail's link.
     acceptance: new AcceptanceService(deps.core, deps.auth),
     // Built once a guard resolved the organisation (src/core/access/guards.ts),

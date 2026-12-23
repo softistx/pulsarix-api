@@ -201,6 +201,9 @@ There is no migration script; the schema is synced in two places, and the data m
   turns healthy over a half-migrated organisation. A new organisation is migrated by `provision`.
   The migrations only grow (AGENTS.md); the first, `2026-11-21-issue-types`, types the issues
   stored before the types (Task, Bug by a "Bug" label, Sub-task by a parent).
+  `2026-12-23-notice-history` copies each organisation's notifications into the core
+  database's `notifyNotices` (idempotent, delivers nothing, deletes nothing). A row an old
+  instance writes after it ran stays out of the centre.
 
 - **The core database at every boot.** `src/server.ts` calls `syncCoreAtBoot`
   (`src/config/core-sync.ts`) before the API listens: `coreMongo.sync()` (the

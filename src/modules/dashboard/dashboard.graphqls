@@ -30,7 +30,7 @@ unread ones (the newest of all when none is unread).
 """
 type DashboardInbox {
   unread: Int!
-  latest: [Notification!]!
+  latest: [Notice!]! @listSize(assumedSize: 5)
 }
 
 """
@@ -63,7 +63,7 @@ type Dashboard {
   moves at midnight. 400 `validation.errors.invalid-input` on `first` or `after`.
   """
   assigned(first: Int = 8, after: String): AssignedIssueConnection!
-  "The viewer's inbox, `latest` notifications (1 to 20, default 5)."
+  "The viewer's inbox, `latest` notices (1 to 20, default 5)."
   inbox(latest: Int = 5): DashboardInbox!
   "Every active project the viewer reads, by name, with its figures (zeros included). Needs `project:read` and `issue:read`."
   projects: [ProjectFigures!]!

@@ -3,21 +3,17 @@ import { scoped } from "./notifications.resolver-support";
 
 export const notificationsResolvers: Resolvers = {
   Query: {
-    notifications: async (_, { unread, first, after }, ctx) =>
-      (await scoped(ctx)).list(unread, first, after),
-    unreadNotificationCount: async (_, __, ctx) =>
-      (await scoped(ctx)).unreadCount(),
+    notices: async (_, { first, after, unread }, ctx) =>
+      (await scoped(ctx)).list({ first, after, unread }),
+    notificationPreferences: async (_, __, ctx) =>
+      (await scoped(ctx)).preferences(),
   },
   Mutation: {
-    markNotificationsRead: async (_, { ids }, ctx) =>
+    markNoticesRead: async (_, { ids }, ctx) =>
       (await scoped(ctx)).markRead(ids),
-  },
-  Notification: {
-    id: (notification) => notification.id,
-    activityId: (notification) =>
-      notification.activityId?.toHexString() ?? null,
-    projectId: (notification) => notification.projectId.toHexString(),
-    issueId: (notification) => notification.issueId.toHexString(),
-    commentId: (notification) => notification.commentId?.toHexString() ?? null,
+    markNoticesSeen: async (_, { upTo }, ctx) =>
+      (await scoped(ctx)).markSeen(upTo),
+    updateNotificationPreferences: async (_, input, ctx) =>
+      (await scoped(ctx)).updatePreferences(input),
   },
 };

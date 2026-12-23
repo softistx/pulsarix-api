@@ -4,6 +4,7 @@ import { formsTexts } from "./texts.forms";
 import { glossaryTexts } from "./texts.glossary";
 import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
+import { noticesTexts } from "./texts.notices";
 import { projectsTexts } from "./texts.projects";
 import { sprintsTexts } from "./texts.sprints";
 import { workflowTexts } from "./texts.workflow";
@@ -14,6 +15,7 @@ import { workflowTexts } from "./texts.workflow";
 export const texts: Record<string, Record<string, string>> = {
   en: {
     ...intakeTexts.en,
+    ...noticesTexts.en,
     ...projectsTexts.en,
     ...issuesTexts.en,
     ...fieldsTexts.en,
@@ -127,6 +129,7 @@ export const texts: Record<string, Record<string, string>> = {
   },
   fr: {
     ...intakeTexts.fr,
+    ...noticesTexts.fr,
     ...projectsTexts.fr,
     ...issuesTexts.fr,
     ...fieldsTexts.fr,
