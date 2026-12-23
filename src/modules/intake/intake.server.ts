@@ -4,7 +4,7 @@ import { type AppTenancy, coreMongo } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
-import { logTransportCode } from "../../mail/bumail";
+import { unlessRefused } from "../../mail/refusal";
 import type { Media } from "../attachments/public";
 import { serverTicketSecret } from "./intake.secret";
 import {
@@ -109,12 +109,11 @@ export function startReporterMailWorker(
     secret: unsubscribeSecret(serverTicketSecret()),
   };
   const worker = queue.work(async ({ data }) => {
-    try {
-      await sendReporterMail(deps, data);
-    } catch (error) {
-      logTransportCode(log, "reporter mail failed", error);
-      throw error;
-    }
+    await unlessRefused(
+      () => sendReporterMail(deps, data),
+      log,
+      "reporter mail failed",
+    );
   });
   worker.on("error", (error) => log("reporter mail worker", error));
   return worker;
