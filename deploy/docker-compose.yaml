@@ -620,3 +620,10 @@ services:
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui.tls=${TRAEFIK_USE_TLS:-true}
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui.service=${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui
       - traefik.http.services.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui.loadbalancer.server.port=3000
+      # A deploy stops one of the two UI containers while the other serves
+      # (deploy/standby.ts): a request that met a backend no longer listening is
+      # tried once more. Traefik retries only when nothing of the request
+      # reached a backend, so none is replayed.
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui.middlewares=${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui-retry
+      - traefik.http.middlewares.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui-retry.retry.attempts=2
+      - traefik.http.middlewares.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-ui-retry.retry.initialinterval=100ms

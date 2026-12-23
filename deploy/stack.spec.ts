@@ -137,6 +137,17 @@ describe("docker-compose.yaml", () => {
       expect(compose.services[name]?.labels).toContain("traefik.enable=false");
   });
 
+  test("the UI router retries once on a backend that stopped listening", () => {
+    const labels = compose.services["ui"]?.labels ?? [];
+    const name = `${v("STACK_PREFIX:+" + v("STACK_PREFIX") + "-")}pulsarix-ui`;
+    expect(labels).toContain(
+      `traefik.http.routers.${name}.middlewares=${name}-retry`,
+    );
+    expect(labels).toContain(
+      `traefik.http.middlewares.${name}-retry.retry.attempts=2`,
+    );
+  });
+
   test("the UI serves the widget's dist: WIDGET_DIST_DIR set, the dist mounted read only and never created empty", () => {
     const ui = compose.services["ui"];
     expect(ui?.environment?.["WIDGET_DIST_DIR"]).toBe("/widget");

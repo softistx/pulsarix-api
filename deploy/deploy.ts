@@ -4,7 +4,7 @@
  * idempotently: git pull the checkout, build the images here (there is no
  * registry), `up --wait` until every service is healthy. A rerun with nothing
  * changed pulls nothing, rebuilds from cache and recreates no container; only
- * the health wait does work. Migrations are not a step: the API creates each
+ * the health wait does work (with --ui, a standby UI also starts and goes). Migrations are not a step: the API creates each
  * database's validators and indexes on first use (MONGO_AUTO_SYNC).
  *
  *   bun deploy/deploy.ts [--env deploy/.env] [--prefix staging]
@@ -17,7 +17,9 @@
  *   --prefix   STACK_PREFIX, overriding the file (a second stack)
  *   --no-pull  skip `git pull` (a checkout on a feature branch)
  *   --ui       also build and start pulsarix-ui (compose profile `ui`); refused
- *              without the captcha secret file (docs/deployment.md)
+ *              without the captcha secret file (docs/deployment.md). When a
+ *              UI already runs, a standby container of the new image serves
+ *              while it is replaced (standby.ts)
  *   --widget   deploy the widget bundle only (no stack step): pull and install
  *              pulsarix-widget, build it in a scratch copy, copy the result into
  *              the served `dist` in place (the UI container's bind mount keeps
@@ -93,6 +95,7 @@ import {
   renderPlan,
   staleImages,
 } from "./plan";
+import { rollout } from "./rollout";
 import {
   expectsIconSheet,
   ICON_SHEET,
@@ -271,36 +274,10 @@ if (options.ui) {
   await $`docker ${captchaSecretChownArgs(stack.values, stack.namePrefix)}`;
 }
 
-step("up", "");
-await stack.compose(
-  ...profile,
-  "up",
-  "-d",
-  "--remove-orphans",
-  "--wait",
-  "--wait-timeout",
-  timeout,
-);
-
-// A rotated key replaces the file by rename: the bind mount of a running
-// container still points to the old inode and `up -d` sees no change, so the
-// api (and with --ui the ui, which mounts it too) is recreated whenever the key
-// file exists. The file is only tested, never read.
-if (bumailKeyExists(stack.values)) {
-  for (const service of options.ui ? ["api", "ui"] : ["api"]) {
-    step("recreate", `${service}, to mount the current bumail key file`);
-    await stack.compose(
-      ...profile,
-      "up",
-      "-d",
-      "--force-recreate",
-      "--no-deps",
-      "--wait",
-      "--wait-timeout",
-      timeout,
-      service,
-    );
-  }
+try {
+  await rollout({ stack, profile, ui: options.ui, timeout, step });
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error));
 }
 
 await stack.compose(

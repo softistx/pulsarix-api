@@ -154,8 +154,8 @@ mkdir -p deploy/secrets
 
 `deploy.ts --ui` (and its `--dry-run`) refuses to go on without it, and hands it to the image's user
 (uid 1000), mode 0600, as it does the bumail key. A deploy without `--ui` does not need it. To rotate
-it, write a new file beside it, rename it over the old one and deploy with `--ui`; the `ui` is
-recreated with the bumail key, else `docker restart pulsarix-ui`.
+it, write a new file beside it, rename it over the old one and run `docker restart pulsarix-ui`
+(a deploy recreates the `ui` only when the bumail key file or its configuration changed).
 
 ## Migrations
 
@@ -195,6 +195,37 @@ There is no migration script; the schema is synced in two places, and the data m
   `issues_assigneeIdStatusId`): each organisation builds them on its first request after the
   deploy, no step to run.
 
+## Deploying the UI without downtime
+
+The stack has one `ui` container, so replacing it in place leaves Traefik with no backend until the
+new one is healthy. With `--ui`, and a UI container already running, `deploy.ts` therefore:
+
+1. brings the API and its dependencies up first, and checks the API's bumail key mount;
+2. starts `pulsarix-ui-standby` (`compose run -d --no-deps`, with the stack's prefix): the new image
+   with the service's labels, networks, limits and healthcheck, so Traefik adds it as a second server
+   of the UI's service once healthy. If it exits, is unhealthy or is not healthy within `--timeout`,
+   its last log lines are printed, it is removed and the deploy fails with the old UI still serving;
+3. runs the full `up`, which recreates the regular UI, then checks its bumail key mount;
+4. removes the standby once the regular UI is healthy. When a later step fails and the regular UI is
+   not healthy, the standby is **kept**, since it is the one serving: fix the cause and deploy again
+   with `--ui` (that run reuses it, then removes it). `up --remove-orphans` leaves a running standby
+   alone.
+
+With no UI running (the first deploy) none of this happens.
+
+**Memory:** the standby is a second container with the `ui` limits (512 MB, 0.5 CPU) for the time of
+the replacement, about a minute or two: keep that much free on the host.
+
+The UI router retries a request once (`retry`, 2 attempts) when the backend it picked no longer
+accepts it. Traefik retries only when nothing of the request reached a backend, so nothing is
+replayed. Traefik learns that a container stopped a moment after it did: a request sent to it in that
+instant waits for Traefik's dial timeout (30 s by default) before the retry, so it is slow, and can
+still fail. A local try saw at most one such request per stop.
+
+**When the `traefik.*` labels of the UI change** (a new host, middleware or entrypoint), Traefik
+drops a router that two containers define differently. `deploy.ts` then stops the old UI as soon as
+the standby is healthy, which leaves a few seconds of 404 instead of minutes.
+
 ## First deploy
 
 ```sh
@@ -207,7 +238,8 @@ bun deploy/deploy.ts                    # pull, build, up --wait
 1 when the env file has problems, so it is also the preflight. The build needs no registry token (the
 @softistx packages come from npmjs). Flags: `--env`, `--prefix` (a second stack), `--no-pull`, `--ui`,
 `--backup` (see "Backups"), `--timeout`. Without `--backup` the deploy prints one line saying the
-backup is off. A rerun with nothing changed recreates nothing.
+backup is off. A rerun with nothing changed recreates nothing (with `--ui`, a standby UI still
+starts and goes, see below).
 
 Every container is capped (`deploy.resources.limits`: mongo and api 1 cpu / 1G, ui, minio and
 backup 0.5 / 512M, redis 0.25 / 256M, one-shots 0.25 / 256M) because the host caps the VPS CPU.
@@ -284,9 +316,10 @@ alert keeps using `MAIL_URL`.
   (and the `ui`, see "The demo and contact forms of the UI") to
   the external network `bumail-internal` (bumail has no public API host: `BUMAIL_API_URL` defaults to
   `http://bumail-app:8090/graphql`). Before `up`, `deploy.ts` hands the file to the image's `bun`
-  user, mode 0600, through a root one-shot of the built image (no sudo), and after `up` it recreates
-  the api (and, with `--ui`, the `ui`) so a rotated key's new inode is mounted. Check the file from inside the container, never
-  as the host user.
+  user, mode 0600, through a root one-shot of the built image (no sudo). After `up` it compares the
+  inode of the mounted file with the host file's (never reading either) and recreates the api (and,
+  with `--ui`, the `ui`) only when they differ or cannot be read, so a rotated key's new inode is
+  mounted. Check the file from inside the container, never as the host user.
 - **At start-up** the API refuses to boot with `MAIL_TRANSPORT=bumail` and no key, or a key that does
   not start with `bumail_`. It then sends one probe `sendEmail` from a domain no key may use
   (`invalid.example`): `SEND_DOMAIN_FORBIDDEN` means the key stands, `UNAUTHENTICATED` (a revoked or
