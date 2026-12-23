@@ -5,12 +5,18 @@
  * - lib-cli: a flag's value and a clean exit;
  * - lib-env: the stack's env file (token, mode, parsing, compose environment);
  * - lib-bumail: the bumail service key on the host;
+ * - lib-anthropic: the Anthropic key on the host;
  * - lib-captcha: the UI's captcha secret on the host;
  * - lib-stack: the compose files, the loaded stack, the UI and Mongo helpers.
  * It lives beside the compose files because the deploy scripts are the only
  * callers: nothing else in the repository drives the stack.
  */
 
+export {
+  anthropicKeyChownArgs,
+  anthropicKeyExists,
+  anthropicKeyPath,
+} from "./lib-anthropic";
 export {
   bumailKeyChownArgs,
   bumailKeyExists,

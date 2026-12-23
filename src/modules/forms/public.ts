@@ -17,6 +17,7 @@ export { textIn } from "./rules/publication.rules";
 
 import type { TranslationSetup } from "./forms.translation-setup";
 
+export { aiTranslator } from "./forms.ai-translator";
 export {
   type TranslationSetup,
   useTranslation,

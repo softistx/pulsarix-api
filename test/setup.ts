@@ -25,6 +25,8 @@ Bun.env["MONGO_URI"] = replSet.getUri();
 delete Bun.env["MAIL_URL"];
 delete Bun.env["MAIL_TRANSPORT"];
 delete Bun.env["BUMAIL_API_KEY_FILE"];
+// No spec calls a model provider, whatever the developer's .env names.
+delete Bun.env["ANTHROPIC_API_KEY_FILE"];
 
 // The Clavix resource server `src/app.ts` builds at import (its keys are read
 // only when a request carries a token, so nothing here reaches the network).

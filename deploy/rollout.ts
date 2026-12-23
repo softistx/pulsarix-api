@@ -1,11 +1,16 @@
 /**
- * Brings the built stack up: `up --wait`, the bumail key remount and, with the
+ * Brings the built stack up: `up --wait`, the key files remount and, with the
  * UI already running, the standby of standby.ts. The docker side of both.
  */
 
 import { statSync } from "node:fs";
 import { $ } from "bun";
 import { DRAIN_MARKER } from "./drain";
+import {
+  ANTHROPIC_KEY_MOUNT,
+  anthropicKeyExists,
+  anthropicKeyPath,
+} from "./lib-anthropic";
 import {
   BUMAIL_KEY_MOUNT,
   bumailKeyExists,
@@ -33,8 +38,11 @@ function hostInode(path: string): string | undefined {
   }
 }
 
-async function mountedInode(container: string): Promise<string | undefined> {
-  const res = await $`docker exec ${container} stat -c %i ${BUMAIL_KEY_MOUNT}`
+async function mountedInode(
+  container: string,
+  mount: string,
+): Promise<string | undefined> {
+  const res = await $`docker exec ${container} stat -c %i ${mount}`
     .quiet()
     .nothrow();
   const out = res.stdout.toString().trim();
@@ -52,21 +60,40 @@ const up = (r: Rollout, ...extra: string[]) =>
     ...extra,
   );
 
+/** The key files of the host that a service mounts. */
+function mountedKeys({ values }: Stack, service: "api" | "ui") {
+  const keys = [];
+  if (bumailKeyExists(values))
+    keys.push({
+      name: "bumail",
+      path: bumailKeyPath(values),
+      mount: BUMAIL_KEY_MOUNT,
+    });
+  if (service === "api" && anthropicKeyExists(values))
+    keys.push({
+      name: "Anthropic",
+      path: anthropicKeyPath(values),
+      mount: ANTHROPIC_KEY_MOUNT,
+    });
+  return keys;
+}
+
 /**
  * A rotated key replaces the file by rename: a running container's bind mount
  * still points to the old inode and `up -d` sees no change, so a service whose
  * mount is not the current file is recreated.
  */
-async function remountKey(r: Rollout, service: "api" | "ui"): Promise<void> {
-  if (!bumailKeyExists(r.stack.values)) return;
-  const host = hostInode(bumailKeyPath(r.stack.values));
+async function remountKeys(r: Rollout, service: "api" | "ui"): Promise<void> {
   const container = `${r.stack.namePrefix}pulsarix-${service}`;
-  if (!keyMountStale(host, await mountedInode(container))) {
-    r.step("skip", `${service} already mounts the current bumail key file`);
-    return;
+  for (const { name, path, mount } of mountedKeys(r.stack, service)) {
+    const mounted = await mountedInode(container, mount);
+    if (!keyMountStale(hostInode(path), mounted)) {
+      r.step("skip", `${service} already mounts the current ${name} key file`);
+      continue;
+    }
+    r.step("recreate", `${service}, to mount the current ${name} key file`);
+    await up(r, "--force-recreate", "--no-deps", service);
   }
-  r.step("recreate", `${service}, to mount the current bumail key file`);
-  await up(r, "--force-recreate", "--no-deps", service);
 }
 
 function standbyDocker(r: Rollout): StandbyDocker {
@@ -153,7 +180,7 @@ export async function rollout(r: Rollout): Promise<void> {
         prepare: async () => {
           r.step("api", "the API and its dependencies first");
           await up(r, "api");
-          await remountKey(r, "api");
+          await remountKeys(r, "api");
         },
         replace: async (recreate) => {
           if (recreate) {
@@ -161,13 +188,13 @@ export async function rollout(r: Rollout): Promise<void> {
             await up(r, "--force-recreate", "--no-deps", "ui");
           }
           await upAll();
-          await remountKey(r, "ui");
+          await remountKeys(r, "ui");
         },
       },
     );
     if (stoodIn) return;
   }
   await upAll();
-  await remountKey(r, "api");
-  if (r.ui) await remountKey(r, "ui");
+  await remountKeys(r, "api");
+  if (r.ui) await remountKeys(r, "ui");
 }

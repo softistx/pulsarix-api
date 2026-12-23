@@ -137,7 +137,7 @@ export function deploySteps(input: {
     },
     {
       name: "key",
-      detail: `when the bumail key file exists: recreate ${options.ui ? "api or ui" : "api"} only if its mount is not the current file (inodes compared)`,
+      detail: `when the bumail or Anthropic key file exists: recreate ${options.ui ? "api or ui" : "api"} only if its mount is not the current file (inodes compared)`,
     },
     ...(options.ui ? [retireStep(namePrefix)] : []),
     {

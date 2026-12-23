@@ -1,0 +1,15 @@
+# Added by deploy.ts (deploy/lib-stack.ts composeFiles) only when the Anthropic
+# key file exists: form texts can then be translated (docs/deployment.md, "Form
+# translation"). Without the file this one is not read and translation is
+# unavailable. The key is a file, never a variable or a line of this file: mode
+# 0600, handed to the image's user by the deploy, mounted read-only.
+services:
+  api:
+    environment:
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_key
+    secrets:
+      - anthropic_key
+
+secrets:
+  anthropic_key:
+    file: ${ANTHROPIC_KEY_FILE:-./secrets/anthropic.key}
