@@ -38,7 +38,8 @@ copied to the `x-organization-id` header the GraphQL API reads. Without it the A
 ## What is hidden
 
 Not offered over MCP, whatever the scope: subscriptions, account and sign-in operations, second-factor
-and session management, invitations, widget keys, organisation administration and API keys
+and session management, invitations, widget keys, organisation administration (the writes of the translation
+glossary included) and API keys
 (`src/mcp/mcp.policy.ts`). A hidden operation is absent from `graphql_schema` and refused if called.
 
 ## Limits and notes

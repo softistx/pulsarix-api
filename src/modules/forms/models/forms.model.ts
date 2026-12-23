@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import { actors } from "../../../core/shared/actors";
 import { formDefinition, formLanguage } from "./definition.model";
+import { humanSource } from "./form-translations.model";
 
 export const formPreset = z.enum([
   "report",
@@ -28,7 +29,11 @@ export const forms = defineCollection({
     nameKey: z.string(),
     preset: formPreset.nullable().default(null),
     mainLanguage: formLanguage,
+    // The languages the form is read in, the main one included.
+    languages: z.array(formLanguage),
     draft: formDefinition,
+    // The source each person's text of the draft was written against.
+    humanSources: z.array(humanSource).default([]),
     publishedVersionId: objectId().nullable().default(null),
     publishedAt: z.date().nullable().default(null),
   }),

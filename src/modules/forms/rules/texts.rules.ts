@@ -1,21 +1,10 @@
 import { textFor } from "../../../i18n/chain";
 import type { FormDefinition, FormLanguage, LocalizedText } from "../models";
+import { textSlots } from "./paths.rules";
 
 // Every list of texts a definition holds.
-export const textLists = (definition: FormDefinition): LocalizedText[][] => [
-  definition.title,
-  definition.intro,
-  definition.thanks,
-  ...definition.groups.flatMap((group) => [
-    group.title,
-    group.help,
-    ...group.fields.flatMap((field) => [
-      field.labels,
-      field.helps,
-      ...[...field.choices, ...field.optionLabels].map(({ labels }) => labels),
-    ]),
-  ]),
-];
+export const textLists = (definition: FormDefinition): LocalizedText[][] =>
+  textSlots(definition).map(({ texts }) => texts);
 
 // The languages a definition already names: one retired since may stay on it.
 export const languagesNamed = (definition: FormDefinition): Set<FormLanguage> =>

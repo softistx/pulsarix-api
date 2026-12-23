@@ -2,7 +2,7 @@ import type { ObjectId } from "mongodb";
 import { requireShipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
 import { wantedProject } from "../../../core/shared/ids";
-import { isShipped } from "../../../i18n/shipped";
+import { isShipped, shippedLanguages } from "../../../i18n/shipped";
 import { foldedName } from "../../fields/public";
 import {
   formInUse,
@@ -13,14 +13,24 @@ import {
 import { writingForms } from "../forms.lock";
 import { ownedForm } from "../forms.reads";
 import { type FormsMongo, formIsUsed } from "../forms.registry";
+import {
+  entriesOf,
+  keepEntries,
+  writeDraft,
+} from "../forms.translation-records";
 import type { FormDocument, FormLanguage, FormPreset } from "../models";
 import {
   type DefinitionInput,
+  emptyEntry,
   languagesNamed,
+  MAX_LANGUAGES,
   presetDefinition,
   structureIssues,
+  textIn,
+  textSlots,
   thawed,
   toDefinition,
+  without,
 } from "../rules";
 
 export const MAX_FORMS = 20;
@@ -32,7 +42,10 @@ export interface CreateFormRow {
   mainLanguage: FormLanguage;
 }
 
-type NewForm = Pick<FormDocument, "name" | "preset" | "mainLanguage" | "draft">;
+type NewForm = Pick<
+  FormDocument,
+  "name" | "preset" | "mainLanguage" | "languages" | "draft" | "humanSources"
+>;
 
 // The forms of the organisation's projects, but for their publication.
 export class FormsService {
@@ -47,12 +60,17 @@ export class FormsService {
     const { preset, mainLanguage } = row;
     const name = this.named(row.name);
     requireShipped("mainLanguage", mainLanguage);
+    const draft = presetDefinition(preset, mainLanguage);
+    const shipped = shippedLanguages().map(({ code }) => code);
+    const listed = new Set([mainLanguage, ...shipped]);
     return writingForms(this.mongo, projectId, (tx) =>
       this.insert(tx, projectId, {
         name,
         preset,
         mainLanguage,
-        draft: presetDefinition(preset, mainLanguage),
+        languages: [...listed].slice(0, MAX_LANGUAGES),
+        draft,
+        humanSources: [],
       }),
     );
   }
@@ -62,12 +80,18 @@ export class FormsService {
     const project = wantedProject(projectId);
     const name = this.named(given);
     return writingForms(this.mongo, project, async (tx) => {
-      const { preset, mainLanguage, draft } = await ownedForm(
-        tx,
-        id,
-        projectId,
-      );
-      return this.insert(tx, project, { name, preset, mainLanguage, draft });
+      const source = await ownedForm(tx, id, projectId);
+      const { preset, mainLanguage, languages, draft, humanSources } = source;
+      const copy = await this.insert(tx, project, {
+        name,
+        preset,
+        mainLanguage,
+        languages,
+        draft,
+        humanSources,
+      });
+      await keepEntries(tx, copy._id, await entriesOf(tx, source._id));
+      return copy;
     });
   }
 
@@ -101,7 +125,7 @@ export class FormsService {
       );
       issues.push(...structureIssues(definition));
       if (issues.length > 0) throw invalid(issues);
-      return tx.db.forms.update(form._id, { draft: definition });
+      return writeDraft(tx, form, definition);
     });
   }
 
@@ -113,9 +137,19 @@ export class FormsService {
         ? await tx.db.formVersions.findById(form.publishedVersionId)
         : null;
       if (!published) throw formNotPublished();
-      return tx.db.forms.update(form._id, {
-        draft: thawed(published.definition),
+      // The version's automatic texts go back beside the draft, reviewed.
+      const draft = without(published.definition, published.automatic);
+      const restored = published.automatic.map((text) => {
+        const found = textSlots(published.definition).find(
+          (slot) => slot.path === text.path,
+        );
+        return {
+          ...emptyEntry(text.path, text.language, text.sourceHash),
+          text: textIn(found?.texts ?? [], text.language) ?? null,
+          reviewed: true,
+        };
       });
+      return writeDraft(tx, form, thawed(draft), restored);
     });
   }
 
@@ -124,6 +158,7 @@ export class FormsService {
     return writingForms(this.mongo, wantedProject(projectId), async (tx) => {
       const form = await ownedForm(tx, id, projectId);
       if (await formIsUsed(tx, form.id)) throw formInUse();
+      await tx.db.formTranslations.deleteMany({ formId: form._id });
       await tx.db.forms.hardDelete(form._id);
       return true;
     });

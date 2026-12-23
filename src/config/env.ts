@@ -122,6 +122,13 @@ export const env = defineEnv(
       .string()
       .refine((value) => value.startsWith("bumail_"), "must start with bumail_")
       .optional(),
+    // ANTHROPIC_API_KEY: the key form texts are translated with, read only from
+    // the file ANTHROPIC_API_KEY_FILE names, like BUMAIL_API_KEY. Optional: no
+    // file, translation is unavailable.
+    ANTHROPIC_API_KEY: z
+      .string()
+      .refine((value) => value.startsWith("sk-ant-"), "must start with sk-ant-")
+      .optional(),
     // TOTP_KEYS: the sealing keys of the second factor's secrets, `id:key,id:key`
     // (the first seals, every one opens; each key is `openssl rand -base64 32`).
     // Required in production; elsewhere a fixed development key stands in.
@@ -216,13 +223,23 @@ export const env = defineEnv(
         .default("")
         .transform((value) => ["1", "true", "yes", "on"].includes(value)),
     ),
+    // TRANSLATION_MONTHLY_TOKEN_CAP: the translator tokens one organisation may
+    // spend in a calendar month (UTC) on its forms. 0 sends nothing. Unset or
+    // empty, 1000000.
+    TRANSLATION_MONTHLY_TOKEN_CAP: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(0).max(2_000_000_000).default(1_000_000),
+    ),
     // An empty PORT= is unset, not port 0.
     PORT: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z.coerce.number().int().min(1).max(65_535).default(3000),
     ),
   },
-  { fileOnly: ["BUMAIL_API_KEY"], secret: ["BUMAIL_API_KEY"] },
+  {
+    fileOnly: ["BUMAIL_API_KEY", "ANTHROPIC_API_KEY"],
+    secret: ["BUMAIL_API_KEY", "ANTHROPIC_API_KEY"],
+  },
 );
 
 // Production mails through one transport or stops before it listens.

@@ -75,6 +75,8 @@ import { dirname, join } from "node:path";
 import { $ } from "bun";
 import {
   API_ROOT,
+  anthropicKeyChownArgs,
+  anthropicKeyExists,
   bumailKeyChownArgs,
   bumailKeyExists,
   captchaSecretChownArgs,
@@ -268,6 +270,10 @@ await stack.compose(...profile, "build");
 if (bumailKeyExists(stack.values)) {
   step("chown", "the bumail key file to the api image's user, mode 0600");
   await $`docker ${bumailKeyChownArgs(stack.values, stack.namePrefix)}`;
+}
+if (anthropicKeyExists(stack.values)) {
+  step("chown", "the Anthropic key file to the api image's user, mode 0600");
+  await $`docker ${anthropicKeyChownArgs(stack.values, stack.namePrefix)}`;
 }
 if (options.ui) {
   step("chown", "the captcha secret file to the image's user, mode 0600");

@@ -10,6 +10,7 @@ import { type AppOptions, createApp } from "../src/app";
 import { coreMongo } from "../src/config/db";
 import { createAuth, janusViewer } from "../src/core/auth";
 import type { Media } from "../src/modules/attachments/attachments.store";
+import type { TranslationSetup } from "../src/modules/forms/public";
 import type { PublicIntake } from "../src/modules/intake/services";
 import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
 import { type Http, http } from "./http";
@@ -48,6 +49,7 @@ export function authApp(
     magicLink?: boolean;
     limits?: AppOptions["limits"];
     chronix?: ChronixLinkFactory;
+    translation?: TranslationSetup;
   } = {},
 ) {
   const clock = fixedClock(Date.now());
@@ -71,6 +73,7 @@ export function authApp(
     ...(options.intake && { intake: options.intake }),
     ...("limits" in options && { limits: options.limits }),
     ...(options.chronix && { chronix: options.chronix }),
+    ...(options.translation && { translation: options.translation }),
   });
   return {
     auth,

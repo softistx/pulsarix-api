@@ -213,6 +213,16 @@ input AddIssueLinkInput {
 }
 
 """
+A correction: translate `term`, written in `sourceLanguage`, as `label` in `language`.
+"""
+input AlwaysTranslateInput {
+  label: String! @constraint(minLength: 1, maxLength: 100)
+  language: Locale!
+  sourceLanguage: Locale!
+  term: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+"""
 An issue assigned to the viewer, with what Home shows beside it: its status,
 its project's key, and whether it is late (due before the start of today in the
 organisation's time zone).
@@ -277,6 +287,17 @@ type AuthConfig {
   Sign-in by an e-mailed link is on (env PULSARIX_MAGIC_LINK, off by default).
   """
   magicLink: Boolean!
+}
+
+"""Whether the API translates the forms' texts by itself."""
+enum AutomaticTranslationState {
+  available
+  """
+  The organisation's monthly cap is reached: nothing is sent before next month.
+  """
+  cap_reached
+  """No translator is configured: nothing is sent."""
+  unavailable
 }
 
 """
@@ -1032,6 +1053,16 @@ input CreateFormInput {
 }
 
 """
+A term is kept as is (`keepAsIs`, no translations) or has at least one translation.
+"""
+input CreateGlossaryTermInput {
+  keepAsIs: Boolean = false
+  sourceLanguage: Locale!
+  term: String! @constraint(minLength: 1, maxLength: 100)
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+}
+
+"""
 `statusId` defaults to the first Backlog status, `type` to `task`. `dueDate`
 may not precede `startDate`; `assigneeId` must be a member; labels and the
 parent belong to the project; the parent follows the rules of `IssueType`.
@@ -1260,9 +1291,12 @@ scalar EmailAddress
 scalar Emoji @specifiedBy(url: "https://www.unicode.org/reports/tr51/")
 
 type Form {
+  automaticTranslation: AutomaticTranslationState!
   createdAt: DateTime!
   draft: FormDefinition!
   id: ID!
+  """The languages the form is read in, the main one included."""
+  languages: [Locale!]! @listSize(assumedSize: 4)
   """The language every text is needed in at publication."""
   mainLanguage: Locale!
   """Unique in the project, without regard to case or accents."""
@@ -1272,6 +1306,11 @@ type Form {
   """Null until the first publication."""
   published: FormVersion
   publishedAt: DateTime
+  """Per language but the main one."""
+  translationProgress: [FormTranslationProgress!]! @listSize(assumedSize: 4)
+  translationSummary: FormTranslationSummary!
+  """Every text of the draft in every language but the main one."""
+  translations: [FormTranslation!]! @listSize(assumedSize: 40)
   """The draft differs from the published version, or there is none."""
   unpublishedChanges: Boolean!
   updatedAt: DateTime!
@@ -1427,6 +1466,60 @@ type FormPresetSummary {
   names: [LocalizedText!]! @listSize(assumedSize: 2)
 }
 
+"""
+One text of the draft in one language. `path` names it by ids, such as
+`groups[#g1].fields[#f2].labels`.
+"""
+type FormTranslation {
+  """Why the last automatic translation of this text failed."""
+  failure: String
+  language: Locale!
+  path: String!
+  """A newer automatic text offered beside the person's."""
+  proposal: String
+  """Current, and a person's or one a person accepted."""
+  reviewed: Boolean!
+  state: FormTranslationState!
+  """The person's text, else the automatic one."""
+  text: String
+}
+
+"""How far the texts of one language are."""
+type FormTranslationProgress {
+  """Texts that are current, or have a proposal beside a person's text."""
+  done: Int!
+  """
+  Texts whose last automatic translation failed (`FormTranslation.failure`).
+  """
+  failed: Int!
+  language: Locale!
+  total: Int!
+}
+
+"""
+What a text is against today's main-language text: `outdated` is an automatic
+text and `to_review` a person's one, written from a text that has changed.
+"""
+enum FormTranslationState {
+  current
+  missing
+  outdated
+  to_review
+}
+
+"""What a publication would show of each language but the main one."""
+type FormTranslationSummary {
+  """Every text would be shown in the language."""
+  complete: [Locale!]! @listSize(assumedSize: 4)
+  """Some text waits for a person's review."""
+  unreviewed: [Locale!]! @listSize(assumedSize: 4)
+}
+
+"""The form to read again."""
+type FormTranslationsEvent {
+  formId: ID!
+}
+
 """A published state of a form. It never changes."""
 type FormVersion {
   definition: FormDefinition!
@@ -1438,6 +1531,36 @@ type FormVersion {
 
 """A GUID: 8-4-4-4-12 hexadecimal digits, with no version check."""
 scalar GUID
+
+"""
+A term of the organisation's translation glossary, sent with each machine translation it matters to.
+"""
+type GlossaryTerm {
+  id: ID!
+  """True: the term is never translated, and `translations` is empty."""
+  keepAsIs: Boolean!
+  sourceLanguage: Locale!
+  """
+  Unique per source language in the organisation, without regard to case, accents or spacing.
+  """
+  term: String!
+  translations: [GlossaryTranslation!]! @listSize(assumedSize: 4)
+  version: Int!
+}
+
+"""How a term reads in one language."""
+type GlossaryTranslation {
+  label: String!
+  language: Locale!
+}
+
+"""
+`label` null drops the language; left out, the language stays as it was.
+"""
+input GlossaryTranslationInput {
+  label: String @constraint(maxLength: 100)
+  language: Locale!
+}
 
 """A CSS hsl() color, such as hsl(120, 100%, 50%)."""
 scalar HSL @specifiedBy(url: "https://www.w3.org/TR/css-color-4/#the-hsl-notation")
@@ -2025,6 +2148,13 @@ type Mutation {
   """
   addIssueLink(input: AddIssueLinkInput!, issueId: ID!): IssueLink!
   """
+  Records a correction: creates the term, or sets that language on it (a term
+  kept as is becomes a translated one). Repeated, it changes nothing. Needs
+  `organisation:manage`. 409 `glossary.errors.too-many`; 400
+  `validation.errors.invalid-input`.
+  """
+  alwaysTranslate(input: AlwaysTranslateInput!): GlossaryTerm!
+  """
   Takes the field out of use; issues keep their values. Archiving an archived
   field changes nothing. Needs `project:manage`. 404
   `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
@@ -2118,6 +2248,12 @@ type Mutation {
   `forms.errors.name-taken`, `forms.errors.too-many` (20 per project).
   """
   createForm(input: CreateFormInput!): Form!
+  """
+  Needs `organisation:manage`. A term changed or added retranslates nothing by
+  itself. 409 `glossary.errors.duplicate`, `glossary.errors.too-many` (200
+  terms); 400 `validation.errors.invalid-input`.
+  """
+  createGlossaryTerm(input: CreateGlossaryTermInput!): GlossaryTerm!
   """
   Makes an issue at the end of its status. Needs `issue:write`. 404
   `projects.errors.not-found`; 400 `validation.errors.invalid-input`
@@ -2214,6 +2350,10 @@ type Mutation {
   Its versions are kept. 409 `forms.errors.in-use` while a widget key shows it.
   """
   deleteForm(id: ID!, projectId: ID!): Boolean!
+  """
+  Needs `organisation:manage`. Answers the deleted id. 404 `glossary.errors.not-found`.
+  """
+  deleteGlossaryTerm(id: ID!): ID!
   """
   Deletes an issue; its children lose their parent. Answers its id. Needs
   `issue:delete` (admin, owner). The `projectId` is the project the
@@ -2442,6 +2582,21 @@ type Mutation {
   """
   resetWorkflow(projectId: ID!, type: IssueType): Boolean!
   """
+  Asks again for the failed texts, of one language or of all; needs
+  `project:manage`. 503 `forms.errors.translation-unavailable`, 409
+  `forms.errors.translation-cap-reached` or `forms.errors.language-not-listed`.
+  
+  Saving a draft, or changing the form's languages, queues its missing and
+  outdated texts for the translator when one is configured. Those texts, their two languages and
+  the glossary terms that occur in them are sent to it.
+  """
+  retryFormTranslations(id: ID!, language: Locale, projectId: ID!): Form!
+  """
+  Accepts every text of a language against today's main-language text. 409
+  `forms.errors.language-not-listed`.
+  """
+  reviewFormTranslations(id: ID!, language: Locale!, projectId: ID!): Form!
+  """
   Revokes a pending invitation: its link no longer works. Needs `member:manage`.
   404 `invitations.errors.not-found`; 409 `invitations.errors.not-pending`.
   """
@@ -2467,6 +2622,13 @@ type Mutation {
   issue's `params.id` naming the group or field it is about.
   """
   saveFormDraft(id: ID!, input: SaveFormDraftInput!, projectId: ID!): Form!
+  """
+  Sets the languages the form is read in, the main one among them (409
+  `forms.errors.main-language`). 409 `forms.errors.language-has-texts` while the
+  draft holds a person's text in a removed one; its automatic texts are dropped.
+  400 for more than 10, or one the API does not ship.
+  """
+  setFormLanguages(id: ID!, languages: [Locale!]!, projectId: ID!): Form!
   """
   Sets or clears custom field values, all or nothing; a field left out stays
   as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
@@ -2552,6 +2714,11 @@ type Mutation {
   """
   stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
   """
+  The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
+  there is none, or it was made from an older main-language text.
+  """
+  takeFormTranslationProposal(id: ID!, language: Locale!, path: String!, projectId: ID!): Form!
+  """
   Tells the reporter of a request, on their open widget, that the caller is
   writing to them ("Ada is writing…", worth 3 seconds). Needs `issue:write`.
   Call it while typing: a call within 2 seconds of the last one for the same
@@ -2603,6 +2770,12 @@ type Mutation {
   `projects.errors.wrong-project`.
   """
   updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
+  """
+  Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
+  `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
+  `validation.errors.invalid-input`.
+  """
+  updateGlossaryTerm(id: ID!, input: UpdateGlossaryTermInput!): GlossaryTerm!
   """
   Changes the given fields. Needs `issue:write`. The `projectId` (here
   and on `moveIssue`) is the project the caller works in: an issue of another
@@ -3027,6 +3200,8 @@ type Query {
   form(id: ID!, projectId: ID!): Form!
   """Needs `project:read`."""
   formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
+  """The organisation's glossary, by term (200 at most). Any member."""
+  glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
   The request's organisation's invitations, newest first, at most 100.
   Organisation admins and owners only (`member:manage`).
@@ -3122,6 +3297,8 @@ type Query {
   textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
   """Whether the organisation is linked to chronix. Needs `time:read`."""
   timeLink: TimeLink!
+  """This month's usage. Needs `organisation:manage`."""
+  translationUsage: TranslationUsage!
   """
   How many notifications the viewer has not read. Needs organisation membership.
   """
@@ -3495,6 +3672,10 @@ type Subscription {
   """
   clientReportReceived(projectId: ID!): ClientReportEvent!
   """
+  Automatic translations of a form of the project were stored, or stopped at the monthly cap. Needs `project:read`; 404 `projects.errors.not-found`.
+  """
+  formTranslationsChanged(projectId: ID!): FormTranslationsEvent!
+  """
   Field changes and comments of one issue. Needs `issue:read`; 404 `issues.errors.not-found`.
   """
   issueChanged(issueId: ID!): IssueEvent!
@@ -3578,6 +3759,18 @@ An instant, as an integer number of milliseconds since 1970-01-01T00:00:00Z.
 """
 scalar Timestamp
 
+"""
+The translator tokens the organisation spent in a calendar month (UTC), those of
+calls in flight included.
+"""
+type TranslationUsage {
+  cap: Int!
+  """Such as `2026-12`."""
+  month: String!
+  reached: Boolean!
+  used: Int!
+}
+
 """A ULID: 26 characters of Crockford base32."""
 scalar ULID @specifiedBy(url: "https://github.com/ulid/spec")
 
@@ -3622,6 +3815,19 @@ input UpdateCustomFieldInput {
   name: String @constraint(minLength: 1, maxLength: 100)
   options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
   types: [IssueType!] @constraint(maxItems: 20)
+}
+
+"""
+A field left out stays as it is; null is refused. In `translations` a language
+left out stays. `keepAsIs: true` drops the translations. `version` is the one
+read.
+"""
+input UpdateGlossaryTermInput {
+  keepAsIs: Boolean
+  sourceLanguage: Locale
+  term: String @constraint(minLength: 1, maxLength: 100)
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+  version: Int
 }
 
 """

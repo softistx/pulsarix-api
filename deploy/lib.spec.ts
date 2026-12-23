@@ -188,8 +188,12 @@ describe("the bumail key override", () => {
       "-f",
       join(DEPLOY_DIR, "docker-compose.yaml"),
     ]);
-    expect(seen).toEqual([join(DEPLOY_DIR, "secrets/bumail.key")]);
-    expect(composeFiles({}, () => true)).toEqual([
+    expect(seen).toEqual([
+      join(DEPLOY_DIR, "secrets/bumail.key"),
+      join(DEPLOY_DIR, "secrets/anthropic.key"),
+    ]);
+    const bumail = (path: string) => path.endsWith("bumail.key");
+    expect(composeFiles({}, bumail)).toEqual([
       "-f",
       join(DEPLOY_DIR, "docker-compose.yaml"),
       "-f",

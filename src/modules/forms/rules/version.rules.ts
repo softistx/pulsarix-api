@@ -5,6 +5,7 @@ import type {
   FormField,
   FormGroup,
 } from "../models";
+import { textSlots } from "./paths.rules";
 
 // The two shapes a publication writes: the draft once its project fields
 // exist, and the version that freezes them.
@@ -22,23 +23,52 @@ const eachField = (
   ),
 });
 
-// The option labels under the project field's option ids. A new field's were
-// given under the ids of the draft, matched by the option's name. Those of an
-// option that is gone are dropped.
-function optionLabels(
+// The id a draft's option label takes once its project field exists: a new
+// field's were given under the ids of the draft, matched by the option's name.
+function optionId(
   field: FormField,
   project: CustomFieldDocument,
-): FormChoice[] {
-  const drafted = field.newField?.options ?? [];
-  return field.optionLabels.flatMap(({ id, labels }) => {
-    const draft = drafted.find((option) => option.id === id);
-    const option = project.options.find((o) =>
+  id: string,
+): string | undefined {
+  const draft = field.newField?.options.find((option) => option.id === id);
+  return project.options
+    .find((o) =>
       draft
         ? foldedName(o.label) === foldedName(draft.label)
         : o.id.toHexString() === id,
-    );
-    return option ? [{ id: option.id.toHexString(), labels }] : [];
+    )
+    ?.id.toHexString();
+}
+
+// The option labels under the project field's option ids. Those of an option
+// that is gone are dropped.
+const optionLabels = (
+  field: FormField,
+  project: CustomFieldDocument,
+): FormChoice[] =>
+  field.optionLabels.flatMap(({ id, labels }) => {
+    const kept = optionId(field, project, id);
+    return kept ? [{ id: kept, labels }] : [];
   });
+
+// The text paths `bound` renames, so that what is stored by path follows.
+export function optionRenames(
+  definition: FormDefinition,
+  fields: BoundFields,
+): Map<string, string> {
+  const renames = new Map<string, string>();
+  for (const group of definition.groups) {
+    for (const field of group.fields) {
+      const project = fields.get(field.id);
+      if (!project) continue;
+      const at = `groups[#${group.id}].fields[#${field.id}].optionLabels`;
+      for (const { id } of field.optionLabels) {
+        const kept = optionId(field, project, id);
+        if (kept) renames.set(`${at}[#${id}].labels`, `${at}[#${kept}].labels`);
+      }
+    }
+  }
+  return renames;
 }
 
 export const bound = (
@@ -83,3 +113,20 @@ export const thawed = (definition: FormDefinition): FormDefinition =>
 
 export const differs = (draft: FormDefinition, published: FormDefinition) =>
   !Bun.deepEquals(draft, thawed(published));
+
+// The definition without the texts listed: a version's automatic ones, which
+// are not the draft's to hold.
+export function without(
+  definition: FormDefinition,
+  texts: { path: string; language: string }[],
+): FormDefinition {
+  const copy = structuredClone(definition);
+  const gone = new Set(texts.map((t) => `${t.language} ${t.path}`));
+  for (const slot of textSlots(copy)) {
+    for (let at = slot.texts.length - 1; at >= 0; at--) {
+      const language = slot.texts[at]?.language;
+      if (gone.has(`${language} ${slot.path}`)) slot.texts.splice(at, 1);
+    }
+  }
+  return copy;
+}

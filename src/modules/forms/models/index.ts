@@ -9,5 +9,7 @@ export type {
   NewField as NewFieldDocument,
 } from "./definition.model";
 export * from "./definition.model";
+export * from "./form-translations.model";
 export * from "./form-versions.model";
 export * from "./forms.model";
+export * from "./translation-usage.model";

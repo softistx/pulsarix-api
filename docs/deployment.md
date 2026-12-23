@@ -71,6 +71,37 @@ The sprints one: `sprint-snapshots` (every 15 minutes, takes the snapshot of the
 for each active sprint of each organisation whose midnight has passed, if it is not there yet: the
 burndown's daily point; a missed run is made up by the next).
 
+## Form translation
+
+When a form draft is saved, or its languages change, one job per form (`form-translations`, a
+later save replaces the waiting one) translates the missing and outdated texts in the background.
+The texts are translated by Anthropic's API (model `claude-haiku-5-5`,
+`src/config/translation.ts`). It is off until the operator gives it a key: without one nothing is
+queued or sent, the API says translation is unavailable and everything else works. It also needs
+Redis (`REDIS_URL`).
+
+- **Turn it on**: write the key to `deploy/secrets/anthropic.key` (ignored by git;
+  `ANTHROPIC_KEY_FILE` in `deploy/.env` moves it), from a prompt and by rename, then redeploy:
+
+  ```sh
+  (umask 077; read -rs -p 'Anthropic key: ' k && printf '%s' "$k" > deploy/secrets/anthropic.key.new && mv -f deploy/secrets/anthropic.key.new deploy/secrets/anthropic.key; unset k)
+  ```
+
+  The deploy then adds `docker-compose.anthropic.yaml`: it hands the file to the image's `bun`
+  user (mode 0600), mounts it read-only in the api container and sets `ANTHROPIC_API_KEY_FILE`.
+  A key that does not start with `sk-ant-` stops the API at start-up; the key is never logged.
+  Running the API without the deploy script, set `ANTHROPIC_API_KEY_FILE` yourself.
+- **Turn it off**: remove the file and redeploy.
+
+`TRANSLATION_MONTHLY_TOKEN_CAP` (in `deploy/.env`, default 1000000) caps the tokens of one
+organisation per UTC month; 0 sends nothing. Once reached, nothing more is sent until the next
+month and the state says so (`Form.automaticTranslation`). An organisation's administrators read
+its usage (`translationUsage`).
+
+What is sent to the provider is the form's texts to translate, their two languages and the
+glossary terms that occur in them (with their imposed translation), nothing else: no
+organisation, project, account or reporter data.
+
 ## The API image
 
 Bun 1.5.0 (the version CI uses), **glibc** (`oven/bun:1.5.0-slim`, Debian), linux x64 and arm64.
