@@ -50,6 +50,7 @@ describe("the limits over Redis", () => {
         "intakeUploadIpKey",
         "intakeUploadKey",
         "organisationCreate",
+        "pushSubscribeAccount",
         "signUpIp",
       ]);
       const kit = await intakeKit();

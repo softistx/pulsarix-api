@@ -28,7 +28,8 @@ const MAIL_FETCH = 200;
 // Mails the reporter what changed since the last e-mail and marks it mailed.
 // "skipped": the report is gone, erased, has no address or turned e-mails off;
 // "nothing": no public reply and no state change since the last one. A mail
-// that fails throws, and the queue retries the job; the retries share one
+// that fails throws, and the queue retries the job (a refused one ends it,
+// `unlessRefused`); the retries share one
 // idempotency key (reporterMailKey), so a retry after a failure between the
 // send and the mark does not mail twice on bumail (SMTP ignores the key: it may).
 export async function sendReporterMail(

@@ -65,10 +65,10 @@ describe("the request thread", () => {
     }>(Accept, { id: a });
     await w.kit.asOwner.call(Watch, { id: acceptClientReport.issueId });
     await w.say("ada", a, "Any news?");
-    const { notifications } = await w.kit.asOwner.call<{
-      notifications: { nodes: { kind: string; issueKey: string }[] };
+    const { notices } = await w.kit.asOwner.call<{
+      notices: { edges: { node: { kind: string; issueKey: string } }[] };
     }>(Notifications, {});
-    expect(notifications.nodes.map((node) => node.kind)).toContain(
+    expect(notices.edges.map((edge) => edge.node.kind)).toContain(
       "clientReplied",
     );
     const { activity } = await w.kit.asOwner.call<{

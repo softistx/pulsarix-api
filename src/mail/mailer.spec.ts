@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { MailRefused } from "@softistx/mail";
 import { serverMailer } from "./mailer";
 import { resolveMailTransport } from "./transport";
 
@@ -83,4 +84,24 @@ test("serverMailer prints in development without a transport", async () => {
     html: "<p>Hi</p>",
   });
   expect(sent.messageId).toStartWith("console-");
+});
+
+// Nothing listens on port 1: the refusal comes before any connection.
+test("an address nodemailer refuses is a MailRefused, final", async () => {
+  const mailer = serverMailer({
+    ...base,
+    mailUrl: "smtp://localhost:1",
+    bumailUrl: "https://bumail.invalid/graphql",
+    from: "no-reply@softistx.com",
+  });
+  const send = mailer.send({
+    from: "no-reply@softistx.com",
+    // An unclosed comment: @softistx/mail takes it, nodemailer 11 does not.
+    to: { name: "Ada", address: "ada(@example.com" },
+    subject: "Hello",
+    text: "Hi",
+    html: "<p>Hi</p>",
+  });
+  await expect(send).rejects.toBeInstanceOf(MailRefused);
+  await expect(send).rejects.toMatchObject({ transportCode: "EENVELOPE" });
 });

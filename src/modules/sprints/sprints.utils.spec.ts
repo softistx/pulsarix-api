@@ -46,6 +46,34 @@ describe("sprint utils", () => {
     expect(end("2026-11-01T04:00:00Z")).toBe("2026-11-15T05:00:00.000Z");
   });
 
+  test.each([
+    // Toronto's clocks go forward on 8 March 2026 and back on 1 November.
+    [
+      "starts on the spring change day",
+      "2026-03-08T16:00:00Z",
+      "2026-03-22T16:00:00.000Z",
+    ],
+    [
+      "starts on the autumn change day",
+      "2026-11-01T17:00:00Z",
+      "2026-11-15T17:00:00.000Z",
+    ],
+    [
+      "ends on the spring change day",
+      "2026-02-22T17:00:00Z",
+      "2026-03-08T16:00:00.000Z",
+    ],
+    [
+      "ends on the autumn change day",
+      "2026-10-18T16:00:00Z",
+      "2026-11-01T17:00:00.000Z",
+    ],
+  ])("a sprint that %s at noon ends at noon", (_, start, end) => {
+    expect(
+      defaultEnd(new Date(start), 2, "America/Toronto").toISOString(),
+    ).toBe(end);
+  });
+
   test("done and cancelled issues are finished, the others are not", () => {
     expect(isFinished("done")).toBe(true);
     expect(isFinished("cancelled")).toBe(true);

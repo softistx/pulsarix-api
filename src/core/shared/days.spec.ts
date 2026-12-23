@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   addDays,
+  addDaysIn,
   dayIn,
   daysBetween,
   earlierDay,
@@ -9,6 +10,27 @@ import {
 } from "./days";
 
 const iso = (date: Date) => date.toISOString();
+
+describe("addDaysIn", () => {
+  const later = (from: string, n: number) =>
+    iso(addDaysIn("America/Toronto", new Date(from), n));
+
+  test("a wall-clock time the clocks skip moves past the gap", () => {
+    // 02:30 on 1 March; 02:30 on 8 March does not exist: 03:30 EDT.
+    expect(later("2026-03-01T07:30:00.250Z", 7)).toBe(
+      "2026-03-08T07:30:00.250Z",
+    );
+  });
+
+  test("a wall-clock time shown twice takes the first one", () => {
+    // 01:30 on 25 October; 01:30 on 1 November comes in EDT, then in EST.
+    expect(later("2026-10-25T05:30:00Z", 7)).toBe("2026-11-01T05:30:00.000Z");
+  });
+
+  test("goes back with a negative count", () => {
+    expect(later("2026-03-15T16:00:00Z", -14)).toBe("2026-03-01T17:00:00.000Z");
+  });
+});
 
 describe("startOfDayIn", () => {
   test("is the local midnight of the day `now` falls in, east of UTC", () => {

@@ -68,6 +68,23 @@ export function startOfDay(timeZone: string, day: string): Date {
   return new Date(local - offsetAt(timeZone, first));
 }
 
+// The instant showing, `n` days later in `timeZone`, the wall-clock time that
+// `from` shows there, however long those days lasted. A time shown twice (the
+// clocks went back) takes the first one; a time skipped (they went forward)
+// moves past the gap.
+export function addDaysIn(timeZone: string, from: Date, n: number): Date {
+  const local =
+    wallClockAsUtc(timeZone, from.getTime()) +
+    from.getUTCMilliseconds() +
+    n * MS_PER_DAY;
+  // The offsets in force a day before and a day after: the two around a change.
+  const before = local - offsetAt(timeZone, local - MS_PER_DAY);
+  const after = local - offsetAt(timeZone, local + MS_PER_DAY);
+  const shows = (instant: number) =>
+    instant + offsetAt(timeZone, instant) === local;
+  return new Date(!shows(before) && shows(after) ? after : before);
+}
+
 // The day `n` days after (or before, when negative) a `YYYY-MM-DD` day.
 export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * MS_PER_DAY)
