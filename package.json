@@ -53,7 +53,7 @@
     "@softistx/janus": "^0.99.1",
     "@softistx/janus-mail": "^0.26.45",
     "@softistx/janus-mongo": "^0.39.0",
-    "@softistx/janus-oauth": "^0.36.4",
+    "@softistx/janus-oauth": "^0.37.0",
     "@softistx/janus-social": "^0.18.0",
     "@softistx/janus-webhooks": "^0.19.6",
     "@softistx/mail": "^1.8.2",
