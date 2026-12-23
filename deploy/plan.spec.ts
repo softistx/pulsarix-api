@@ -104,11 +104,36 @@ describe("deploySteps", () => {
       "pull",
       "build",
       "up",
+      "key",
       "status",
       "prune",
       "untag",
       "cache",
     ]);
+  });
+
+  test("--ui brings the API up, then a standby, before the full up, and retires it after", () => {
+    const steps = deploySteps({
+      ...input,
+      namePrefix: "staging-",
+      options: { ...input.options, ui: true },
+    });
+    expect(names(steps).slice(4, 11)).toEqual([
+      "build",
+      "api",
+      "standby",
+      "healthy",
+      "up",
+      "key",
+      "retire",
+    ]);
+    expect(steps.find((s) => s.name === "standby")?.command).toContain(
+      "run -d --no-deps --name staging-pulsarix-ui-standby ui",
+    );
+    expect(steps.find((s) => s.name === "api")?.command).toMatch(
+      /--wait --wait-timeout 300 api$/,
+    );
+    expect(names(deploySteps(input))).not.toContain("standby");
   });
 
   test("prunes only after the stack is up and healthy, never system-wide nor volumes", () => {
@@ -179,7 +204,9 @@ describe("deploySteps", () => {
 
   test("renders one numbered line per step, a command under its step", () => {
     const text = renderPlan(deploySteps(input));
-    expect(text.split("\n").filter((l) => /^\s+\d+\./.test(l))).toHaveLength(9);
+    expect(text.split("\n").filter((l) => /^\s+\d+\./.test(l))).toHaveLength(
+      10,
+    );
     expect(text).toContain("$ git -C /srv/pulsarix-api pull --ff-only");
   });
 });

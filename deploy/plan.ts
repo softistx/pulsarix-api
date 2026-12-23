@@ -5,6 +5,7 @@
  */
 
 import { backupProblems } from "./backup";
+import { retireStep, standbySteps } from "./plan-standby";
 
 /** The secrets and addresses the stack cannot start without (compose `${X:?}`). */
 export const REQUIRED = [
@@ -121,17 +122,24 @@ export function deploySteps(input: {
         command: `git -C ${uiRoot} pull --ff-only`,
       });
   }
+  steps.push({
+    name: "build",
+    detail: `${namePrefix}pulsarix-api (its Dockerfile renders a PDF preview, so a missing native binary fails here), ${options.backup ? "backup, " : ""}minio-init${options.ui ? ", ui" : ""}`,
+    command: `${compose}${profile} build`,
+  });
+  const wait = `up -d --wait --wait-timeout ${options.timeout}`;
+  if (options.ui) steps.push(...standbySteps(input, profile, wait));
   steps.push(
-    {
-      name: "build",
-      detail: `${namePrefix}pulsarix-api (its Dockerfile renders a PDF preview, so a missing native binary fails here), ${options.backup ? "backup, " : ""}minio-init${options.ui ? ", ui" : ""}`,
-      command: `${compose}${profile} build`,
-    },
     {
       name: "up",
       detail: `mongo, redis, minio, init one-shots, ${options.backup ? "backup, " : ""}api${options.ui ? ", ui" : ""}; waits up to ${options.timeout}s for healthy`,
-      command: `${compose}${profile} up -d --remove-orphans --wait --wait-timeout ${options.timeout}`,
+      command: `${compose}${profile} ${wait} --remove-orphans`,
     },
+    {
+      name: "key",
+      detail: `when the bumail key file exists: recreate ${options.ui ? "api or ui" : "api"} only if its mount is not the current file (inodes compared)`,
+    },
+    ...(options.ui ? [retireStep(namePrefix)] : []),
     {
       name: "status",
       detail: "every service listed with its health",

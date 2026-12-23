@@ -15,6 +15,7 @@ import {
   parseEnv,
   resolvePrefix,
 } from "./lib";
+import { keyMountStale } from "./lib-bumail";
 
 describe("parseEnv", () => {
   test("skips comments and blanks, strips one pair of quotes", () => {
@@ -194,6 +195,14 @@ describe("the bumail key override", () => {
       "-f",
       join(DEPLOY_DIR, "docker-compose.bumail.yaml"),
     ]);
+  });
+
+  test("a container is recreated for the key only when its inode is not the host's, or unknown", () => {
+    expect(keyMountStale("42", "42")).toBe(false);
+    expect(keyMountStale("43", "42")).toBe(true);
+    expect(keyMountStale(undefined, "42")).toBe(true);
+    expect(keyMountStale("42", undefined)).toBe(true);
+    expect(keyMountStale(undefined, undefined)).toBe(true);
   });
 
   test("bumailKeyExists only tests the path", () => {

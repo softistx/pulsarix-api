@@ -23,6 +23,22 @@ export function bumailKeyExists(
   return exists(bumailKeyPath(values));
 }
 
+/** Where the override mounts the key in the api and ui containers. */
+export const BUMAIL_KEY_MOUNT = "/run/secrets/bumail_key";
+
+/**
+ * Whether a container must be recreated to see the current key file: its mount
+ * points to another inode than the host file (a rotation replaces the file by
+ * rename). An inode that could not be read, on either side, means recreate.
+ * Only inodes are compared: the key is never opened.
+ */
+export function keyMountStale(
+  host: string | undefined,
+  mounted: string | undefined,
+): boolean {
+  return host === undefined || mounted === undefined || host !== mounted;
+}
+
 /**
  * The `docker run` arguments of the root one-shot that hands a secret file to
  * the API image's user (its `bun` account, looked up in the image rather than
