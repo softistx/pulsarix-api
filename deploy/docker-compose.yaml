@@ -519,6 +519,17 @@ services:
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.tls=${TRAEFIK_USE_TLS:-true}
       - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.service=${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api
       - traefik.http.services.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api.loadbalancer.server.port=3000
+      # While the UI container is replaced, its router is gone and Traefik's own 404
+      # carries no cache header: Cloudflare then caches it for the loader, and tells
+      # browsers to keep it for hours. This lowest-priority router answers meanwhile,
+      # through the API (which has no such path), with `no-store`.
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.rule=Host(`${UI_HOSTNAME:?}`) && PathPrefix(`/widget/`)
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.priority=1
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.entrypoints=${TRAEFIK_HTTP_ENTRYPOINTS:-websecure}
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.tls=${TRAEFIK_USE_TLS:-true}
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.service=${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-api
+      - traefik.http.routers.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-widget-fallback.middlewares=${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-no-store
+      - traefik.http.middlewares.${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-no-store.headers.customresponseheaders.Cache-Control=no-store
 
   # ── the UI (profile `ui`, started with `--ui`) ───────────────────────────────
   ui:

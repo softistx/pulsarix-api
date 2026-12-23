@@ -103,10 +103,25 @@ describe("the compose file", () => {
     expect(compose).not.toContain("MCP_HOSTNAME");
     expect(compose).not.toContain("MEDIA_HOSTNAME");
     const rules = compose.split("\n").filter((l) => l.includes(".rule="));
-    // The API's /public/ router and the UI's.
-    expect(rules).toHaveLength(2);
+    // The API's /public/ router, the widget files' fallback and the UI's.
+    expect(rules).toHaveLength(3);
     for (const rule of rules)
       expect(rule).toContain(`Host(\`${v("UI_HOSTNAME:?")}\`)`);
+  });
+
+  test("a widget file asked for while the UI restarts gets an answer no cache keeps", () => {
+    const fallback = compose
+      .split("\n")
+      .filter((l) => l.includes("pulsarix-widget-fallback."));
+    expect(fallback.some((l) => l.includes("PathPrefix(`/widget/`)"))).toBe(
+      true,
+    );
+    // Below the UI's router, whose default priority is its rule's length.
+    expect(fallback.some((l) => l.endsWith(".priority=1"))).toBe(true);
+    expect(fallback.some((l) => l.endsWith("pulsarix-no-store"))).toBe(true);
+    expect(compose).toContain(
+      "pulsarix-no-store.headers.customresponseheaders.Cache-Control=no-store",
+    );
   });
 
   test("Clavix: the webhook path reaches the API, the four secrets are mounted by file", () => {
