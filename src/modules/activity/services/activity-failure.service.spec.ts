@@ -12,6 +12,7 @@ import {
   UpdateIssue,
 } from "~/activity";
 import { authApp } from "~/auth";
+import { RequireSecondFactor } from "~/second-factor";
 import { realtime } from "../../../config/redis";
 import { backoff, writeConflict } from "../../../core/shared/locked";
 import { registerIssueChange } from "../../issues/public";
@@ -99,6 +100,52 @@ describe("when publishing goes wrong", () => {
     if (ended) expect(ended.errors).toBeDefined();
 
     // And it stays closed: a later event is not delivered.
+    await report("after");
+    expect(await reports.next(500)).toBeNull();
+  });
+
+  test("a stream ends once the viewer read again has lost the required second factor", async () => {
+    let proved = true;
+    const clavix = authApp({
+      clavix: {
+        opened: (viewer) => ({ ...viewer, hasSecondFactor: true }),
+        reread: (viewer) => ({ ...viewer, hasSecondFactor: proved }),
+      },
+    });
+    const { asOwner, organisation, project, member, live } =
+      await setup(clavix);
+    await asOwner.call(RequireSecondFactor, { required: true });
+    const was = STREAM_LIMITS.checkEveryMs;
+    STREAM_LIMITS.checkEveryMs = 50;
+    restore.push(() => {
+      STREAM_LIMITS.checkEveryMs = was;
+    });
+    const reports = await live(member.token)(Reports, {
+      projectId: project.id,
+    });
+    restore.push(() => {
+      void reports.close();
+    });
+    const report = (reportId: string) =>
+      realtime.channels.clientReportReceived.publish({
+        organisationId: organisation.id,
+        projectId: project.id,
+        reportId,
+        title: reportId,
+        at: new Date().toISOString(),
+      });
+    await Bun.sleep(200);
+    await report("before");
+    expect((await reports.next(1_000))?.data).toMatchObject({
+      clientReportReceived: { reportId: "before" },
+    });
+
+    proved = false;
+
+    const started = Date.now();
+    const ended = await reports.next(3_000);
+    expect(Date.now() - started).toBeLessThan(1_500);
+    if (ended) expect(ended.errors).toBeDefined();
     await report("after");
     expect(await reports.next(500)).toBeNull();
   });

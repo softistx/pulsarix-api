@@ -36,7 +36,8 @@ async function open(ctx: Context, permission: Permission | null) {
     // The Clavix token of the stream's request, checked again: expired, its
     // account deactivated or the key set gone ends the stream (the relay
     // reconnects with a refreshed token).
-    if ((await ctx.stillSignedIn()) === null) {
+    const reread = await ctx.stillSignedIn();
+    if (reread === null) {
       throw fail("auth.errors.unauthenticated", { status: 401 });
     }
     const role = await ctx.services.roleOf(organisationId, viewerId);
@@ -51,7 +52,7 @@ async function open(ctx: Context, permission: Permission | null) {
       scope.tenant._id,
     );
     if (!current) throw new Error("no longer allowed");
-    enforceSecondFactor(viewer, { member: role, tenant: current });
+    enforceSecondFactor(reread, { member: role, tenant: current });
   };
   return { mongo: scope.mongo, viewerId, organisationId, holds };
 }

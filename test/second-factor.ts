@@ -55,3 +55,23 @@ export async function accountWithSecondFactor(kit: AuthApp) {
     token: signedUp.signUp.session.token,
   };
 }
+
+// Enrols and activates a TOTP second factor for the account holding `token`.
+export async function enrol(
+  kit: AuthApp,
+  account: { token: string; email: string },
+) {
+  await proveEmail(kit, account.email);
+  const asAccount = kit.client(account.token);
+  const { enrollSecondFactor } = await asAccount.call<{
+    enrollSecondFactor: { secret: string };
+  }>(`mutation { enrollSecondFactor { secret } }`);
+  await asAccount.call(
+    `mutation($code: String!) { activateSecondFactor(code: $code) { codes } }`,
+    { code: kit.code(enrollSecondFactor.secret) },
+  );
+}
+
+export const RequireSecondFactor = `mutation($required: Boolean!) {
+  setSecondFactorRequired(required: $required) { requireSecondFactor }
+}`;
