@@ -2,7 +2,7 @@ import type { Notice, Render, RenderContext } from "@softistx/notify";
 import { say } from "../../i18n/say";
 import type { NotificationKind } from "./notifications.model";
 import type { Directory } from "./notifications.recipients";
-import { issuePath, type NoticeData } from "./notifications.utils";
+import { type NoticeData, subjectOf } from "./notifications.utils";
 
 type Words = Parameters<typeof say>[2];
 
@@ -43,18 +43,20 @@ export function deliveryRender(directory: Directory): Render<NotificationKind> {
       return summary(directory, notice, context);
     }
     const data = notice.data as NoticeData;
-    const actor =
-      (await nameOf(directory, data.actorId)) ??
-      say(
-        channel === "mail" ? "mail.digest.someone" : "notice.someone",
-        locale,
-      );
-    const href = inOrganisation(issuePath(data.issueKey), notice.iss);
-    const values = { actor, key: data.issueKey, title: data.issueTitle };
+    const subject = subjectOf(data);
+    const actor = data.reportId
+      ? ""
+      : ((await nameOf(directory, data.actorId)) ??
+        say(
+          channel === "mail" ? "mail.digest.someone" : "notice.someone",
+          locale,
+        ));
+    const href = inOrganisation(subject.href, notice.iss);
+    const values = { actor, ...subject.values };
     if (channel !== "mail") {
       return {
         title: say(`notice.title.${notice.type}`, locale, values),
-        body: data.issueTitle,
+        body: subject.title,
         href,
       };
     }

@@ -157,14 +157,6 @@ export const issues = defineCollection({
       key: { assigneeId: 1, statusId: 1 },
       name: "issues_assigneeIdStatusId",
     },
-    // Unused since search matches inside words (#34). Kept for one release, as
-    // the version it replaces still queries it during a deploy.
-    {
-      key: { title: "text", key: "text", description: "text" },
-      weights: { title: 10, key: 10, description: 1 },
-      default_language: "none",
-      name: "issues_text",
-    },
   ],
 });
 export type IssueDocument = ReadDocumentOf<typeof issues>;

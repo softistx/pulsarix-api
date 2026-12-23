@@ -93,14 +93,6 @@ export const projects = defineCollection({
   indexes: [
     { key: { key: 1 }, unique: true, name: "projects_keyUnique" },
     { key: { previousKeys: 1 }, name: "projects_previousKeys" },
-    // Unused since search matches inside words (#34). Kept for one release, as
-    // the version it replaces still queries it during a deploy.
-    {
-      key: { key: "text", name: "text", description: "text" },
-      weights: { key: 10, name: 10, description: 1 },
-      default_language: "none",
-      name: "projects_text",
-    },
   ],
 });
 export type ProjectDocument = ReadDocumentOf<typeof projects>;

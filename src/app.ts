@@ -57,7 +57,10 @@ import { uploadRoutes } from "./modules/intake/routes/uploads.routes";
 import type { PublicIntake } from "./modules/intake/services";
 import { unsubscribeSecret } from "./modules/intake/utils/mail.utils";
 import type { PushLimits } from "./modules/notifications/notifications.limits";
-import { useRecipientMembers } from "./modules/notifications/notifications.members";
+import {
+  useRecipientMembers,
+  useTriageTeam,
+} from "./modules/notifications/notifications.members";
 import { modules } from "./modules/registry";
 import {
   type ChronixLinkFactory,
@@ -143,6 +146,13 @@ export function createApp(options: AppOptions = {}) {
   useChronix(options.chronix);
   useTranslation(options.translation ?? serverTranslation);
   useRecipientMembers(membership);
+  useTriageTeam({
+    roleOf: (organisationId, accountId) =>
+      membership.roleOf(organisationId, accountId),
+    holders: (organisationId, role) =>
+      auth.membership.holders(organisationId, role),
+    mayTriage: (role) => access.roleCan(role, "issue:write"),
+  });
   const intake = options.intake ?? serverIntake(tenancy);
   const pipeline = mediaPipeline({
     media,

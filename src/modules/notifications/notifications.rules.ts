@@ -1,3 +1,4 @@
+import type { Role } from "../../core/access/roles";
 import type { FieldChange } from "../../core/shared/changes";
 import type { ActivityVerb } from "../activity/public";
 import type { NotificationKind } from "./notifications.model";
@@ -21,6 +22,8 @@ const strength: Record<NotificationKind, number> = {
   clientReopened: 2,
   automation: 2,
   watchedChange: 1,
+  // Not a change to an issue: `requestRecipientsOf`.
+  newRequest: 0,
 };
 
 // Who is told of an event, and why: at most one kind per recipient (the
@@ -74,4 +77,22 @@ export function recipientsOf(
       break;
   }
   return found;
+}
+
+// A member of the organisation and the role they hold now (null: none).
+export interface Held {
+  id: string;
+  role: Role | null;
+}
+
+// Who is told of a new request: the project's lead while they may triage it,
+// else the organisation's owners and admins who may.
+export function requestRecipientsOf(
+  lead: Held | null,
+  managers: readonly Held[],
+  mayTriage: (role: Role) => boolean,
+): string[] {
+  const triages = ({ role }: Held) => role !== null && mayTriage(role);
+  if (lead && triages(lead)) return [lead.id];
+  return [...new Set(managers.filter(triages).map(({ id }) => id))];
 }

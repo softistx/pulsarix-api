@@ -4,7 +4,12 @@ import type { AppTenancy } from "../../config/db";
 
 type SweptTenancy = Pick<AppTenancy, "eachTenant">;
 
+export { requestRecipients } from "./notifications.members";
 export { scoped as viewerNotices } from "./notifications.resolver-support";
+export {
+  type NewRequestNotice,
+  recordNewRequest,
+} from "./services/new-request.service";
 export { type MembersNotice, notifyMembers } from "./services/notify.service";
 
 // The workers open the database, the mailer and Redis, so they are loaded when

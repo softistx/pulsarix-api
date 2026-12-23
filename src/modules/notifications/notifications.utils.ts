@@ -10,9 +10,14 @@ import type {
 // What an outbox row tells the notice centre, all strings.
 export type NoticeData = {
   projectId: string;
-  issueId: string;
-  issueKey: string;
-  issueTitle: string;
+  // The three are null for a new request, which has the report's fields.
+  issueId: string | null;
+  issueKey: string | null;
+  issueTitle: string | null;
+  // Absent on the notices made before them.
+  reportId?: string | null;
+  reportTitle?: string | null;
+  projectName?: string | null;
   actorId: string;
   commentId: string | null;
   activityId: string | null;
@@ -20,9 +25,12 @@ export type NoticeData = {
 
 export const noticeData = (row: NotificationDocument): NoticeData => ({
   projectId: row.projectId.toHexString(),
-  issueId: row.issueId.toHexString(),
+  issueId: row.issueId?.toHexString() ?? null,
   issueKey: row.issueKey,
   issueTitle: row.issueTitle,
+  reportId: row.reportId?.toHexString() ?? null,
+  reportTitle: row.reportTitle,
+  projectName: row.projectName,
   actorId: row.actorId,
   commentId: row.commentId?.toHexString() ?? null,
   activityId: row.activityId?.toHexString() ?? null,
@@ -39,6 +47,33 @@ export interface NoticeWords {
 export const issuePath = (key: string) =>
   `/projects/${key.slice(0, key.lastIndexOf("-"))}/issues/${key}`;
 
+// The web app's path of a client request.
+export const requestPath = (reportId: string) => `/requests/${reportId}`;
+
+// The short name a request is called by in a notice: the end of its id.
+export const requestReference = (reportId: string) =>
+  `#${reportId.slice(-6).toUpperCase()}`;
+
+// What a notice is about: the path it opens, its subject's title and the
+// values its sentence takes (beside the actor's name).
+export function subjectOf(data: NoticeData) {
+  if (data.reportId) {
+    const title = data.reportTitle ?? "";
+    return {
+      href: requestPath(data.reportId),
+      title,
+      values: {
+        reference: requestReference(data.reportId),
+        project: data.projectName ?? "",
+        title,
+      },
+    };
+  }
+  const key = data.issueKey ?? "";
+  const title = data.issueTitle ?? "";
+  return { href: issuePath(key), title, values: { key, title } };
+}
+
 // The wording of the notices of one page: the actors' names are read once for
 // all of them, live ones first.
 export function renderer({ locale, accountsOf, profiles }: NoticeWords) {
@@ -52,15 +87,18 @@ export function renderer({ locale, accountsOf, profiles }: NoticeWords) {
   });
   return async (notice: { type: string; data: Record<string, unknown> }) => {
     const data = notice.data as NoticeData;
-    const actor =
-      (await names.load(data.actorId)) || say("notice.someone", locale);
+    const subject = subjectOf(data);
+    // No member sends a request: nobody to name.
+    const actor = data.reportId
+      ? ""
+      : (await names.load(data.actorId)) || say("notice.someone", locale);
     return {
       title: say(`notice.title.${notice.type}`, locale, {
         actor,
-        key: data.issueKey,
+        ...subject.values,
       }),
-      body: data.issueTitle,
-      href: issuePath(data.issueKey),
+      body: subject.title,
+      href: subject.href,
     };
   };
 }

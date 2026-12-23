@@ -125,7 +125,7 @@ describe("the viewer's notices", () => {
         list.filter((p) => p.type === type).map((p) => [p.channel, p.enabled]),
       );
     const defaults = await read();
-    expect(defaults).toHaveLength(21);
+    expect(defaults).toHaveLength(24);
     expect(of(defaults, "mention")).toEqual({
       IN_APP: true,
       PUSH: true,

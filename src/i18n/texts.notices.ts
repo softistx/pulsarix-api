@@ -36,6 +36,7 @@ const wordsEn = {
   "notice.title.clientResolved": "A client marked {key} as resolved",
   "notice.title.clientReopened": "A client reopened {key}",
   "notice.title.automation": "An automation notified you on {key}",
+  "notice.title.newRequest": "New request {reference} in {project}",
   "notice.someone": "Someone",
 };
 
@@ -47,6 +48,7 @@ const wordsFr: Record<keyof typeof wordsEn, string> = {
   "notice.title.clientResolved": "Un client a marqué {key} comme résolu",
   "notice.title.clientReopened": "Un client a rouvert {key}",
   "notice.title.automation": "Une automatisation vous a notifié sur {key}",
+  "notice.title.newRequest": "Nouvelle demande {reference} dans {project}",
   "notice.someone": "Quelqu'un",
 };
 
