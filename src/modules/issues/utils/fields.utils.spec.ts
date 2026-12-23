@@ -109,6 +109,7 @@ describe("updatedFields", () => {
     expect(updatedFields({ title: " A ", description: " B " }, issue)).toEqual({
       title: "A",
       description: "B",
+      textVersion: 1,
     });
   });
 });

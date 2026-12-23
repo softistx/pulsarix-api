@@ -53,6 +53,8 @@ type Issue {
   type: IssueType!
   "Rich text, as the client wrote it."
   description: String!
+  "Goes up by 1 each time `title` or `description` changes. Send it back in `UpdateIssueInput.textVersion`."
+  textVersion: Int!
   statusId: ID!
   priority: IssuePriority!
   priorityOrigin: PriorityOrigin!
@@ -242,6 +244,14 @@ input UpdateIssueInput {
   title: String @constraint(minLength: 1, maxLength: 200)
   type: IssueType
   description: String @constraint(maxLength: 50000)
+  """
+  The `Issue.textVersion` the new `title` or `description` was written from.
+  When the text has changed since, the whole update is refused with 409
+  `issues.errors.stale-version`; sending the stored text is no conflict. Left
+  out, the text is overwritten; ignored without `title` or `description`; null
+  is refused.
+  """
+  textVersion: Int @constraint(min: 0)
   priority: IssuePriority
   assigneeId: ID
   labelIds: [ID!]
@@ -359,7 +369,8 @@ type Mutation {
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
   `parent-type-invalid` or `parent-required` (the type and parent it would
-  leave the issue with); 409 `issues.errors.type-breaks-children`. A
+  leave the issue with); 409 `issues.errors.type-breaks-children`; 409
+  `issues.errors.stale-version` (see `textVersion`), writing nothing. A
   `parentId` that is an issue of another project is refused whatever
   `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """

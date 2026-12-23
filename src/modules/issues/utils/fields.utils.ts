@@ -5,6 +5,7 @@ import {
   type IssueDocument,
   type Priority,
   priorityLevel,
+  textVersionOf,
   typeOf,
 } from "../issues.model";
 import type { CreateIssueInput, UpdateIssueInput } from "../issues.types";
@@ -108,6 +109,29 @@ export function newIssue(
 }
 
 // What an update writes: a field left out stays as it is.
+// Whether `input` would change the title or the description; the value already
+// stored is no change.
+export function rewritesText(
+  input: UpdateIssueInput,
+  issue: IssueDocument,
+): boolean {
+  const title = input.title?.trim();
+  const description = input.description?.trim();
+  return (
+    (Boolean(title) && title !== issue.title) ||
+    (isSet(description) && description !== issue.description)
+  );
+}
+
+// Whether `input` changes a text that moved on since the version it names.
+export const staleText = (
+  input: UpdateIssueInput,
+  issue: IssueDocument,
+): boolean =>
+  isSet(input.textVersion) &&
+  input.textVersion !== textVersionOf(issue) &&
+  rewritesText(input, issue);
+
 export function updatedFields(input: UpdateIssueInput, issue: IssueDocument) {
   const title = input.title?.trim();
   return {
@@ -116,6 +140,9 @@ export function updatedFields(input: UpdateIssueInput, issue: IssueDocument) {
     ...(isSet(input.type) &&
       input.type !== typeOf(issue) && { type: input.type }),
     ...(isSet(input.description) && { description: input.description.trim() }),
+    ...(rewritesText(input, issue) && {
+      textVersion: textVersionOf(issue) + 1,
+    }),
     ...(isSet(input.priority) && {
       priority: input.priority,
       priorityLevel: priorityLevel[input.priority],

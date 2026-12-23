@@ -64,5 +64,6 @@ export const issuesModule = defineModule({
     "link-self",
     "link-exists",
     "link-not-found",
+    "stale-version",
   ]),
 });

@@ -1576,6 +1576,10 @@ type Issue {
   startDate: DateTime
   statusId: ID!
   """
+  Goes up by 1 each time `title` or `description` changes. Send it back in `UpdateIssueInput.textVersion`.
+  """
+  textVersion: Int!
+  """
   Time spent on the issue (chronix). Never null, never an error: see `TimeSpent.status`.
   """
   timeSpent: TimeSpent!
@@ -2609,7 +2613,8 @@ type Mutation {
   one is refused with 409 `issues.errors.wrong-project`. 404 `issues.errors.not-found`;
   409 `issues.errors.parent-cycle`; 409 `issues.errors.parent-not-allowed`,
   `parent-type-invalid` or `parent-required` (the type and parent it would
-  leave the issue with); 409 `issues.errors.type-breaks-children`. A
+  leave the issue with); 409 `issues.errors.type-breaks-children`; 409
+  `issues.errors.stale-version` (see `textVersion`), writing nothing. A
   `parentId` that is an issue of another project is refused whatever
   `projectId` is: 400 `validation.errors.invalid-input` on `parentId`.
   """
@@ -3632,6 +3637,14 @@ input UpdateIssueInput {
   startDate: DateTime
   """A status of the issue's project; null is refused."""
   statusId: ID
+  """
+  The `Issue.textVersion` the new `title` or `description` was written from.
+  When the text has changed since, the whole update is refused with 409
+  `issues.errors.stale-version`; sending the stored text is no conflict. Left
+  out, the text is overwritten; ignored without `title` or `description`; null
+  is refused.
+  """
+  textVersion: Int @constraint(min: 0)
   title: String @constraint(minLength: 1, maxLength: 200)
   type: IssueType
 }

@@ -14,6 +14,10 @@ export const parentCycle = () =>
   fail("issues.errors.parent-cycle", { status: 409, field: "parentId" });
 
 // An issue id sent with a `projectId` that is not its project's.
+// The title or description moved on since the version the edit was made from.
+export const issueStale = () =>
+  fail("issues.errors.stale-version", { status: 409 });
+
 export const issueWrongProject = () =>
   fail("issues.errors.wrong-project", { status: 409, field: "projectId" });
 

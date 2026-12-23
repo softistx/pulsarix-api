@@ -26,6 +26,8 @@ export const issuesTexts: Record<Locale, Record<string, string>> = {
     "issues.errors.link-not-found": "This link does not exist.",
     "issues.errors.project-archived":
       "This project is archived: it can no longer be changed. Unarchive it first.",
+    "issues.errors.stale-version":
+      "Someone else changed this issue's text meanwhile. Reload it, then try again.",
   },
   fr: {
     "issues.errors.not-found": "Ce ticket n'existe pas.",
@@ -50,5 +52,7 @@ export const issuesTexts: Record<Locale, Record<string, string>> = {
     "issues.errors.link-not-found": "Ce lien n'existe pas.",
     "issues.errors.project-archived":
       "Ce projet est archivé : il ne peut plus être modifié. Désarchivez-le d'abord.",
+    "issues.errors.stale-version":
+      "Quelqu'un d'autre a modifié le texte de ce ticket entre-temps. Rechargez-le, puis réessayez.",
   },
 };

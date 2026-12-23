@@ -26,6 +26,7 @@ export function updateIssues(input: UpdateIssueInput): FieldIssue[] {
     "description",
     "priority",
     "labelIds",
+    "textVersion",
   ]);
   if (input.title?.trim() === "") {
     issues.push({ path: "title", code: "validation.errors.required" });

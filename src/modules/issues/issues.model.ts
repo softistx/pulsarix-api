@@ -57,6 +57,10 @@ export const issues = defineCollection({
     title: z.string().trim().min(1).max(200),
     // Rich text, kept as the client sends it.
     description: z.string().max(50_000).default(""),
+    // +1 each time the title or the description changes, so a text edit made
+    // from an old copy is refused. Issues never edited lack it: read
+    // `textVersion ?? 0` (textVersionOf).
+    textVersion: z.number().int().min(0).optional(),
     statusId: objectId(),
     // Issues stored before the types lack it: read `type ?? "task"` (typeOf).
     type: issueType.optional(),
@@ -167,6 +171,11 @@ export type IssueDocument = ReadDocumentOf<typeof issues>;
 // The type of a stored issue: one stored before the types is a task.
 export const typeOf = (issue: { type?: IssueType | undefined }): IssueType =>
   issue.type ?? "task";
+
+// The text version of a stored issue: one never edited has none yet.
+export const textVersionOf = (issue: {
+  textVersion?: number | undefined;
+}): number => issue.textVersion ?? 0;
 
 // The plan rank of a stored issue: one stored before sprints has none yet.
 export const planRankOf = (issue: {

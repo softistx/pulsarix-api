@@ -3,7 +3,7 @@ import type { AfterCommit } from "../../../core/shared/after-commit";
 import { changesBetween } from "../../../core/shared/changes";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
-import { issueNotFound, pointsNotAllowed } from "../issues.errors";
+import { issueNotFound, issueStale, pointsNotAllowed } from "../issues.errors";
 import { type IssueDocument, pointTypes, typeOf } from "../issues.model";
 import { checkMove, sprintLeft } from "../issues.registry";
 import type {
@@ -19,6 +19,7 @@ import {
   isSet,
   MOVED,
   optionalId,
+  staleText,
   TRACKED,
   updatedFields,
 } from "../utils/fields.utils";
@@ -58,6 +59,7 @@ export class IssueUpdates {
       async (tx, _, changed, after) => {
         const issue = await tx.db.issues.findById(current._id);
         if (!issue) throw issueNotFound();
+        if (staleText(input, issue)) throw issueStale();
         const { write, fieldChanges } = await this.editOf(
           tx,
           issue,
