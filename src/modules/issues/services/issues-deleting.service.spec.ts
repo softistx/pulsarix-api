@@ -45,7 +45,7 @@ async function writesDuring(
   };
 }
 
-// A Task with `size` children assigned to ada: every third one a Sub-task, the
+// A Task with `size` children ada watches: every third one a Sub-task, the
 // rest Stories (a mix only older data holds, so it is written directly).
 async function family(size: number) {
   const kit = await setup(deletingKit);
@@ -54,13 +54,17 @@ async function family(size: number) {
   const parent = await kit.issue("Parent");
   const ids: string[] = [];
   for (let i = 0; i < size; i++) {
-    ids.push((await kit.issue(`Child ${i}`, kit.ada.id)).id);
+    ids.push((await kit.issue(`Child ${i}`)).id);
   }
   const parentId = (await issues.getById(parent.id))._id;
   for (const [i, id] of ids.entries()) {
     const { _id } = await issues.getById(id);
     const type = i % 3 === 0 ? "subTask" : "story";
-    await issues.raw.updateOne({ _id }, { $set: { parentId, type } });
+    const watcherIds = [kit.ada.id];
+    await issues.raw.updateOne(
+      { _id },
+      { $set: { parentId, type, watcherIds } },
+    );
   }
   const before = await Promise.all(ids.map((id) => issues.getById(id)));
   const remove = () =>
