@@ -36,7 +36,7 @@ export interface NoticeWords {
 }
 
 // The web app's path of the issue; an issue key starts with its project's.
-const issuePath = (key: string) =>
+export const issuePath = (key: string) =>
   `/projects/${key.slice(0, key.lastIndexOf("-"))}/issues/${key}`;
 
 // The wording of the notices of one page: the actors' names are read once for

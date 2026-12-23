@@ -56,6 +56,7 @@ import { trackingFileRoutes } from "./modules/intake/routes/tracking.routes";
 import { uploadRoutes } from "./modules/intake/routes/uploads.routes";
 import type { PublicIntake } from "./modules/intake/services";
 import { unsubscribeSecret } from "./modules/intake/utils/mail.utils";
+import type { PushLimits } from "./modules/notifications/notifications.limits";
 import { useRecipientMembers } from "./modules/notifications/notifications.members";
 import { modules } from "./modules/registry";
 import {
@@ -90,7 +91,9 @@ export type AppOptions = BaseOptions & {
   intake?: PublicIntake;
   // The rate limits of the kernel (Redis's by default, none without Redis);
   // a spec gives its own.
-  limits?: (KernelLimits & Partial<UploadLimits>) | undefined;
+  limits?:
+    | (KernelLimits & Partial<UploadLimits> & Partial<PushLimits>)
+    | undefined;
   // The chronix link client (the HTTP one by default, src/modules/time/chronix.client.ts);
   // a spec gives a fake.
   chronix?: ChronixLinkFactory;

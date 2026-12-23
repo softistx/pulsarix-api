@@ -2,17 +2,22 @@ import { defineNotices } from "@softistx/notify";
 import type { NotificationKind } from "./notifications.model";
 
 // The seven kinds for the notice centre: in-app is always on. Mail is on for
-// all; push for what asks the member to act. No kind is sensitive.
+// all, the unread notices of 15 minutes in one; push for what asks the member
+// to act. No kind is sensitive: previews are on.
+const mail = { groupWithinMs: 15 * 60_000 };
 const acted = {
   locked: ["inApp" as const],
   defaults: { inApp: true, mail: true, push: true },
+  mail,
 };
 const followed = {
   locked: ["inApp" as const],
   defaults: { inApp: true, mail: true, push: false },
+  mail,
 };
 
 export const noticeCatalogue = defineNotices<NotificationKind>({
+  showPreviews: true,
   types: {
     mention: acted,
     assigned: acted,

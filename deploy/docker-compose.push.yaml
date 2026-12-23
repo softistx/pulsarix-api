@@ -1,0 +1,15 @@
+# Added by deploy.ts (deploy/lib-stack.ts composeFiles) only when the VAPID key
+# pair file exists: Web Push can then be turned on (docs/deployment.md, "Web
+# Push"). Without the file this one is not read and push is unavailable. The
+# keys are a file, never a variable or a line of this file: mode 0600, handed to
+# the image's user by the deploy, mounted read-only.
+services:
+  api:
+    environment:
+      VAPID_KEYS_FILE: /run/secrets/vapid_keys
+    secrets:
+      - vapid_keys
+
+secrets:
+  vapid_keys:
+    file: ${PUSH_KEYS_FILE:-./secrets/vapid.json}

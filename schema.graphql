@@ -2733,6 +2733,15 @@ type Mutation {
   """
   stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
   """
+  Records a device of the viewer's for push; the public key to subscribe with
+  is `notificationPreferences.push.publicKey`. A viewer keeps at most 10, the
+  oldest dropped. 503 `notifications.errors.push-unavailable` without a key,
+  400 `notifications.errors.invalid-subscription` (an endpoint outside the
+  browsers' push services included), 429 past the rate limit. Needs
+  organisation membership.
+  """
+  subscribePush(input: PushSubscriptionInput!): PushDevice!
+  """
   The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
   there is none, or it was made from an older main-language text.
   """
@@ -2766,6 +2775,10 @@ type Mutation {
   one is refused with 409 `intake.errors.wrong-project`.
   """
   unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
+  """
+  Removes a device of the viewer's; false when they had none there. Needs organisation membership.
+  """
+  unsubscribePush(endpoint: String!): Boolean!
   """
   Removes the viewer from the watchers; repeatable. Needs `issue:write`.
   The `projectId` is the project the caller works in: an issue of
@@ -3032,9 +3045,8 @@ input NotificationPreferenceInput {
 }
 
 """
-What the viewer chose, and the default for the rest. The mail and push choices
-are kept for the delivery through these channels: until then the only mail is
-the digest of the unread notifications, which they do not change.
+What the viewer chose, and the default for the rest, followed by the delivery
+in the application, by mail and by push.
 """
 type NotificationPreferences {
   disabledChannels: [DisabledChannel!]! @listSize(assumedSize: 1)
@@ -3226,6 +3238,26 @@ type PushAvailability {
   available: Boolean!
   kid: String
   publicKey: String
+}
+
+type PushDevice {
+  endpoint: String!
+  id: ID!
+}
+
+input PushKeysInput {
+  auth: String!
+  p256dh: String!
+}
+
+"""
+A browser's push subscription, as `PushSubscription.toJSON()` gives it.
+"""
+input PushSubscriptionInput {
+  endpoint: String!
+  expirationTime: Float
+  keys: PushKeysInput!
+  userAgent: String
 }
 
 type Query {

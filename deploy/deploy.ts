@@ -87,6 +87,8 @@ import {
   flagValue,
   loadStack,
   parseEnv,
+  pushKeysChownArgs,
+  pushKeysExist,
   resolvePrefix,
   uiContext,
 } from "./lib";
@@ -274,6 +276,10 @@ if (bumailKeyExists(stack.values)) {
 if (anthropicKeyExists(stack.values)) {
   step("chown", "the Anthropic key file to the api image's user, mode 0600");
   await $`docker ${anthropicKeyChownArgs(stack.values, stack.namePrefix)}`;
+}
+if (pushKeysExist(stack.values)) {
+  step("chown", "the VAPID key file to the api image's user, mode 0600");
+  await $`docker ${pushKeysChownArgs(stack.values, stack.namePrefix)}`;
 }
 if (options.ui) {
   step("chown", "the captcha secret file to the image's user, mode 0600");

@@ -191,6 +191,7 @@ describe("the bumail key override", () => {
     expect(seen).toEqual([
       join(DEPLOY_DIR, "secrets/bumail.key"),
       join(DEPLOY_DIR, "secrets/anthropic.key"),
+      join(DEPLOY_DIR, "secrets/vapid.json"),
     ]);
     const bumail = (path: string) => path.endsWith("bumail.key");
     expect(composeFiles({}, bumail)).toEqual([
