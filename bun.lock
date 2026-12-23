@@ -46,7 +46,7 @@
         "@softistx/telemetry": "^0.5.1",
         "dataloader": "^2.2.3",
         "graphql": "^17.1.0",
-        "intl-messageformat": "^12.2.2",
+        "intl-messageformat": "^13.0.0",
         "mongodb": "^8.0.0",
         "nodemailer": "^11.1.0",
         "pdfjs-dist": "^6.5.438",
@@ -674,7 +674,7 @@
 
     "inherits": ["inherits@2.0.4", "", {}, "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ=="],
 
-    "intl-messageformat": ["intl-messageformat@12.2.2", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8", "@formatjs/icu-messageformat-parser": "3.5.23" } }, "sha512-tDkCDsIeW9iuvFeowjsbwmGZbYUbnqVkanDlgkzUZl1H5Um7Tp7OJEHNeUpW5MQo5MxEM2XzPt8IZJ5TFv47YQ=="],
+    "intl-messageformat": ["intl-messageformat@13.0.0", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8", "@formatjs/icu-messageformat-parser": "3.5.23" } }, "sha512-vsGvnD+9LZNd069hpMX8kOQKFQLcoRoFhnO9bTtDUIG1oaBN1/zhk2XxmDZaEZKO0VTazCfB3MK3P6YL7B3Qrg=="],
 
     "invariant": ["invariant@2.2.4", "", { "dependencies": { "loose-envify": "^1.0.0" } }, "sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA=="],
 
@@ -1035,6 +1035,8 @@
     "@graphql-tools/url-loader/@whatwg-node/fetch": ["@whatwg-node/fetch@0.12.1", "", { "dependencies": { "@whatwg-node/node-fetch": "^0.9.1", "urlpattern-polyfill": "^10.0.0" } }, "sha512-MjSXerFVxhWwPXZMNp4b4Q3WZMEIqzinHVWuH5tF2LNGy4hHypqPJCNpaR6bEZbaGdlH+r5dRAmQ8bxowcetjQ=="],
 
     "@inquirer/core/signal-exit": ["signal-exit@4.1.0", "", {}, "sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw=="],
+
+    "@softistx/i18n/intl-messageformat": ["intl-messageformat@12.2.2", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8", "@formatjs/icu-messageformat-parser": "3.5.23" } }, "sha512-tDkCDsIeW9iuvFeowjsbwmGZbYUbnqVkanDlgkzUZl1H5Um7Tp7OJEHNeUpW5MQo5MxEM2XzPt8IZJ5TFv47YQ=="],
 
     "@whatwg-node/node-fetch/@whatwg-node/disposablestack": ["@whatwg-node/disposablestack@0.0.6", "", { "dependencies": { "@whatwg-node/promise-helpers": "^1.0.0", "tslib": "^2.6.3" } }, "sha512-LOtTn+JgJvX8WfBVJtF08TGrdjuFzGJc4mkP8EdDI8ADbvO7kiexYep1o8dwnt0okb0jYclCDXF13xU7Ge4zSw=="],
 
