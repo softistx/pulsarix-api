@@ -3,6 +3,7 @@ import { dbOf } from "@softistx/alxia-tenancy";
 import { migrate } from "@softistx/mongo/migrations";
 import { ObjectId } from "mongodb";
 import { authApp, ownerWithOrganisation } from "~/auth";
+import { forgetMigrationsFrom } from "~/migrations";
 import { tenancy } from "../../config/db";
 import { migrations } from "./index";
 
@@ -13,7 +14,7 @@ describe("default-templates", () => {
   test("a project gets the Bug and Story templates, one that has a template keeps it, and a second run changes nothing", async () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await forgetMigrationsFrom(db, ID);
     await db.collection("issueTemplates").deleteMany({});
     const raw = { bypassDocumentValidation: true };
     const stamp = {
@@ -76,7 +77,7 @@ describe("default-templates", () => {
     });
     expect(mine.map((t) => t["type"]).sort()).toEqual(["bug", "story"]);
     const before = await db.collection("issueTemplates").countDocuments({});
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await forgetMigrationsFrom(db, ID);
     await migrate(db, migrations);
     expect(await db.collection("issueTemplates").countDocuments({})).toBe(
       before,

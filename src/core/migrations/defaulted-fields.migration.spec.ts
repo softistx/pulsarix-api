@@ -3,6 +3,7 @@ import { dbOf } from "@softistx/alxia-tenancy";
 import { migrate } from "@softistx/mongo/migrations";
 import { ObjectId } from "mongodb";
 import { authApp, ownerWithOrganisation } from "~/auth";
+import { forgetMigrationsFrom } from "~/migrations";
 import { tenancy } from "../../config/db";
 import { migrations } from "./index";
 
@@ -13,7 +14,7 @@ describe("defaulted-fields", () => {
   test("an old project gets the defaults and then takes a $set, a set value is kept, and a second run changes nothing", async () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await forgetMigrationsFrom(db, ID);
     const raw = { bypassDocumentValidation: true };
     const old = new ObjectId();
     const current = new ObjectId();
@@ -65,7 +66,7 @@ describe("defaulted-fields", () => {
       .collection("projects")
       .updateOne({ _id: old }, { $set: { name: "Renamed" } });
     expect((await read(old))?.["name"]).toBe("Renamed");
-    await db.collection("nxgt_migrations").deleteOne({ _id: ID as never });
+    await forgetMigrationsFrom(db, ID);
     await migrate(db, migrations);
     expect(await read(current)).toMatchObject({ sprintLengthWeeks: 3 });
   }, 30_000);

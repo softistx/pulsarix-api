@@ -3,6 +3,7 @@ import { dbOf } from "@softistx/alxia-tenancy";
 import { migrate } from "@softistx/mongo/migrations";
 import { ObjectId } from "mongodb";
 import { authApp, ownerWithOrganisation } from "~/auth";
+import { forgetMigrationsFrom } from "~/migrations";
 import { tenancy } from "../../config/db";
 import { migrations } from "./index";
 
@@ -18,15 +19,7 @@ describe("request-links", () => {
   test("one link per report with an issue, with the linkedAt fallback, and a second run changes nothing", async () => {
     const { organisation } = await ownerWithOrganisation(kit);
     const db = dbOf(await tenancy.databaseOf(organisation.id));
-    await db.collection("nxgt_migrations").deleteMany({
-      _id: {
-        $in: [
-          ID,
-          "2026-11-26-plan-rank",
-          "2026-12-07-defaulted-fields",
-        ] as never[],
-      },
-    });
+    await forgetMigrationsFrom(db, ID);
     const raw = { bypassDocumentValidation: true };
     const linked = new ObjectId();
     const open = new ObjectId();
@@ -112,15 +105,7 @@ describe("request-links", () => {
       .findOne({ _id: linked });
     expect(report?.["issueId"]).toEqual(issueId);
 
-    await db.collection("nxgt_migrations").deleteMany({
-      _id: {
-        $in: [
-          ID,
-          "2026-11-26-plan-rank",
-          "2026-12-07-defaulted-fields",
-        ] as never[],
-      },
-    });
+    await forgetMigrationsFrom(db, ID);
     await migrate(db, migrations);
     const again = await db.collection("clientReportLinks").find().toArray();
     expect(again).toHaveLength(4);
