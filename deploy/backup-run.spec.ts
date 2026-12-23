@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, readdirSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -104,6 +111,58 @@ describe("backup-run", () => {
       names.some((n) => n.startsWith(".work-") || n.endsWith(".part")),
     ).toBe(false);
   });
+
+  const noOffsite = {
+    BACKUP_S3_ENDPOINT: "",
+    BACKUP_S3_BUCKET: "",
+    BACKUP_S3_ACCESS_KEY: "",
+    BACKUP_S3_SECRET_KEY: "",
+  };
+
+  test("local only: dumps, prunes and records the success without any mc call", async () => {
+    const old = join(data, "mongo-20000101T000000Z.tar");
+    await writeFile(old, "old");
+    await utimes(old, new Date(0), new Date(0));
+    const { code, out } = await run(noOffsite);
+    expect(code).toBe(0);
+    expect(out).toContain(
+      "backup: local only, no offsite copy, media not copied",
+    );
+    const log = await calls();
+    expect(log).not.toMatch(/^mc /m);
+    expect(log).not.toContain("backup-alert");
+    const names = files();
+    expect(names).toContain("last-success");
+    expect(names.filter((n) => n.endsWith(".tar"))).toHaveLength(1);
+    expect(names).not.toContain("mongo-20000101T000000Z.tar");
+    expect(
+      names.some((n) => n.startsWith(".work-") || n.endsWith(".part")),
+    ).toBe(false);
+  });
+
+  test("local only: a failed dump alerts and leaves no .part or success mark", async () => {
+    const { code } = await run({ ...noOffsite, DUMP_FAIL: "1" });
+    expect(code).not.toBe(0);
+    expect(await calls()).toContain("backup-alert failed");
+    expect(files()).toEqual([]);
+  });
+
+  test.each([
+    ["a missing setting", { BACKUP_S3_SECRET_KEY: "" }],
+    ["a CHANGE_ME setting", { BACKUP_S3_SECRET_KEY: "CHANGE_ME" }],
+    ["one setting alone", { ...noOffsite, BACKUP_S3_SECRET_KEY: "x" }],
+  ])(
+    "a partial offsite set (%s) fails the run and alerts",
+    async (_, extra) => {
+      const { code, err } = await run(extra);
+      expect(code).not.toBe(0);
+      expect(err).toContain("the offsite settings are incomplete");
+      const log = await calls();
+      expect(log).toContain("backup-alert failed");
+      expect(log).not.toMatch(/^(mc|mongodump) /m);
+      expect(files()).toEqual([]);
+    },
+  );
 
   test("no secret reaches a command line; mc gets its aliases from the environment", async () => {
     await run();

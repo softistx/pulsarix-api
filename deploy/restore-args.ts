@@ -4,7 +4,7 @@
  * --confirm, the dump name, the offsite prefix, the database names.
  */
 
-import { prefixProblem } from "./backup";
+import { offsiteMissing, prefixProblem } from "./backup";
 
 export const RESTORE_FLAGS = new Set([
   "--env",
@@ -97,6 +97,14 @@ export function restoreOptions(
   )
     return new Error(
       `--database must be ${core} or an organisation database (${orgPrefix}<id>), got ${database}`,
+    );
+  const asked = ["--offsite", "--from-prefix", "--media"].filter((flag) =>
+    args.includes(flag),
+  );
+  const missing = offsiteMissing(ctx.values);
+  if (asked.length > 0 && missing.length > 0)
+    return new Error(
+      `${asked.join(", ")}: the offsite bucket is needed and the env file lacks ${missing.join(", ")} (a local backup holds the database dumps of this host only, no media). Nothing was restored`,
     );
   return {
     target,

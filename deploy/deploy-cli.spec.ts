@@ -87,11 +87,44 @@ describe("deploy.ts --dry-run", () => {
     const ok = await run(["--dry-run", "--backup", "--env", backupFile]);
     expect(ok.code).toBe(0);
     expect(ok.out).toContain("--profile backup");
+    expect(ok.out).toContain("backup: local and offsite");
     expect(ok.out).not.toContain("backup off");
     const missing = await run(["--dry-run", "--backup", "--env", filledFile]);
     expect(missing.code).toBe(1);
-    expect(missing.out).toContain("BACKUP_S3_ENDPOINT is required");
+    expect(missing.out).not.toContain("BACKUP_S3_ENDPOINT is required");
     expect(missing.out).toContain("MONGO_BACKUP_PASSWORD is required");
+    expect(existsSync(calls)).toBe(false);
+  });
+
+  test("BACKUP_ENABLED=true is --backup, local only without BACKUP_S3_*", async () => {
+    const file = join(root, "local.env");
+    writeFileSync(
+      file,
+      `${base}\nBACKUP_ENABLED=true\nMONGO_BACKUP_PASSWORD=a1b2c3\n`,
+    );
+    const { code, out } = await run(["--dry-run", "--env", file]);
+    expect(code).toBe(0);
+    expect(out).toContain("backup: local only");
+    expect(out).toContain("--profile backup");
+    expect(out).not.toContain("backup off");
+    expect(existsSync(calls)).toBe(false);
+  });
+
+  test("a partial offsite set is refused, and a bad BACKUP_ENABLED too", async () => {
+    const file = join(root, "partial.env");
+    writeFileSync(
+      file,
+      `${base}\nBACKUP_ENABLED=true\nMONGO_BACKUP_PASSWORD=a1b2c3\nBACKUP_S3_BUCKET=b\n`,
+    );
+    const partial = await run(["--dry-run", "--env", file]);
+    expect(partial.code).toBe(1);
+    expect(partial.out).toContain("BACKUP_S3_ENDPOINT is required");
+    expect(partial.out).not.toContain("BACKUP_S3_BUCKET is required");
+    const bad = join(root, "bad.env");
+    writeFileSync(bad, `${base}\nBACKUP_ENABLED=yes\n`);
+    const refused = await run(["--dry-run", "--env", bad]);
+    expect(refused.code).toBe(1);
+    expect(refused.out).toContain("BACKUP_ENABLED must be true or false");
     expect(existsSync(calls)).toBe(false);
   });
 

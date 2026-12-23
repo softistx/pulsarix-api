@@ -50,10 +50,11 @@
 #   MONGO_ROOT_PASSWORD is read only on the first start of an empty volume; the
 #   app and backup passwords are re-applied on every `up`. The replica set
 #   member is named after the container, never localhost.
-# - `backup` (profile `backup`, opt-in: deploy.ts --backup) dumps the
-#   whole Mongo instance, with its oplog (one consistent moment), every night to the backup-data volume, copies the dump and a mirror
-#   of the media bucket to an offsite S3 bucket, and mails BACKUP_ALERT_TO on
-#   failure. deploy/restore.ts and deploy/restore-drill.ts run inside it.
+# - `backup` (profile `backup`, opt-in: deploy.ts --backup or BACKUP_ENABLED=true)
+#   dumps the whole Mongo instance, with its oplog (one consistent moment), every
+#   night to the backup-data volume and mails BACKUP_ALERT_TO on failure. With the
+#   BACKUP_S3_* set it also copies the dump and a mirror of the media bucket to an
+#   offsite S3 bucket. deploy/restore.ts and deploy/restore-drill.ts run inside it.
 # - MinIO is pinned by digest to Chainguard's build, as docker-compose.yml is.
 
 name: ${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix
@@ -404,8 +405,9 @@ services:
         limits:
           cpus: "0.5"
           memory: 512M
-    # Opt-in: `docker compose --profile backup up` (deploy.ts --backup). Without
-    # the profile the service is neither built nor started.
+    # Opt-in: `docker compose --profile backup up` (deploy.ts --backup, or
+    # BACKUP_ENABLED=true in the env file). Without the profile the service is
+    # neither built nor started.
     profiles: [backup]
     image: ${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-backup:${TAG:-local}
     build:
@@ -430,11 +432,10 @@ services:
       S3_BUCKET: ${S3_BUCKET:-pulsarix-media}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?}
-      # The offsite target: any S3-compatible endpoint (MinIO, B2, Wasabi, S3).
-      # Compose interpolates every service, profile or not, so these cannot be
-      # `${X:?}` without breaking a stack that leaves the backup out: they
-      # default to empty and `deploy.ts --backup` refuses to go on without them
-      # (backupProblems).
+      # The offsite target, optional: any S3-compatible endpoint (MinIO, B2,
+      # Wasabi, S3). All four empty: the backup stays in the volume. A partial
+      # set is refused (backupProblems, backup_mode). Compose interpolates every
+      # service, profile or not, so these cannot be `${X:?}`.
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}

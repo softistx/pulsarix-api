@@ -11,8 +11,14 @@
 export const restoreScript = `
 set -eu
 . "\${BACKUP_LIB:-/usr/local/bin/backup-lib}"
-mc_aliases
-dest="offsite/$BACKUP_S3_BUCKET/\${FROM_PREFIX:-$BACKUP_S3_PREFIX}"
+# The offsite bucket is asked for by --offsite, --from-prefix and --media only:
+# refused here, before anything is read or restored, without its four settings.
+if [ -n "$FROM_OFFSITE$MEDIA" ]; then
+  missing="$(offsite_missing)"
+  [ -z "$missing" ] || { echo "restore: --offsite, --from-prefix and --media need the offsite bucket, and this backup container lacks $missing: nothing was restored" >&2; exit 1; }
+  mc_aliases
+  dest="offsite/$BACKUP_S3_BUCKET/\${FROM_PREFIX:-$BACKUP_S3_PREFIX}"
+fi
 base="\${TMPBASE:-/tmp}"
 tmp="$(mktemp -d "$base/restore.XXXXXX")"
 conf="$(mktemp "$base/restore.XXXXXX")"
