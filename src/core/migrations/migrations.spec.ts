@@ -3,6 +3,7 @@ import { dbOf } from "@softistx/alxia-tenancy";
 import { migrate, migrationStatus } from "@softistx/mongo/migrations";
 import { ObjectId } from "mongodb";
 import { authApp, ownerWithOrganisation } from "~/auth";
+import { forgetMigrationsFrom, migrationsFrom } from "~/migrations";
 import { tenancy } from "../../config/db";
 import { migrations } from "./index";
 
@@ -17,17 +18,8 @@ async function organisationDb() {
 
 // Makes the migration pending again, as on a database that predates it.
 const ISSUE_TYPES = "2026-11-21-issue-types";
-// The later migrations are forgotten too: one cannot be pending before an
-// applied one.
-const REQUEST_LINKS = "2026-11-22-request-links";
-const PLAN_RANK = "2026-11-26-plan-rank";
-const DEFAULTED_FIELDS = "2026-12-07-defaulted-fields";
 const forget = (db: ReturnType<typeof dbOf>) =>
-  db.collection("nxgt_migrations").deleteMany({
-    _id: {
-      $in: [ISSUE_TYPES, REQUEST_LINKS, PLAN_RANK, DEFAULTED_FIELDS] as never[],
-    },
-  });
+  forgetMigrationsFrom(db, ISSUE_TYPES);
 
 const now = new Date();
 const base = (projectId: ObjectId, number: number) => ({
@@ -122,12 +114,9 @@ describe("issue-types", () => {
     const before = await db.collection("labels").find().toArray();
 
     const result = await migrate(db, migrations);
-    expect(result.applied.map((a) => a.id)).toEqual([
-      ISSUE_TYPES,
-      REQUEST_LINKS,
-      PLAN_RANK,
-      DEFAULTED_FIELDS,
-    ]);
+    expect(result.applied.map((a) => a.id)).toEqual(
+      migrationsFrom(ISSUE_TYPES),
+    );
 
     const after = await typesOf(db, docs);
     expect(after["plain"]?.["type"]).toBe("task");
