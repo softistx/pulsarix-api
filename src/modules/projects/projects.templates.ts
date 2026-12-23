@@ -1,4 +1,4 @@
-import { pick } from "../../i18n/chain";
+import { say } from "../../i18n/say";
 import type { TemplateType } from "./projects.model";
 
 // The templates a new project starts with (plan §20, A31), in the language of
@@ -10,19 +10,9 @@ export interface DefaultTemplate {
   description: string;
 }
 
-const BUG = {
-  en: "## Steps to reproduce\n\n1. \n\n## Expected\n\n\n## Actual\n",
-  fr: "## Étapes pour reproduire\n\n1. \n\n## Attendu\n\n\n## Obtenu\n",
-};
-
-const STORY = {
-  en: "As a …\nI want …\nso that …\n\n## Acceptance criteria\n\n- \n",
-  fr: "En tant que …\nje veux …\nafin de …\n\n## Critères d'acceptation\n\n- \n",
-};
-
 export function defaultTemplates(language: string): DefaultTemplate[] {
   return [
-    { type: "bug", description: pick(BUG, language) },
-    { type: "story", description: pick(STORY, language) },
+    { type: "bug", description: say("template.bug", language) },
+    { type: "story", description: say("template.story", language) },
   ];
 }

@@ -101,8 +101,22 @@ join this table slice by slice.
   always shipped.
 - The request's language is negotiated among the shipped ones. A visitor's locale never refuses a
   report: the tag, else its base language (`fr-CA` to `fr`), else English.
-- The API's own messages and mails are written in English and French
-  (`src/i18n/texts*.ts`); another shipped language reads them in English.
+- **Texts.** Every word the API writes (error messages, mails, the unsubscribe page, preset words,
+  issue templates, workflow phrases) has a key, shipped in English and French in `src/i18n/texts*.ts`
+  and read with `say(key, locale, values)`. The core `translations` collection holds one document per
+  (`scope`, `key`) with `texts` by language tag: a map, so there is one text per language and writing
+  one leaves the others. It holds overrides and further languages only.
+- A text is looked for down the language's chain (`pt-BR`, `pt`, `en`), in each language the
+  database's, then the code's. Placeholders are ICU (`{name}`, `{count, plural, ...}`). An `api` text
+  with an unknown key, a broken message or an unknown placeholder is ignored and logged.
+- Processes read the texts with the languages, at boot and every 10 seconds; an empty or failed read
+  keeps what they know.
+- The scopes `app` and `widget` are the clients' own texts, over the English and French they embed.
+  A **text catalogue** is what the database holds of one scope in one language:
+  `{ language, version, entries }`, `entries` a JSON object by key, `version` changing only when one
+  of those texts does. The signed-in schema reads it with `textCatalogue(scope, language)`
+  (anonymous); the widget with the public operation `widgetTexts(publicKey, language)`. An empty
+  object means nothing to lay over the embedded texts.
 
 ## Forms
 

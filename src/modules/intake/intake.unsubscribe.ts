@@ -3,8 +3,9 @@ import { alxia } from "@softistx/alxia";
 import { ObjectId } from "mongodb";
 import type { AppTenancy } from "../../config/db";
 import { SYSTEM_ACTOR } from "../../core/shared/actors";
-import { chainOf, pick } from "../../i18n/chain";
+import { chainOf } from "../../i18n/chain";
 import { localeOfRequest } from "../../i18n/locale";
+import { exactText, say } from "../../i18n/say";
 import { escapeHtml } from "../../mail/escape";
 import { secure } from "./intake.http";
 import type { IntakeMongo } from "./services";
@@ -73,29 +74,16 @@ export async function unsubscribeReport(
   return true;
 }
 
-const words = {
-  en: {
-    title: "Request e-mails",
-    ask: "Stop the e-mails about your report?",
-    button: "Unsubscribe",
-    done: "Done: you will not get these e-mails any more.",
-  },
-  fr: {
-    title: "E-mails de suivi",
-    ask: "Ne plus recevoir les e-mails de suivi de votre signalement ?",
-    button: "Me désabonner",
-    done: "C'est fait : vous ne recevrez plus ces e-mails.",
-  },
-};
-
 const page = (locale: string, done: boolean, action: string) => {
-  const t = pick(words, locale);
+  const t = (key: string) => escapeHtml(say(`page.unsubscribe.${key}`, locale));
   // The page's language is the one of its words.
-  const lang = chainOf(locale).find((tag) => Object.hasOwn(words, tag));
-  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t.title}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">${
+  const lang = chainOf(locale).find(
+    (tag) => exactText("page.unsubscribe.title", tag) !== undefined,
+  );
+  return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t("title")}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">${
     done
-      ? `<p>${escapeHtml(t.done)}</p>`
-      : `<p>${escapeHtml(t.ask)}</p><form method="post" action="${escapeHtml(action)}"><button type="submit">${escapeHtml(t.button)}</button></form>`
+      ? `<p>${t("done")}</p>`
+      : `<p>${t("ask")}</p><form method="post" action="${escapeHtml(action)}"><button type="submit">${t("button")}</button></form>`
   }</body></html>`;
 };
 

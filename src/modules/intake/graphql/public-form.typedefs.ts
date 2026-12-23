@@ -5,6 +5,7 @@
 
 import { publicTypeDefs } from "./public.typedefs";
 import { publicAnswerTypeDefs } from "./public-answers.typedefs";
+import { publicTextsTypeDefs } from "./public-texts.typedefs";
 
 export const publicFormTypeDefs = /* GraphQL */ `
   extend type Query {
@@ -90,4 +91,7 @@ export const publicFormTypeDefs = /* GraphQL */ `
 
 // The whole SDL of /public/graphql.
 export const publicSDL =
-  publicTypeDefs + publicFormTypeDefs + publicAnswerTypeDefs;
+  publicTypeDefs +
+  publicFormTypeDefs +
+  publicAnswerTypeDefs +
+  publicTextsTypeDefs;

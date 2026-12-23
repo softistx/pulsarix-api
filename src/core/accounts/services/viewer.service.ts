@@ -4,7 +4,7 @@ import { requireJanusSession } from "../../access";
 import type { Auth } from "../../auth";
 import { requireFresh } from "../../auth/fresh";
 import { type Viewer, viewerOf } from "../../auth/viewer";
-import { requireShipped } from "../../languages/languages.rules";
+import { requireShipped } from "../../languages";
 import { invalid, required } from "../../shared/errors";
 import { authCall } from "../accounts.errors";
 
