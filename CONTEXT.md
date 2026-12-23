@@ -259,6 +259,8 @@ any other key is 400 `intake.errors.persisted-only`. The body is JSON only (415 
 | `trackingReply` / `trackingResolve` / `trackingReopen` / `trackingErase` / `trackingEmails` | header `x-pulsarix-tracking`; `input {body, files}` / none / none / none / `on`                                                                                                                    | `{messageId, files}` / `RequestSummary` / `RequestSummary` / `{requests: 1}` / `Boolean`                                                                                                                                                                            | the UI server: no `Origin`, `x-pulsarix-client`; A17's services; tracking tickets are PUT without `Origin` |
 - **CORS** answers only an origin some live key allows (the preflight), and every call checks the key's
   own list; a foreign or missing `Origin` is 403 `intake.errors.origin-not-allowed` with no CORS header.
+  The 429 of the per-address limit and the 404 of an unknown key carry none either: both are answered
+  before a key's origins are known, so a browser page sees a network error, not the status.
   A browser sends `Origin`; a script can forge it, so it is a guard against other sites, and the limits
   are the guard against scripts.
 - **Rate limits** (`@softistx/redis`, `src/modules/intake/intake.limits.ts`): per address 120 reads or
@@ -268,7 +270,8 @@ any other key is 400 `intake.errors.persisted-only`. The body is JSON only (415 
   answers 503 `intake.errors.unavailable`: it never runs unmetered. The address is `TRUSTED_PROXIES`'
   reading of `X-Forwarded-For`; unset, it is the connection's; an IPv6 address counts by its /64. The UI server's tracking reads share one bucket per client only if it appends the client's address to `X-Forwarded-For` from inside `TRUSTED_PROXIES`.
 - **Anti-abuse** (Q10): the honeypot field `website` (told it worked, nothing kept), a minimum fill time
-  (`filledInMs`, 400 `intake.errors.too-fast`), the length limits, control characters stripped, and the
+  (`filledInMs`, 400 `intake.errors.too-fast`; the client's own word, so it stops only the simplest bots
+  and the limits above are the real guard), the length limits, control characters stripped, and the
   tracking mail repeats nothing the sender typed.
 - **Mail subjects to reporters**: the project name in a subject (`utils/subject.utils.ts`) is one line,
   without control or direction characters, with nothing a mail client makes a link of (`https[:]//`,
