@@ -1,3 +1,4 @@
+import { localeSchema } from "@softistx/graphql-scalars";
 import { defineCollection, id, objectId } from "@softistx/mongo";
 import { z } from "zod";
 import { roles } from "../access";
@@ -21,7 +22,7 @@ export const invitations = defineCollection({
     name: z.string().trim().min(1).max(200),
     role: z.enum(roles),
     // The language of the mail.
-    locale: z.enum(["en", "fr"]),
+    locale: localeSchema,
     tokenHash: z.string().regex(/^[0-9a-f]{64}$/),
     expiresAt: z.date(),
     status: invitationStatus,

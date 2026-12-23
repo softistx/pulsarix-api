@@ -42,7 +42,7 @@ export const DELETE_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!) {
 }`;
 
 export interface Text {
-  language: "EN" | "FR";
+  language: string;
   label: string;
 }
 
@@ -79,7 +79,7 @@ export interface Form {
 export const fieldsOf = (definition: Definition) =>
   definition.groups.flatMap((group) => group.fields);
 
-export const en = (label: string): Text[] => [{ language: "EN", label }];
+export const en = (label: string): Text[] => [{ language: "en", label }];
 
 // A title field, and the fields given, in one group.
 export const definitionInput = (...fields: object[]) => ({
@@ -103,7 +103,7 @@ export async function withForms(kit: AuthApp) {
   const create = async (name: string, preset = "minimal") =>
     (
       await asOwner.call<{ createForm: Form }>(CREATE_FORM_MUTATION, {
-        input: { projectId, name, preset, mainLanguage: "EN" },
+        input: { projectId, name, preset, mainLanguage: "en" },
       })
     ).createForm;
   const save = (form: Form, definition: object) =>

@@ -15,12 +15,18 @@ This file states only what is pulsarix-api's own.
 - Error texts (`src/i18n/texts.ts`, English and French) live in code, not in core-database
   migrations as operix's D9/D10 have them: a deliberate departure: the texts change with the
   code that raises them.
+- **A language is an open tag, not an enum** (`Locale`, never `enum Language`): the list of
+  languages is data (the core database's `languages` collection, CONTEXT.md "Languages"), so
+  shipping one needs no schema change and no client release. An input's language is checked against
+  the shipped list by the service (`languages.errors.unshipped`), never by the schema or a stored
+  validator, so a retired language still reads.
 - **Data migrations only grow** (alxia skill §14, plan §20.3). `src/core/migrations/index.ts`
   is the list in execution order, one `<id>.migration.ts` per entry (`defineMigration` of
   `@softistx/mongo/migrations`, id `YYYY-MM-DD-<slug>`), applied to every organisation database
   and recorded there (`nxgt_migrations`): by `provision` when an organisation is created, and by
   `migrateAtBoot` (`src/config/migrate-at-boot.ts`) before the API listens, under the library's
-  lock. A migration is appended at the end; a merged one is never edited, reordered or removed
+  lock. The core database has its own list, `src/core/migrations/core/`, run at boot under the same
+  rules. A migration is appended at the end; a merged one is never edited, reordered or removed
   (a fix is a new migration). It imports nothing from `src/modules/` (models evolve) and writes
   through the driver, past the validator when it moves the previous shape. Each has a spec:
   the cases, a second run changing nothing, a typed record untouched.

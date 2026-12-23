@@ -1,4 +1,5 @@
 import type { Rendered } from "@softistx/mail";
+import { pick } from "../../i18n/chain";
 import type { Locale } from "../../i18n/locale";
 import { escapeHtml } from "../../mail/escape";
 import type { Role } from "../access";
@@ -52,10 +53,10 @@ const copy = {
   },
 } as const;
 
-// The invitation mail, in English or French: our own, since janus-mail has no
+// The invitation mail, in English or French (English for another language): our own, since janus-mail has no
 // invitation. Its link carries the token, and nothing else does.
 export function invitationMail(mail: InvitationMail): Rendered {
-  const t = copy[mail.locale];
+  const t = pick(copy, mail.locale);
   const date = new Intl.DateTimeFormat(mail.locale, {
     dateStyle: "long",
     timeZone: "UTC",

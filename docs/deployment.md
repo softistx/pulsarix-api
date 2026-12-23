@@ -278,7 +278,7 @@ the organisation with no account (stamped `SYSTEM_ACTOR`) and mails an invitatio
 ```sh
 docker compose -f deploy/docker-compose.yaml --env-file deploy/.env exec api \
   bun --no-install dist/scripts/bootstrap.js \
-  --organisation "Acme" --invite ada@acme.test --name "Ada Lovelace" [--slug acme] [--role owner|admin|member|viewer] [--locale en|fr]
+  --organisation "Acme" --invite ada@acme.test --name "Ada Lovelace" [--slug acme] [--role owner|admin|member|viewer] [--locale <tag>]
 ```
 
 It reads the api container's own environment (Mongo, mail, `UI_ORIGIN`). Safe to run again: an

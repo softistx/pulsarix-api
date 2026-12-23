@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the forms module's error codes, in each language; merged into
 // `texts` by `texts.ts`.
-export const formsTexts: Record<Locale, Record<string, string>> = {
+export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "forms.errors.not-found": "This form does not exist.",
     "forms.errors.name-taken":

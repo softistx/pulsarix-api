@@ -1,9 +1,3 @@
-"The languages of mails and texts: English by default, French offered."
-enum Language {
-  EN
-  FR
-}
-
 "The signed-in account."
 type Viewer {
   id: ID!
@@ -11,7 +5,7 @@ type Viewer {
   "The name of the profile at Clavix, read live (the app keeps no copy); read-only here."
   name: String!
   "The account's preferred language, or null when it never chose."
-  language: Language
+  language: Locale
   "The given name of the profile at Clavix, read live, or null."
   givenName: String
   "The family name of the profile at Clavix, read live, or null."
@@ -134,7 +128,7 @@ input SignInInput {
 
 input UpdateViewerInput {
   "The account's preferred language. Left out keeps it; null is refused."
-  language: Language
+  language: Locale
 }
 
 input ChangePasswordInput {

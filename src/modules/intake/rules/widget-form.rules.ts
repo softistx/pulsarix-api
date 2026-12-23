@@ -1,11 +1,11 @@
+import { textFor } from "../../../i18n/chain";
 import type { CustomFieldDocument } from "../../fields/public";
-import {
-  type FormDefinition,
-  type FormField,
-  type FormGroup,
-  type FormLanguage,
-  type LocalizedText,
-  textIn,
+import type {
+  FormDefinition,
+  FormField,
+  FormGroup,
+  FormLanguage,
+  LocalizedText,
 } from "../../forms/public";
 import { askable, keptChoices } from "./form-askable.rules";
 
@@ -42,14 +42,14 @@ export interface PublicFormContent {
   groups: PublicFormGroup[];
 }
 
-// The language asked, else the form's main one.
+// The language asked, else the form's main one, else English.
 interface Languages {
   asked: FormLanguage;
   main: FormLanguage;
 }
 
 const said = (texts: LocalizedText[], { asked, main }: Languages) =>
-  textIn(texts, asked) ?? textIn(texts, main) ?? null;
+  textFor(texts, asked, main) ?? null;
 
 // The kept choices of `type` or `impact`, under the form's labels.
 function fixedChoices(

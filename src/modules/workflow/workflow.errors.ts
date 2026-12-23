@@ -1,4 +1,5 @@
 import { fail } from "../../core/shared/errors";
+import { pick } from "../../i18n/chain";
 import type { Locale } from "../../i18n/locale";
 import { conditionTexts } from "../../i18n/texts.workflow";
 import { CUSTOM_FIELD, type FieldFacts } from "./workflow.conditions.rules";
@@ -28,7 +29,7 @@ export function conditionPhrase(
   fields: readonly FieldFacts[],
   locale: Locale,
 ): string {
-  const texts = conditionTexts[locale];
+  const texts = pick(conditionTexts, locale);
   if (condition.kind === "childrenDone") return texts.childrenDone;
   if (condition.kind === "role") {
     return texts.role(

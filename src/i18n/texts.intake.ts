@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the intake module's error codes (public widget endpoints and the
 // report files), in each language; merged into `texts` by `texts.ts`.
-export const intakeTexts: Record<Locale, Record<string, string>> = {
+export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "intake.errors.unknown-key": "This widget key does not exist.",
     "intake.errors.origin-not-allowed":

@@ -1,22 +1,23 @@
+import { unshipped } from "../../../core/languages/languages.rules";
 import type { FieldIssue } from "../../../core/shared/errors";
+import { isShipped } from "../../../i18n/shipped";
 import type {
   FormChoice,
   FormDefinition,
   FormField,
   FormGroup,
-  FormLanguage,
   LocalizedText,
   NewField,
   RequestType,
 } from "../models";
 
 // A draft as the API gives it, turned into the stored shape: texts trimmed,
-// blank ones dropped, a language given twice reported.
+// blank ones dropped, a language given twice or not shipped reported.
 
 const DEFAULT_COLOUR = "#6b7280";
 
 export interface TextInput {
-  language: "EN" | "FR";
+  language: string;
   label?: string | null;
 }
 
@@ -60,22 +61,27 @@ export interface DefinitionInput {
   groups: GroupInput[];
 }
 
-export const languageOf = (language: "EN" | "FR"): FormLanguage =>
-  language === "EN" ? "en" : "fr";
-
 const id = (path: string): FieldIssue => ({
   path,
   code: "forms.errors.duplicate",
 });
 
+// What a definition's texts are read with: the issues found so far, and which
+// languages it may name.
+interface Read {
+  issues: FieldIssue[];
+  accepts: (language: string) => boolean;
+}
+
 function textsOf(
   input: TextInput[] | null | undefined,
   path: string,
-  issues: FieldIssue[],
+  { issues, accepts }: Read,
 ): LocalizedText[] {
-  const seen = new Set<FormLanguage>();
+  const seen = new Set<string>();
   return (input ?? []).flatMap((entry) => {
-    const language = languageOf(entry.language);
+    const { language } = entry;
+    if (!accepts(language)) issues.push(unshipped(path, language));
     if (seen.has(language)) issues.push(id(path));
     seen.add(language);
     const label = entry.label?.trim();
@@ -86,11 +92,11 @@ function textsOf(
 const choicesOf = (
   input: ChoiceInput[] | null | undefined,
   path: string,
-  issues: FieldIssue[],
+  read: Read,
 ): FormChoice[] =>
   (input ?? []).map((choice) => ({
     id: choice.id,
-    labels: textsOf(choice.labels, `${path}.${choice.id}`, issues),
+    labels: textsOf(choice.labels, `${path}.${choice.id}`, read),
   }));
 
 const newFieldOf = (input: FieldInput["newField"]): NewField | null =>
@@ -106,7 +112,7 @@ const newFieldOf = (input: FieldInput["newField"]): NewField | null =>
       }
     : null;
 
-function fieldOf(input: FieldInput, issues: FieldIssue[]): FormField {
+function fieldOf(input: FieldInput, read: Read): FormField {
   const at = `fields.${input.id}`;
   return {
     id: input.id,
@@ -114,39 +120,43 @@ function fieldOf(input: FieldInput, issues: FieldIssue[]): FormField {
     customFieldId: input.customFieldId?.toLowerCase() ?? null,
     newField: newFieldOf(input.newField),
     customField: null,
-    labels: textsOf(input.labels, `${at}.labels`, issues),
-    helps: textsOf(input.helps, `${at}.helps`, issues),
+    labels: textsOf(input.labels, `${at}.labels`, read),
+    helps: textsOf(input.helps, `${at}.helps`, read),
     required: input.required ?? false,
     hidden: input.hidden ?? false,
     multiline: input.multiline ?? false,
     types: input.types ?? [],
     hostKey: input.hostKey?.trim() || null,
-    choices: choicesOf(input.choices, `${at}.choices`, issues),
-    optionLabels: choicesOf(input.optionLabels, `${at}.optionLabels`, issues),
+    choices: choicesOf(input.choices, `${at}.choices`, read),
+    optionLabels: choicesOf(input.optionLabels, `${at}.optionLabels`, read),
   };
 }
 
-function groupOf(input: GroupInput, issues: FieldIssue[]): FormGroup {
+function groupOf(input: GroupInput, read: Read): FormGroup {
   const at = `groups.${input.id}`;
   return {
     id: input.id,
-    title: textsOf(input.title, `${at}.title`, issues),
-    help: textsOf(input.help, `${at}.help`, issues),
+    title: textsOf(input.title, `${at}.title`, read),
+    help: textsOf(input.help, `${at}.help`, read),
     types: input.types ?? [],
-    fields: input.fields.map((field) => fieldOf(field, issues)),
+    fields: input.fields.map((field) => fieldOf(field, read)),
   };
 }
 
-export function toDefinition(input: DefinitionInput): {
+export function toDefinition(
+  input: DefinitionInput,
+  accepts: Read["accepts"] = isShipped,
+): {
   definition: FormDefinition;
   issues: FieldIssue[];
 } {
   const issues: FieldIssue[] = [];
+  const read = { issues, accepts };
   const definition = {
-    title: textsOf(input.title, "title", issues),
-    intro: textsOf(input.intro, "intro", issues),
-    thanks: textsOf(input.thanks, "thanks", issues),
-    groups: input.groups.map((group) => groupOf(group, issues)),
+    title: textsOf(input.title, "title", read),
+    intro: textsOf(input.intro, "intro", read),
+    thanks: textsOf(input.thanks, "thanks", read),
+    groups: input.groups.map((group) => groupOf(group, read)),
   };
   return { definition, issues };
 }

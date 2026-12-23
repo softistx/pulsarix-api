@@ -1,3 +1,4 @@
+import { textFor } from "../../../i18n/chain";
 import type {
   FormField,
   FormGroup,
@@ -6,7 +7,6 @@ import type {
   NewField,
 } from "../models";
 import * as words from "./preset-texts.rules";
-import { textIn } from "./publication.rules";
 
 // The building blocks of the presets (presets.rules.ts). A field's id is its
 // source, or for a custom field the name given here.
@@ -77,7 +77,7 @@ export const version = (main: FormLanguage): FormField =>
       kind: "singleChoice",
       options: words.versionOptions.map(({ id, labels }) => ({
         id,
-        label: textIn(labels, main) ?? id,
+        label: textFor(labels, main) ?? id,
         colour: "#6b7280",
       })),
     },
