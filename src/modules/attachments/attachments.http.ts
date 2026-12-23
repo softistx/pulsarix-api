@@ -6,6 +6,7 @@ import type { Access } from "../../core/access";
 import { unavailable as sessionsUnavailable } from "../../core/shared/errors";
 import type { ScopedRequestScope, Viewer } from "../../http/context";
 import { unavailable } from "./attachments.errors";
+import type { UploadLimits } from "./attachments.limits";
 import type { Media } from "./attachments.store";
 
 export interface MediaDeps {
@@ -21,7 +22,15 @@ export interface MediaDeps {
   ) => () => Promise<ScopedRequestScope>;
 }
 
-const refusalStatuses = [400, 401, 403, 404, 409, 413, 415, 422, 503] as const;
+// What the upload pipeline takes beside them: the per-account upload limit, or
+// none without Redis. Never defaulted.
+export interface PipelineDeps extends MediaDeps {
+  uploads: UploadLimits["attachmentUpload"] | undefined;
+}
+
+const refusalStatuses = [
+  400, 401, 403, 404, 409, 413, 415, 422, 429, 503,
+] as const;
 type RefusalStatus = (typeof refusalStatuses)[number];
 const isRefusalStatus = (status: unknown): status is RefusalStatus =>
   refusalStatuses.includes(status as RefusalStatus);

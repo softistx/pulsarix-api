@@ -111,7 +111,14 @@ export class AttachmentsService {
   // an owner that already carries `maxPerOwner` files.
   async ensureRoom(owner: Owner): Promise<void> {
     await this.writable(this.mongo, owner.issueId);
-    const count = await this.mongo.db.attachments.count({
+    await this.assertRoom(this.mongo, owner);
+  }
+
+  private async assertRoom(
+    mongo: AttachmentsMongo,
+    owner: Owner,
+  ): Promise<void> {
+    const count = await mongo.db.attachments.count({
       ownerType: owner.ownerType,
       ownerId: idOrInvalid(owner.ownerId, "ownerId"),
     });
@@ -182,12 +189,14 @@ export class AttachmentsService {
     });
   }
 
-  // Records a file the upload route has just stored.
+  // Records a file the upload route has just stored. The room is counted again
+  // inside the transaction, after it locked the project: two uploads at once
+  // conflict there and the loser counts what the winner recorded.
   async record(file: NewAttachment): Promise<AttachmentDocument> {
-    await this.ensureRoom(file.owner);
     return this.journalled(
       file.owner.issueId,
       async (tx, changed) => {
+        await this.assertRoom(tx, file.owner);
         const created = await tx.db.attachments.create({
           ownerType: file.owner.ownerType,
           ownerId: idOrInvalid(file.owner.ownerId, "ownerId"),

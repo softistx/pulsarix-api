@@ -10,9 +10,11 @@ import type { Media } from "../src/modules/attachments/attachments.store";
 export let s3: TestS3;
 export let media: Media;
 export let kit: ReturnType<typeof authApp>;
-export const startStore = async () => {
+export const startStore = async (
+  options: Pick<Parameters<typeof authApp>[0] & object, "limits"> = {},
+) => {
   ({ s3, media } = await startMediaS3());
-  kit = authApp({ media });
+  kit = authApp({ media, ...options });
 };
 // Stopping the store can take longer than the 5 s default under load; each
 // part gives its afterAll 60 s, so an overrun cannot fail the next file's

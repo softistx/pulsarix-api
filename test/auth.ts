@@ -6,10 +6,9 @@ import {
   type Mailer,
   type MemoryMailer,
 } from "@softistx/mail";
-import { createApp } from "../src/app";
+import { type AppOptions, createApp } from "../src/app";
 import { coreMongo } from "../src/config/db";
 import { createAuth, janusViewer } from "../src/core/auth";
-import type { KernelLimits } from "../src/core/shared/limits";
 import type { Media } from "../src/modules/attachments/attachments.store";
 import type { PublicIntake } from "../src/modules/intake/services";
 import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
@@ -47,7 +46,7 @@ export function authApp(
     media?: Media | undefined;
     intake?: PublicIntake;
     magicLink?: boolean;
-    limits?: KernelLimits;
+    limits?: AppOptions["limits"];
     chronix?: ChronixLinkFactory;
   } = {},
 ) {

@@ -22,8 +22,12 @@ export function issuesLoaders(mongoOf: () => Promise<IssuesMongo>) {
     }),
     progress: new DataLoader<string, IssueProgress>(async (ids) => {
       const mongo = await mongoOf();
-      const children = await mongo.db.issues.findMany({
+      const children: Pick<
+        IssueDocument,
+        "parentId" | "statusId" | "points"
+      >[] = await mongo.db.issues.findMany({
         filter: { parentId: { $in: ids.map((id) => toObjectId(id)) } },
+        projection: { parentId: 1, statusId: 1, points: 1 },
       });
       const statuses = await mongo.db.statuses.findMany({
         filter: { _id: { $in: children.map((child) => child.statusId) } },
