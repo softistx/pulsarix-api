@@ -18,7 +18,7 @@ export const AddComment = `mutation($issueId: ID!, $input: AddCommentInput!, $pr
   addComment(issueId: $issueId, input: $input, projectId: $projectId) { id }
 }`;
 export const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
-export const Notifications = `query { notifications(first: 20) { nodes { kind issueKey } } }`;
+export const Notifications = `query { notices(first: 20) { edges { node { kind issueKey } } } }`;
 export const Journal = `query($issueId: ID!) { activity(issueId: $issueId) { nodes { verb } } }`;
 
 export const b64 = (value: string | Buffer) =>

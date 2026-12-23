@@ -93,9 +93,9 @@ describe("reply, resolve and reopen", () => {
     expect(verbs.filter((v) => v === "clientResolved")).toHaveLength(1);
     const kinds = (
       await w.kit.asOwner.call<{
-        notifications: { nodes: { kind: string }[] };
+        notices: { edges: { node: { kind: string } }[] };
       }>(Notifications, {})
-    ).notifications.nodes.map((n) => n.kind);
+    ).notices.edges.map((edge) => edge.node.kind);
     expect(kinds).toContain("clientResolved");
     expect(kinds).toContain("clientReopened");
   });

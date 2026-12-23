@@ -1,5 +1,4 @@
-import type { Membership } from "../../core/access";
-import type { Role } from "../../core/access/roles";
+import type { Membership, Role } from "../../core/access";
 import { requestRecipientsOf } from "./notifications.rules";
 
 // The membership the recipients are checked against, bound by `createApp` (the

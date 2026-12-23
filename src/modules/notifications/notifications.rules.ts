@@ -1,4 +1,4 @@
-import type { Role } from "../../core/access/roles";
+import type { Role } from "../../core/access";
 import type { FieldChange } from "../../core/shared/changes";
 import type { ActivityVerb } from "../activity/public";
 import type { NotificationKind } from "./notifications.model";
