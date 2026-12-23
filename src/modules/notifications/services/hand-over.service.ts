@@ -38,34 +38,23 @@ async function claim(mongo: NotificationsMongo, rowId: ObjectId, now: Date) {
   return claimed === 1;
 }
 
-// The notice of the row, unless a hand-over that died made it already.
+// Makes the notice of the row, with the row's id and date, and queues its
+// delivery. The centre stores the notice before it queues, so a hand-over that
+// failed or died between the two left a notice nobody delivers: it is made anew.
+// What was queued already keeps its job id, so nothing is sent twice.
 async function deliver(
   core: CoreMongo,
   recipient: Recipient,
   row: NotificationDocument,
 ) {
-  const made = await core.db.notifyNotices.count({
-    ...recipient,
-    type: row.kind,
-    ref: row.id,
-  });
-  if (made > 0) return;
-  // The notice takes the row's id and date.
-  try {
-    await inCall({ id: row.id, at: row.createdAt }, () =>
-      noticeCentre(core).notify(recipient, {
-        type: row.kind,
-        ref: row.id,
-        data: noticeData(row),
-      }),
-    );
-  } catch (error) {
-    // The centre stores the notice before it queues its delivery, and offers no
-    // way to queue one again: the notice goes, so that the sweep makes and
-    // queues it anew. A job queued already is the same one by its id.
-    await core.db.notifyNotices.raw.deleteMany({ _id: row.id });
-    throw error;
-  }
+  await core.db.notifyNotices.raw.deleteMany({ _id: row.id });
+  await inCall({ id: row.id, at: row.createdAt }, () =>
+    noticeCentre(core).notify(recipient, {
+      type: row.kind,
+      ref: row.id,
+      data: noticeData(row),
+    }),
+  );
 }
 
 // Read before its notice existed ("mark all"): the notice says so too. Then

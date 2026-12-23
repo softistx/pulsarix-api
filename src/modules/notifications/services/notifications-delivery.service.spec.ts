@@ -125,7 +125,8 @@ describe("the notification mails", () => {
     const { out, t, tell, recipient, mails } = await team();
     out.failing.next = true;
     await tell();
-    expect(await coreMongo.db.notifyNotices.count(recipient)).toBe(0);
+    // Listed at once, delivered by the sweep.
+    expect(await coreMongo.db.notifyNotices.count(recipient)).toBe(1);
     const mongo = (await tenancy.databaseOf(
       t.organisation.id,
     )) as unknown as NotificationsMongo;
