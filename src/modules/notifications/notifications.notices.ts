@@ -6,6 +6,7 @@ import type { CoreMongo } from "../../config/db";
 import { pushEndpointCheck } from "../../config/push";
 import { noticeCatalogue } from "./notifications.catalogue";
 import { boundDelivery, type Delivery } from "./notifications.delivery";
+import { withAccountDevices } from "./notifications.devices";
 import type { NotificationKind } from "./notifications.model";
 
 // What one call of the centre brings with it: how a listed notice reads, or
@@ -19,7 +20,7 @@ export interface CentreCall {
 const calls = new AsyncLocalStorage<CentreCall>();
 
 function build(core: CoreMongo, delivery: Delivery) {
-  const store = createNoticeStore(dbOf(core));
+  const store = withAccountDevices(createNoticeStore(dbOf(core)));
   const { mail, baseUrl, push } = delivery;
   const centre: Notify<NotificationKind> = createNotify({
     catalogue: noticeCatalogue,

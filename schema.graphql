@@ -2733,8 +2733,9 @@ type Mutation {
   """
   stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
   """
-  Records a device of the viewer's for push; the public key to subscribe with
-  is `notificationPreferences.push.publicKey`. A viewer keeps at most 10, the
+  Records a device of the viewer's for push, for every organisation they belong
+  to (each keeps its own preferences); the public key to subscribe with is
+  `notificationPreferences.push.publicKey`. A viewer keeps at most 10, the
   oldest dropped. 503 `notifications.errors.push-unavailable` without a key,
   400 `notifications.errors.invalid-subscription` (an endpoint outside the
   browsers' push services included), 429 past the rate limit. Needs
@@ -2776,7 +2777,7 @@ type Mutation {
   """
   unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
-  Removes a device of the viewer's; false when they had none there. Needs organisation membership.
+  Removes a device of the viewer's, for every organisation; false when they had none there. Needs organisation membership.
   """
   unsubscribePush(endpoint: String!): Boolean!
   """
