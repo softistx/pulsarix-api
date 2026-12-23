@@ -2,7 +2,12 @@ import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requireViewer } from "../../core/access";
 import { dataLoaders } from "../data-loaders";
 import { shownValues } from "../fields/public";
-import { planRankOf, textVersionOf, typeOf } from "./issues.model";
+import {
+  descriptionFormatOf,
+  planRankOf,
+  textVersionOf,
+  typeOf,
+} from "./issues.model";
 import { listIssues } from "./issues.query";
 import { scoped } from "./issues.resolver-support";
 
@@ -63,6 +68,7 @@ export const issuesResolvers: Resolvers = {
     statusId: (issue) => issue.statusId.toHexString(),
     type: (issue) => typeOf(issue),
     textVersion: (issue) => textVersionOf(issue),
+    descriptionFormat: (issue) => descriptionFormatOf(issue),
     sprintId: (issue) => issue.sprintId?.toHexString() ?? null,
     planRank: (issue) => planRankOf(issue),
     progress: (issue, _, ctx) =>

@@ -5,6 +5,7 @@ import {
   type IssueDocument,
   type Priority,
   priorityLevel,
+  type TextFormat,
   textVersionOf,
   typeOf,
 } from "../issues.model";
@@ -67,6 +68,11 @@ export function withTemplate(
   };
 }
 
+// The format of a new issue's description, from the creation as asked (before
+// the template): only a client report's own text is plain.
+export const createdFormat = (given: CreateIssueInput): TextFormat =>
+  given.clientReportId && given.description?.trim() ? "plain" : "markdown";
+
 // The fields of a new issue.
 export function newIssue(
   input: CreateIssueInput,
@@ -78,6 +84,7 @@ export function newIssue(
     rank: string;
     planRank: string;
     reporterId: string;
+    descriptionFormat: TextFormat;
   },
 ) {
   const level: Priority = input.priority ?? "none";
@@ -88,6 +95,7 @@ export function newIssue(
     title: input.title.trim(),
     type: input.type ?? ("task" as const),
     description: input.description?.trim() ?? "",
+    descriptionFormat: place.descriptionFormat,
     statusId: place.statusId,
     priority: level,
     priorityLevel: priorityLevel[level],
@@ -134,12 +142,18 @@ export const staleText = (
 // What an update writes: a field left out stays as it is.
 export function updatedFields(input: UpdateIssueInput, issue: IssueDocument) {
   const title = input.title?.trim();
+  const description = input.description?.trim();
   return {
     ...(title && { title }),
     // A type equal to the effective one (a legacy issue reads as a task) is no change.
     ...(isSet(input.type) &&
       input.type !== typeOf(issue) && { type: input.type }),
-    ...(isSet(input.description) && { description: input.description.trim() }),
+    ...(isSet(description) && { description }),
+    // A text a member really rewrote is markdown; the same text keeps its own.
+    ...(isSet(description) &&
+      description !== issue.description && {
+        descriptionFormat: "markdown" as const,
+      }),
     ...(rewritesText(input, issue) && {
       textVersion: textVersionOf(issue) + 1,
     }),
