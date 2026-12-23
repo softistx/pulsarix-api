@@ -1,10 +1,11 @@
+import { localeSchema } from "@softistx/graphql-scalars";
 import { z } from "zod";
 import { fieldKind } from "../../fields/public";
 
 // The content of a form, as the draft and every version hold it. A text is a
 // list per language: a language left out is simply absent.
 
-export const formLanguage = z.enum(["en", "fr"]);
+export const formLanguage = localeSchema;
 export type FormLanguage = z.infer<typeof formLanguage>;
 
 export const requestType = z.enum(["bug", "question", "suggestion"]);

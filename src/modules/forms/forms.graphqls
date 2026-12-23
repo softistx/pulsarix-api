@@ -1,17 +1,19 @@
-# @listSize is what an operation's cost assumes of each list, from real use: two
-# languages; eight groups of four fields (about a form's 30-field limit); three
-# choices or request types; five options. The default, 10 a level, would refuse
-# every read of a definition.
+# @listSize is what an operation's cost assumes of each list, from real use: four
+# languages of a form's text (the list is data: a form may hold more, at a higher
+# real cost than assumed; six would refuse the builder's read), two of a preset's
+# (they ship in English and French); eight groups of four fields (about a form's
+# 30-field limit); three choices or request types; five options. The default, 10
+# a level, would refuse every read of a definition.
 
 "A text in one language."
 type LocalizedText {
-  language: Language!
+  language: Locale!
   label: String!
 }
 
 "A blank or missing `label` leaves the language out."
 input LocalizedTextInput {
-  language: Language!
+  language: Locale!
   label: String
 }
 
@@ -60,7 +62,7 @@ A choice of the `type` or `impact` field, by its `ClientReportType` or
 """
 type FormChoice {
   id: ID!
-  labels: [LocalizedText!]! @listSize(assumedSize: 2)
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
 }
 
 type FormField {
@@ -72,8 +74,8 @@ type FormField {
   newField: FormNewField
   "A version's `custom` fields only."
   customField: FormCustomField
-  labels: [LocalizedText!]! @listSize(assumedSize: 2)
-  helps: [LocalizedText!]! @listSize(assumedSize: 2)
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
+  helps: [LocalizedText!]! @listSize(assumedSize: 4)
   required: Boolean!
   hidden: Boolean!
   multiline: Boolean!
@@ -89,16 +91,16 @@ type FormField {
 type FormGroup {
   id: ID!
   "Empty for an untitled group."
-  title: [LocalizedText!]! @listSize(assumedSize: 2)
-  help: [LocalizedText!]! @listSize(assumedSize: 2)
+  title: [LocalizedText!]! @listSize(assumedSize: 4)
+  help: [LocalizedText!]! @listSize(assumedSize: 4)
   types: [ClientReportType!]! @listSize(assumedSize: 3)
   fields: [FormField!]! @listSize(assumedSize: 4)
 }
 
 type FormDefinition {
-  title: [LocalizedText!]! @listSize(assumedSize: 2)
-  intro: [LocalizedText!]! @listSize(assumedSize: 2)
-  thanks: [LocalizedText!]! @listSize(assumedSize: 2)
+  title: [LocalizedText!]! @listSize(assumedSize: 4)
+  intro: [LocalizedText!]! @listSize(assumedSize: 4)
+  thanks: [LocalizedText!]! @listSize(assumedSize: 4)
   groups: [FormGroup!]! @listSize(assumedSize: 8)
 }
 
@@ -118,7 +120,7 @@ type Form {
   name: String!
   preset: FormPreset
   "The language every text is needed in at publication."
-  mainLanguage: Language!
+  mainLanguage: Locale!
   draft: FormDefinition!
   "Null until the first publication."
   published: FormVersion
@@ -143,7 +145,7 @@ input CreateFormInput {
   name: String! @constraint(minLength: 1, maxLength: 100)
   preset: FormPreset!
   "Left out, the request's language."
-  mainLanguage: Language
+  mainLanguage: Locale
 }
 
 input FormNewFieldOptionInput {

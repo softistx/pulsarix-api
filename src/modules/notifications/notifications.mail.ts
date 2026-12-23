@@ -1,4 +1,5 @@
 import type { Rendered } from "@softistx/mail";
+import { pick } from "../../i18n/chain";
 import type { Locale } from "../../i18n/locale";
 import { escapeHtml } from "../../mail/escape";
 import type { NotificationKind } from "./notifications.model";
@@ -68,7 +69,7 @@ const copy = {
 // The digest of a member's unread notifications, in English or French: our
 // own, since janus-mail has none. It names issues, never their content.
 export function digestMail(mail: DigestMail): Rendered {
-  const t = copy[mail.locale];
+  const t = pick(copy, mail.locale);
   const lines = mail.items.map((item) =>
     t.line(item.kind, item.actor ?? t.someone, item.issueKey, item.issueTitle),
   );

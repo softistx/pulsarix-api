@@ -1,4 +1,5 @@
 import { createI18n } from "@softistx/alxia-i18n";
+import { chainOf, FALLBACK_LANGUAGE } from "./chain";
 import type { ErrorCode } from "./codes";
 import { texts } from "./texts";
 
@@ -26,18 +27,21 @@ function nest(flat: Record<string, string>): Catalogue {
   return root;
 }
 
-// English is the language of a request that names none we speak, and the last
-// step of every chain.
-export const FALLBACK_LANGUAGE = "en";
+// The API's own texts in a language: none for a language it was not written in
+// yet, which the chain answers in another.
+export const catalogueOf = (language: string): Catalogue =>
+  nest(Object.hasOwn(texts, language) ? (texts[language] ?? {}) : {});
+
+export { FALLBACK_LANGUAGE } from "./chain";
 
 // The request's language: `Accept-Language` first, then the `lang` query, then
-// the `language` cookie, among English and French. `i18n.t()` translates in it
-// anywhere in the request, an error's message included.
-export const i18n = createI18n<ErrorCode, "en" | "fr">({
+// the `language` cookie, among the shipped languages (./shipped). `i18n.t()`
+// translates in it anywhere in the request, an error's message included.
+export const i18n = createI18n<ErrorCode, string>({
   languages: ["en", "fr"],
   fallback: FALLBACK_LANGUAGE,
-  fallbacks: () => [],
+  fallbacks: (language) => chainOf(language),
   order: ["header", "query", "cookie"],
 });
 
-i18n.setResources({ en: nest(texts.en), fr: nest(texts.fr) } as never);
+i18n.setResources({ en: catalogueOf("en"), fr: catalogueOf("fr") } as never);

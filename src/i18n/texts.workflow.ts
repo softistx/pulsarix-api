@@ -1,17 +1,15 @@
 import type { Role } from "../core/access";
-import type { Locale } from "./locale";
 
 // The `condition` param of `workflow.errors.condition-failed`.
-export const conditionTexts: Record<
-  Locale,
-  {
-    requiredField: (field: string) => string;
-    childrenDone: string;
-    role: (roles: string) => string;
-    fields: Record<string, string>;
-    roles: Record<Role, string>;
-  }
-> = {
+interface ConditionTexts {
+  requiredField: (field: string) => string;
+  childrenDone: string;
+  role: (roles: string) => string;
+  fields: Record<string, string>;
+  roles: Record<Role, string>;
+}
+
+export const conditionTexts: { en: ConditionTexts; fr: ConditionTexts } = {
   en: {
     requiredField: (field) => `"${field}" must be filled in`,
     childrenDone: "every sub-issue must be done or cancelled",
@@ -56,7 +54,7 @@ export const conditionTexts: Record<
 
 // The text of the workflow module's error codes, in each language; merged into
 // `texts` by `texts.ts`.
-export const workflowTexts: Record<Locale, Record<string, string>> = {
+export const workflowTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "workflow.errors.invalid": "This workflow is invalid.",
     "workflow.errors.stale-version":

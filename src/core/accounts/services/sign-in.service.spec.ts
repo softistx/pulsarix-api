@@ -95,9 +95,9 @@ describe("sign-up and sign-in", () => {
     const account = await signedUp(kit);
     const me = kit.client(account.token);
     const updated = await me.call<{ updateViewer: { language: string } }>(
-      `mutation { updateViewer(input: { language: FR }) { language } }`,
+      `mutation { updateViewer(input: { language: "fr" }) { language } }`,
     );
-    expect(updated.updateViewer).toEqual({ language: "FR" });
+    expect(updated.updateViewer).toEqual({ language: "fr" });
     expect(
       codeOf(
         await me.attempt(

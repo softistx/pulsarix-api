@@ -6,6 +6,7 @@ import type {
 } from "../models";
 import { custom, group, predefined, version } from "./preset-fields.rules";
 import * as words from "./preset-texts.rules";
+import { fillMain } from "./texts.rules";
 
 // The forms a new one is copied from; it is then free to change.
 
@@ -87,10 +88,13 @@ export function presetDefinition(
 ): FormDefinition {
   const title =
     preset === "idea" || preset === "question" ? preset : ("usual" as const);
-  return structuredClone({
-    title: words.formTitles[title],
-    intro: words.intro,
-    thanks: words.thanks,
-    groups: groups[preset](main),
-  });
+  return fillMain(
+    structuredClone({
+      title: words.formTitles[title],
+      intro: words.intro,
+      thanks: words.thanks,
+      groups: groups[preset](main),
+    }),
+    main,
+  );
 }

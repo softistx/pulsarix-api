@@ -28,7 +28,7 @@ describe("forms", () => {
     const { create, asOwner, project } = await withForms(kit);
     const report = await create("Report", "report");
     expect(report).toMatchObject({
-      mainLanguage: "EN",
+      mainLanguage: "en",
       unpublishedChanges: true,
       published: null,
     });

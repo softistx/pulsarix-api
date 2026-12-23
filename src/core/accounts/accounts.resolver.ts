@@ -13,7 +13,7 @@ export const accounts: Resolvers = {
     authConfig: (_, __, ctx) => ({ magicLink: ctx.services.signIn.magicLink }),
   },
   Viewer: {
-    language: ({ locale }) => (locale ? (locale === "en" ? "EN" : "FR") : null),
+    language: ({ locale }) => locale ?? null,
     // The profile fields are read live from Clavix (cached 5 minutes per
     // account, src/core/auth/live-profile.ts); a janus session's account has no
     // Clavix profile, and an unreachable Clavix reads as unset (`name` then

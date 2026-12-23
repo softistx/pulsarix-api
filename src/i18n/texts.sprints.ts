@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the sprints module's error codes, in each language; merged into
 // `texts` by `texts.ts`.
-export const sprintsTexts: Record<Locale, Record<string, string>> = {
+export const sprintsTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "sprints.errors.not-found": "This sprint does not exist.",
     "sprints.errors.disabled": "Sprints are turned off for this project.",

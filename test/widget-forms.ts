@@ -26,7 +26,7 @@ export function formsOf(kit: IntakeKit, projectId = kit.project.id) {
   const create = async (name: string) =>
     (
       await asOwner.call<{ createForm: Stored }>(CreateForm, {
-        input: { projectId, name, preset: "minimal", mainLanguage: "EN" },
+        input: { projectId, name, preset: "minimal", mainLanguage: "en" },
       })
     ).createForm;
   const save = async (form: Stored, definition: object) =>

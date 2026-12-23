@@ -19,7 +19,8 @@ The plan is [../docs/plan.md](../docs/plan.md) (slices A0 to A10); the vocabular
   `Authorization: Bearer`. The operations: sign-up, sign-in, e-mail verification (`requestEmailVerification`, `confirmEmailVerification`; `Viewer.emailVerified`), second factor (TOTP), magic link (behind `PULSARIX_MAGIC_LINK`, off by default; `authConfig { magicLink }` tells the UI),
   reset, `createOrganisation`, members, invitations, step-up (see `schema.graphql` and the
   error codes in [CONTEXT.md](CONTEXT.md)). Texts are English by default, French with
-  `Accept-Language: fr`.
+  `Accept-Language: fr`; any other shipped language (the `languages` collection, CONTEXT.md
+  "Languages") negotiates the same way and reads the API's own texts in English.
 - `signUp` and `acceptInvitation` are limited per client address in Redis (10 and 20 an hour;
   429 `auth.errors.too-many-attempts`, whose extensions carry `reason: "throttled"`, `retryAfter` and `minutes`; 503 if Redis cannot be asked; no limit without Redis).
   `requestEmailVerification` is limited per account in Redis (10 an hour, same answers; janus adds 5 per 10

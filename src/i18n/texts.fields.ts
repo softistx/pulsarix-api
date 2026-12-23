@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the custom fields module's error codes, in each language; merged
 // into `texts` by `texts.ts`.
-export const fieldsTexts: Record<Locale, Record<string, string>> = {
+export const fieldsTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "fields.errors.not-found": "This custom field does not exist.",
     "fields.errors.name-taken":

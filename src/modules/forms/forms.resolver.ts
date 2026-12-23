@@ -2,13 +2,7 @@ import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requirePermission } from "../../core/access";
 import { dataLoaders } from "../data-loaders";
 import { formsManager, formsReader, publisher } from "./forms.resolver-support";
-import {
-  differs,
-  languageOf,
-  PRESETS,
-  presetDescriptions,
-  presetNames,
-} from "./rules";
+import { differs, PRESETS, presetDescriptions, presetNames } from "./rules";
 
 export const formsResolvers: Resolvers = {
   Query: {
@@ -29,9 +23,7 @@ export const formsResolvers: Resolvers = {
         projectId: input.projectId,
         name: input.name,
         preset: input.preset,
-        mainLanguage: input.mainLanguage
-          ? languageOf(input.mainLanguage)
-          : ctx.language,
+        mainLanguage: input.mainLanguage ?? ctx.language,
       }),
     duplicateForm: async (_, { id, projectId, name }, ctx) =>
       (await formsManager(ctx)).duplicate(id, projectId, name),
@@ -60,7 +52,6 @@ export const formsResolvers: Resolvers = {
   Form: {
     id: (form) => form.id,
     projectId: (form) => form.projectId.toHexString(),
-    mainLanguage: (form) => (form.mainLanguage === "en" ? "EN" : "FR"),
     published: (form, _, ctx) =>
       form.publishedVersionId
         ? dataLoaders(ctx).forms.version.load(
@@ -77,8 +68,5 @@ export const formsResolvers: Resolvers = {
   },
   FormVersion: {
     id: (version) => version.id,
-  },
-  LocalizedText: {
-    language: (text) => (text.language === "en" ? "EN" : "FR"),
   },
 };

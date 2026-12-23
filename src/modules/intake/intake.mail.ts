@@ -1,4 +1,5 @@
 import type { Rendered } from "@softistx/mail";
+import { pick } from "../../i18n/chain";
 import type { Locale } from "../../i18n/locale";
 import { escapeHtml } from "../../mail/escape";
 import { subjectName } from "./utils/subject.utils";
@@ -32,7 +33,7 @@ const copy = {
 // The e-mail that carries the tracking link to the reporter. It repeats nothing
 // the sender typed (the address may not be theirs): only the project's name.
 export function trackingMail(mail: TrackingMail): Rendered {
-  const t = copy[mail.locale];
+  const t = pick(copy, mail.locale);
   return {
     subject: t.subject(subjectName(mail.projectName)),
     text: [t.body(mail.projectName), `${t.follow} ${mail.link}`, t.ignore].join(
@@ -116,7 +117,7 @@ const reporterCopy = {
 // not be the sender's); the team's replies are shown only to an identified
 // reporter, whose address the host vouched for.
 export function reporterMail(mail: ReporterMail): Rendered {
-  const t = reporterCopy[mail.locale];
+  const t = pick(reporterCopy, mail.locale);
   const lines: string[] = [t.intro(mail.projectName)];
   if (mail.replyCount > 0) {
     if (mail.replies.length > 0) {
@@ -129,7 +130,7 @@ export function reporterMail(mail: ReporterMail): Rendered {
     }
   }
   if (mail.state) {
-    lines.push(t.state(states[mail.locale][mail.state]));
+    lines.push(t.state(pick(states, mail.locale)[mail.state]));
     if (mail.declineReason) lines.push(t.reason(mail.declineReason));
   }
   const tail = [

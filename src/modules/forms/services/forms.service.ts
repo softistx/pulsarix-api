@@ -1,6 +1,8 @@
 import type { ObjectId } from "mongodb";
+import { requireShipped } from "../../../core/languages/languages.rules";
 import { invalid } from "../../../core/shared/errors";
 import { wantedProject } from "../../../core/shared/ids";
+import { isShipped } from "../../../i18n/shipped";
 import { foldedName } from "../../fields/public";
 import {
   formInUse,
@@ -14,6 +16,7 @@ import { type FormsMongo, formIsUsed } from "../forms.registry";
 import type { FormDocument, FormLanguage, FormPreset } from "../models";
 import {
   type DefinitionInput,
+  languagesNamed,
   presetDefinition,
   structureIssues,
   thawed,
@@ -43,6 +46,7 @@ export class FormsService {
     const projectId = wantedProject(row.projectId);
     const { preset, mainLanguage } = row;
     const name = this.named(row.name);
+    requireShipped("mainLanguage", mainLanguage);
     return writingForms(this.mongo, projectId, (tx) =>
       this.insert(tx, projectId, {
         name,
@@ -87,11 +91,16 @@ export class FormsService {
     version: number,
     input: DefinitionInput,
   ): Promise<FormDocument> {
-    const { definition, issues } = toDefinition(input);
-    issues.push(...structureIssues(definition));
-    if (issues.length > 0) throw invalid(issues);
     return writingForms(this.mongo, wantedProject(projectId), async (tx) => {
       const form = await ownedForm(tx, id, projectId, version);
+      // A language retired since the draft was written may stay on it.
+      const kept = languagesNamed(form.draft).add(form.mainLanguage);
+      const { definition, issues } = toDefinition(
+        input,
+        (language) => isShipped(language) || kept.has(language),
+      );
+      issues.push(...structureIssues(definition));
+      if (issues.length > 0) throw invalid(issues);
       return tx.db.forms.update(form._id, { draft: definition });
     });
   }

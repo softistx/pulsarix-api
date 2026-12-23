@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { type FieldIssue, invalid } from "../../../core/shared/errors";
+import { shippedFor } from "../../../i18n/shipped";
 import { MAX_TEXT } from "../../fields/public";
-import { reportImpact, reportLocale, reportType } from "../models";
+import { reportImpact, reportType } from "../models";
 import { stripControl } from "../utils/text.utils";
 
 // The fill time under which a form was not filled by a person (Q10).
@@ -46,7 +47,12 @@ export const submitInput = z.object({
     .pipe(z.union([z.literal(""), z.email().max(254)]))
     .nullish(),
   pageUrl: z.string().max(2_048).nullish(),
-  locale: reportLocale.nullish(),
+  // A visitor's locale never refuses a report: the closest shipped language.
+  locale: z
+    .string()
+    .max(255)
+    .nullish()
+    .transform((tag) => (tag ? shippedFor(tag) : tag)),
   impact: reportImpact.nullish(),
   type: reportType.nullish(),
   metadata: z

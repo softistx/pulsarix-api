@@ -1,8 +1,6 @@
-import type { Locale } from "./locale";
-
 // The text of the projects module's error codes, in each language; merged into
 // `texts` by `texts.ts`.
-export const projectsTexts: Record<Locale, Record<string, string>> = {
+export const projectsTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "projects.errors.not-found": "This project does not exist.",
     "projects.errors.key-taken":
