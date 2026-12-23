@@ -11,7 +11,7 @@
     "services:down": "docker compose down",
     "build": "bun run generate && bun build src/server.ts --target=bun --outdir=dist --minify --sourcemap=linked --external @napi-rs/canvas --external pdfjs-dist",
     "mail:probe": "bun src/scripts/mail-probe.ts",
-    "build:scripts": "bun build src/scripts/mail-probe.ts src/scripts/pdf-preview-check.ts src/scripts/bootstrap.ts src/scripts/provision-widget.ts src/scripts/texts-import.ts src/scripts/texts-export.ts src/scripts/language.ts --target=bun --root src/scripts --outdir=dist/scripts --minify --external @napi-rs/canvas --external pdfjs-dist",
+    "build:scripts": "bun build src/scripts/mail-probe.ts src/scripts/pdf-preview-check.ts src/scripts/bootstrap.ts src/scripts/provision-widget.ts src/scripts/texts-import.ts src/scripts/texts-export.ts src/scripts/language.ts src/scripts/attachments-sweep.ts --target=bun --root src/scripts --outdir=dist/scripts --minify --external @napi-rs/canvas --external pdfjs-dist",
     "start": "NODE_ENV=production bun dist/server.js",
     "schema:print": "bun src/scripts/schema-print.ts",
     "schema:print:public": "bun scripts/public-schema-print.ts",

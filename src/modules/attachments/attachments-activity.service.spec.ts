@@ -25,7 +25,7 @@ const Activity = `query($issueId: ID) {
   }
 }`;
 const Watch = `mutation($id: ID!, $projectId: ID!) { watchIssue(id: $id, projectId: $projectId) { id } }`;
-const Inbox = `query { notifications { nodes { kind } } }`;
+const Inbox = `query { notices { edges { node { kind } } } }`;
 
 interface Row {
   verb: string;
@@ -54,10 +54,10 @@ describe("activity and issueAttachments", () => {
     ]);
     expect(rows[0]?.actorId).toBe(w.member.id);
 
-    const { notifications } = await watcher.call<{
-      notifications: { nodes: { kind: string }[] };
+    const { notices } = await watcher.call<{
+      notices: { edges: { node: { kind: string } }[] };
     }>(Inbox);
-    expect(notifications.nodes.map((n) => n.kind)).toEqual([
+    expect(notices.edges.map((e) => e.node.kind)).toEqual([
       "watchedChange",
       "watchedChange",
     ]);

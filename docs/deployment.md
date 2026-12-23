@@ -368,6 +368,23 @@ sets "Screenshots and files". `--out` gets `PULSARIX_PROJECT_KEY` and, when a se
 holds PULSARIX_* lines alone. A key that already has a secret keeps it (a notice says so) unless
 `--rotate-identity` is given. The secret is never printed.
 
+## Orphaned attachments (attachments-sweep)
+
+`dist/scripts/attachments-sweep.js` lists the bucket and reports the attachment objects that no
+record names, in any organisation: what a failed purge or an interrupted upload left. It removes
+nothing unless `--apply` is given; read the dry run first.
+
+```sh
+docker compose -f deploy/docker-compose.yaml --env-file deploy/.env exec api \
+  bun --no-install dist/scripts/attachments-sweep.js [--apply]
+```
+
+It prints the orphans (count, bytes, keys) and, apart, what it never removes: the keys of an
+organisation the registry does not know, and the number of keys that are not attachments' (the
+report files share the bucket). Objects younger than 24 hours are skipped, since an upload writes
+its object before its record. If one organisation's database cannot be read, the run fails and
+removes nothing.
+
 ## Languages and texts
 
 A language and its texts are data (CONTEXT.md "Languages"): no release, no restart; running
