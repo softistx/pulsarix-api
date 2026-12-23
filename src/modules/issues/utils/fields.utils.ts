@@ -108,7 +108,6 @@ export function newIssue(
   };
 }
 
-// What an update writes: a field left out stays as it is.
 // Whether `input` would change the title or the description; the value already
 // stored is no change.
 export function rewritesText(
@@ -132,6 +131,7 @@ export const staleText = (
   input.textVersion !== textVersionOf(issue) &&
   rewritesText(input, issue);
 
+// What an update writes: a field left out stays as it is.
 export function updatedFields(input: UpdateIssueInput, issue: IssueDocument) {
   const title = input.title?.trim();
   return {
