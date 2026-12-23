@@ -2,10 +2,14 @@ import type { TranslatorAnswer, TranslatorRequest } from "../forms.translator";
 import type { Batch } from "./translation-job.rules";
 
 // The ids of a call are the positions: nothing of the form's shape is sent.
-export const requestOf = ({ from, to, texts }: Batch): TranslatorRequest => ({
+export const requestOf = (
+  { from, to, texts }: Batch,
+  glossary: TranslatorRequest["glossary"],
+): TranslatorRequest => ({
   from,
   to,
   texts: texts.map(({ text }, index) => ({ id: String(index), text })),
+  glossary,
 });
 
 // What the answer says of each text asked. One left out, or answered empty,

@@ -114,8 +114,8 @@ extend type Mutation {
   `forms.errors.translation-cap-reached` or `forms.errors.language-not-listed`.
 
   Saving a draft, or changing the form's languages, queues its missing and
-  outdated texts for the translator when one is configured. Only those texts and
-  their two languages are sent to it.
+  outdated texts for the translator when one is configured. Those texts, their two languages and
+  the glossary terms that occur in them are sent to it.
   """
   retryFormTranslations(id: ID!, projectId: ID!, language: Locale): Form!
 }

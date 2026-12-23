@@ -1,11 +1,15 @@
-// The port to a machine translator. Nothing but a form's texts crosses it: the
-// two languages, and each text under an id that means nothing outside the call.
-// No organisation, project, account or reporter data.
+// The port to a machine translator. Nothing but a form's texts crosses it, with
+// the glossary terms that occur in them: the two languages, each text under an
+// id that means nothing outside the call, and how to render those terms. No
+// organisation, project, account or reporter data.
 
 export interface TranslatorRequest {
   from: string;
   to: string;
   texts: { id: string; text: string }[];
+  // The organisation's terms of these texts; `translation` null means the term
+  // is kept as it is. An estimate counts them.
+  glossary: { term: string; translation: string | null }[];
 }
 
 export interface TranslatorAnswer {

@@ -1,0 +1,81 @@
+"How a term reads in one language."
+type GlossaryTranslation {
+  language: Locale!
+  label: String!
+}
+
+"A term of the organisation's translation glossary, sent with each machine translation it matters to."
+type GlossaryTerm {
+  id: ID!
+  "Unique per source language in the organisation, without regard to case, accents or spacing."
+  term: String!
+  sourceLanguage: Locale!
+  "True: the term is never translated, and `translations` is empty."
+  keepAsIs: Boolean!
+  translations: [GlossaryTranslation!]! @listSize(assumedSize: 4)
+  version: Int!
+}
+
+"`label` null drops the language; left out, the language stays as it was."
+input GlossaryTranslationInput {
+  language: Locale!
+  label: String @constraint(maxLength: 100)
+}
+
+"A term is kept as is (`keepAsIs`, no translations) or has at least one translation."
+input CreateGlossaryTermInput {
+  term: String! @constraint(minLength: 1, maxLength: 100)
+  sourceLanguage: Locale!
+  keepAsIs: Boolean = false
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+}
+
+"""
+A field left out stays as it is; null is refused. In `translations` a language
+left out stays. `keepAsIs: true` drops the translations. `version` is the one
+read.
+"""
+input UpdateGlossaryTermInput {
+  term: String @constraint(minLength: 1, maxLength: 100)
+  sourceLanguage: Locale
+  keepAsIs: Boolean
+  translations: [GlossaryTranslationInput!] @constraint(maxItems: 10)
+  version: Int
+}
+
+"A correction: translate `term`, written in `sourceLanguage`, as `label` in `language`."
+input AlwaysTranslateInput {
+  sourceLanguage: Locale!
+  term: String! @constraint(minLength: 1, maxLength: 100)
+  language: Locale!
+  label: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+type Query {
+  "The organisation's glossary, by term (200 at most). Any member."
+  glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
+}
+
+type Mutation {
+  """
+  Needs `organisation:manage`. A term changed or added retranslates nothing by
+  itself. 409 `glossary.errors.duplicate`, `glossary.errors.too-many` (200
+  terms); 400 `validation.errors.invalid-input`.
+  """
+  createGlossaryTerm(input: CreateGlossaryTermInput!): GlossaryTerm!
+  """
+  Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
+  `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
+  `validation.errors.invalid-input`.
+  """
+  updateGlossaryTerm(id: ID!, input: UpdateGlossaryTermInput!): GlossaryTerm!
+  "Needs `organisation:manage`. Answers the deleted id. 404 `glossary.errors.not-found`."
+  deleteGlossaryTerm(id: ID!): ID!
+  """
+  Records a correction: creates the term, or sets that language on it (a term
+  kept as is becomes a translated one). Repeated, it changes nothing. Needs
+  `organisation:manage`. 409 `glossary.errors.too-many`; 400
+  `validation.errors.invalid-input`.
+  """
+  alwaysTranslate(input: AlwaysTranslateInput!): GlossaryTerm!
+}

@@ -3,8 +3,13 @@ import type {
   TranslatorRequest,
 } from "../src/modules/forms/public";
 
-const size = ({ texts }: TranslatorRequest) =>
-  texts.reduce((sum, { text }) => sum + text.length, 0);
+const size = ({ texts, glossary }: TranslatorRequest) =>
+  texts.reduce((sum, { text }) => sum + text.length, 0) +
+  glossary.reduce(
+    (sum, { term, translation }) =>
+      sum + term.length + (translation?.length ?? 0),
+    0,
+  );
 
 // A translator that answers `<language>:<text>` and bills a token a character.
 // `during` runs inside each call, `down` makes the calls throw, and a text in
