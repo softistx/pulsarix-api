@@ -1,7 +1,6 @@
 # Assumed sizes: four languages; forty translation rows (a draft of a few texts
 # in three languages), a scalar-only list whose rows add little to the cost.
 
-
 """
 What a text is against today's main-language text: `outdated` is an automatic
 text and `to_review` a person's one, written from a text that has changed.

@@ -68,9 +68,11 @@ export class TranslationsService {
       const entry = (await entriesOf(tx, form._id)).find(
         (e) => e.path === path && e.language === language,
       );
-      const text = slot?.texts.find((t) => t.language === language);
-      if (!text || !entry?.proposal) throw formNoProposal();
-      text.label = entry.proposal.text;
+      if (!slot || !entry?.proposal) throw formNoProposal();
+      // The person may have removed their text since the proposal was made.
+      const text = slot.texts.find((t) => t.language === language);
+      if (text) text.label = entry.proposal.text;
+      else slot.texts.push({ language, label: entry.proposal.text });
       const updated = await writeDraft(tx, form, draft);
       // A proposal made from an older source is not offered.
       const written = updated.humanSources.find(

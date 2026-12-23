@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { authApp } from "~/auth";
-import { definitionInput, type Form, withForms } from "~/forms";
+import {
+  definitionInput,
+  type Form,
+  TAKE_PROPOSAL_MUTATION,
+  withForms,
+} from "~/forms";
 import { codeOf } from "~/http";
 import { Archive } from "~/projects";
 import { tenancy } from "../../../config/db";
@@ -40,6 +45,30 @@ describe("storing translations", () => {
     expect(after.translations.find((t) => t.path === "title")).toMatchObject({
       state: "missing",
       failure: "too-long",
+    });
+  });
+
+  test("a proposal can be taken once the person's text is removed", async () => {
+    const { store, at, row, read, form, save, asOwner } = await setup();
+    const french = { language: "fr", label: "Écrivez-nous" };
+    const input = definitionInput();
+    const mine = { ...input, title: [...input.title, french] };
+    const written = (await save(form, mine)).data?.saveFormDraft as Form;
+    await store.store({
+      ...at,
+      results: [{ ...row("Contact us"), text: "Nouveau" }],
+    });
+    await save(written, input);
+    await asOwner.call(TAKE_PROPOSAL_MUTATION, {
+      id: form.id,
+      projectId: at.projectId,
+      language: "fr",
+      path: "title",
+    });
+    const after = await read(form.id);
+    expect(after.translations.find((r) => r.path === "title")).toMatchObject({
+      state: "current",
+      text: "Nouveau",
     });
   });
 
