@@ -13,6 +13,7 @@ import type { Media } from "../src/modules/attachments/attachments.store";
 import type { TranslationSetup } from "../src/modules/forms/public";
 import type { PublicIntake } from "../src/modules/intake/services";
 import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
+import { type ClavixChange, clavixOver } from "./clavix-viewer";
 import { type Http, http } from "./http";
 
 export const uiOrigin = "https://ui.pulsarix.test";
@@ -50,6 +51,9 @@ export function authApp(
     limits?: AppOptions["limits"];
     chronix?: ChronixLinkFactory;
     translation?: TranslationSetup;
+    // The viewer as a Clavix resource reads it, each changing janus's: once
+    // per request (`opened`), then by a stream's check (`reread`).
+    clavix?: ClavixChange;
   } = {},
 ) {
   const clock = fixedClock(Date.now());
@@ -69,6 +73,9 @@ export function authApp(
     // The spec accounts sign in with janus's sessions; production takes only
     // Clavix's tokens (src/config/clavix.ts).
     resolveViewer: janusViewer(auth),
+    ...(options.clavix && {
+      clavix: clavixOver(janusViewer(auth), options.clavix),
+    }),
     ...("media" in options && { media: options.media }),
     ...(options.intake && { intake: options.intake }),
     ...("limits" in options && { limits: options.limits }),

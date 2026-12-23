@@ -1,27 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { authApp, memberWith, ownerWithOrganisation, proveEmail } from "~/auth";
+import { authApp, memberWith, ownerWithOrganisation } from "~/auth";
 import { codeOf } from "~/http";
+import { enrol, RequireSecondFactor as Require } from "~/second-factor";
 
 const kit = authApp();
 
-const Require = `mutation($required: Boolean!) {
-  setSecondFactorRequired(required: $required) { requireSecondFactor }
-}`;
 const Read = `{ organisation { id requireSecondFactor viewerPermissions } }`;
 const Members = `{ members { id } }`;
-
-// Enrols and activates a TOTP second factor for the account holding `token`.
-async function enrol(account: { token: string; email: string }) {
-  await proveEmail(kit, account.email);
-  const asAccount = kit.client(account.token);
-  const { enrollSecondFactor } = await asAccount.call<{
-    enrollSecondFactor: { secret: string };
-  }>(`mutation { enrollSecondFactor { secret } }`);
-  await asAccount.call(
-    `mutation($code: String!) { activateSecondFactor(code: $code) { codes } }`,
-    { code: kit.code(enrollSecondFactor.secret) },
-  );
-}
 
 describe("the second factor required per organisation", () => {
   test("an owner turns it on behind a step-up, and needs their own factor", async () => {
@@ -32,7 +17,7 @@ describe("the second factor required per organisation", () => {
     expect(codeOf(await asOwner.attempt(Require, { required: true }))).toBe(
       "auth.errors.second-factor-not-enrolled",
     );
-    await enrol(owner);
+    await enrol(kit, owner);
 
     // A stale session is asked for a step-up first.
     kit.clock.advance(11 * 60 * 1000);
@@ -65,7 +50,7 @@ describe("the second factor required per organisation", () => {
       ).organisation.requireSecondFactor,
     ).toBe(false);
 
-    await enrol(owner);
+    await enrol(kit, owner);
     const on = await asOwner.call<{
       setSecondFactorRequired: { requireSecondFactor: boolean };
     }>(Require, { required: true });
@@ -97,7 +82,7 @@ describe("the second factor required per organisation", () => {
     expect(mine.myOrganisations[0]?.organisation.requireSecondFactor).toBe(
       true,
     );
-    await enrol(member);
+    await enrol(kit, member);
     expect(
       (await asMember.call<{ organisation: { id: string } }>(Read)).organisation
         .id,
