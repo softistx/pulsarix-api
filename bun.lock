@@ -38,8 +38,8 @@
         "@softistx/mail-bumail": "^1.2.2",
         "@softistx/mail-smtp": "^1.2.2",
         "@softistx/mongo": "^0.35.4",
-        "@softistx/notify": "^0.2.0",
-        "@softistx/notify-mongo": "^0.3.0",
+        "@softistx/notify": "^0.3.0",
+        "@softistx/notify-mongo": "^0.4.0",
         "@softistx/redis": "^0.24.2",
         "@softistx/s3": "^0.13.3",
         "@softistx/telemetry": "^0.5.1",
@@ -370,9 +370,9 @@
 
     "@softistx/mongo": ["@softistx/mongo@0.35.4", "", { "peerDependencies": { "mongodb": ">=7.6.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-85XhQbTIYkkhHsqFEJhqMCFeE2dTGdNzpnZu+hjn85o1kFnxxB7BWpFJd8VPVX/tVV1xXfF1PdglI9Q1mUpRHw=="],
 
-    "@softistx/notify": ["@softistx/notify@0.2.0", "", { "peerDependencies": { "@softistx/redis": ">=0.24.0 <1", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["@softistx/redis", "zod"] }, "sha512-uApYxPAz8WK+1++RBauJPsakj7AN4ppLyKACqcvHy+Ti+MS4Dp1YHIqUcKp45FfjBmVuwW+78WgGfzULgAhTIQ=="],
+    "@softistx/notify": ["@softistx/notify@0.3.0", "", { "peerDependencies": { "@softistx/redis": ">=0.24.0 <1", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["@softistx/redis", "zod"] }, "sha512-nLELnhjnZfPNXPDpEfMnJX0VwYnI015WQkuzpjZwpxEvtM7r/BwT7TYVVt88+5z/zFaVoEMG2x7b3wQp4z+PFw=="],
 
-    "@softistx/notify-mongo": ["@softistx/notify-mongo@0.3.0", "", { "peerDependencies": { "@softistx/mongo": ">=0.27.0 <1", "@softistx/notify": "^0.2.0", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-Q1jGvqAT6C2S2QE3fTqDvnnNcXfiDzJsXoXPNnmWjdZEtnvYPMDu1/Z4U52ng4GymsJReOAwEQGa1MJyUOR4zg=="],
+    "@softistx/notify-mongo": ["@softistx/notify-mongo@0.4.0", "", { "peerDependencies": { "@softistx/mongo": ">=0.27.0 <1", "@softistx/notify": "^0.3.0", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-TAq8VRy7rqblXXJZRyBvjNWu/JFwc7YfgT1CD8oyQg25MEtGn1UfRjj/gOF6NU3Uld7olHN7aKVERt3SQXQGHA=="],
 
     "@softistx/redis": ["@softistx/redis@0.24.2", "", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-amXXr+a0/25byHeubuKE2TQ64gwf1+DTCZLXYHCRz5ZYEIHUg59nIBFwuG2o2OR1W3PpCuEVHE4sVYaZB9EI9w=="],
 

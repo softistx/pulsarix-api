@@ -21,7 +21,9 @@ export async function refusing<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (error) {
     if (error instanceof NotifyError && error.code in refusals) {
-      fail(refusals[error.code as keyof typeof refusals], { status: 400 });
+      throw fail(refusals[error.code as keyof typeof refusals], {
+        status: 400,
+      });
     }
     throw error;
   }

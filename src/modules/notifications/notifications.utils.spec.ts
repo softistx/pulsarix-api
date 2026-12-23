@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ObjectId } from "mongodb";
 import {
   type NoticeData,
   noticeData,
@@ -55,9 +56,16 @@ describe("the words of a notice", () => {
 
 describe("what a row carries", () => {
   test("keeps what the inbox renders and nothing else of the row", () => {
-    const row = { ...data, recipientId: "r", readAt: null };
+    const id = () => new ObjectId();
+    const ids = { projectId: id(), issueId: id(), activityId: id() };
+    const row = { ...data, ...ids, recipientId: "r", readAt: null };
 
-    expect(noticeData(row as never)).toEqual(data);
+    expect(noticeData(row as never)).toEqual({
+      ...data,
+      projectId: ids.projectId.toHexString(),
+      issueId: ids.issueId.toHexString(),
+      activityId: ids.activityId.toHexString(),
+    });
   });
 });
 

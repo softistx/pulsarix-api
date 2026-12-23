@@ -1,23 +1,26 @@
 import { texts } from "./texts";
 import { contentTexts } from "./texts.content";
 import { mailTexts } from "./texts.mails";
+import { noticeWords } from "./texts.notices";
 import { conditionTexts } from "./texts.workflow";
 
 // Every word the API writes, in the languages the code ships: the base the
 // database's texts are laid over. `errorKeys` are those of the errors' catalogue
-// (the codes), the others are mails, pages, content and workflow phrases.
+// (the codes), the others are mails, notices, pages, content and workflow phrases.
 export const errorKeys = Object.keys(texts["en"] ?? {});
 
 export const codeTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     ...texts["en"],
     ...mailTexts.en,
+    ...noticeWords.en,
     ...contentTexts.en,
     ...conditionTexts.en,
   },
   fr: {
     ...texts["fr"],
     ...mailTexts.fr,
+    ...noticeWords.fr,
     ...contentTexts.fr,
     ...conditionTexts.fr,
   },
