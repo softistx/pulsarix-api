@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 // The public key of a widget: `pk_live_` and 24 random bytes (192 bits).
 export const newPublicKey = () =>
@@ -33,7 +33,10 @@ export function parseTrackingToken(
   return { organisationId, hash: hashSecret(secret) };
 }
 
-// What a rate limit keys on for an e-mail address: a digest, so no address is
-// written to Redis.
-export const emailDigest = (email: string) =>
-  createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+// What a rate limit keys on for an e-mail address: an HMAC under the server's
+// secret, so no address is written to Redis and none can be found by hashing
+// guesses. The prefix keeps it apart from every other use of the secret.
+export const emailDigest = (secret: string, email: string) =>
+  createHmac("sha256", secret)
+    .update(`pulsarix intake e-mail limit\n${email.trim().toLowerCase()}`)
+    .digest("hex");

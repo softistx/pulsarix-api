@@ -36,6 +36,16 @@ describe("sprint utils", () => {
     );
   });
 
+  test("a start on a clock-change day ends at the local start of day", () => {
+    // Toronto's clocks go forward on 8 March 2026 and back on 1 November.
+    const end = (start: string) =>
+      defaultEnd(new Date(start), 2, "America/Toronto").toISOString();
+    // Midnight EST, ending at midnight EDT.
+    expect(end("2026-03-08T05:00:00Z")).toBe("2026-03-22T04:00:00.000Z");
+    // Midnight EDT, ending at midnight EST.
+    expect(end("2026-11-01T04:00:00Z")).toBe("2026-11-15T05:00:00.000Z");
+  });
+
   test("done and cancelled issues are finished, the others are not", () => {
     expect(isFinished("done")).toBe(true);
     expect(isFinished("cancelled")).toBe(true);

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import { checkedFilesOf, limitReporter, mailTracking } from "./submit.utils";
+import { emailDigest } from "./token.utils";
 
 const keyId = new ObjectId();
 const key = { _id: keyId, attachmentsEnabled: true };
@@ -42,6 +43,7 @@ describe("checkedFilesOf", () => {
 
 describe("limitReporter", () => {
   const organisationId = new ObjectId();
+  const secret = "s".repeat(32);
   function limits() {
     const picked: unknown[] = [];
     const intake = {
@@ -55,7 +57,10 @@ describe("limitReporter", () => {
         });
       },
     };
-    return { picked, intake: intake as never };
+    return {
+      picked,
+      intake: { ...intake, deps: { ticketSecret: secret } } as never,
+    };
   }
 
   test("an e-mail spends its digest, then the organisation", async () => {
@@ -63,6 +68,9 @@ describe("limitReporter", () => {
     await limitReporter(intake, { organisationId }, "a@x.io");
     expect(picked).toHaveLength(2);
     expect((picked[0] as { name: string }).name).toBe("email");
+    expect((picked[0] as { params: unknown }).params).toEqual({
+      digest: emailDigest(secret, "a@x.io"),
+    });
     expect((picked[1] as { name: string }).name).toBe("organisation");
     expect((picked[1] as { params: unknown }).params).toEqual({
       organisationId: organisationId.toHexString(),

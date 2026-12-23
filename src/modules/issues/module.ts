@@ -10,6 +10,7 @@ import issuesTypeDefs from "./issues.graphqls" with { type: "text" };
 import { issueCounters, issues } from "./issues.model";
 import { issuesResolvers } from "./issues.resolver";
 import type { IssuesMongo } from "./issues.types";
+import roadmapTypeDefs from "./roadmap.graphqls" with { type: "text" };
 
 // The projects module calls these inside its own transactions; the handle it
 // passes is the organisation's database, which holds the issues as well.
@@ -41,7 +42,7 @@ export const issuesModule = defineModule({
   name: "issues",
   dependsOn: ["access", "organisations", "projects", "fields"],
   collections: { issues, issueCounters },
-  typeDefs: [issuesTypeDefs],
+  typeDefs: [issuesTypeDefs, roadmapTypeDefs],
   resolvers: issuesResolvers as never,
   permissions: ["issue:read", "issue:write", "issue:delete"],
   defaultGrants: {
