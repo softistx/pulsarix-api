@@ -11,7 +11,7 @@ import {
 } from "../../core/shared/ids";
 import { retryWriteConflicts } from "../../core/shared/locked";
 import {
-  lockProject,
+  lockWritableProject,
   projectWrongProject,
   type TemplateType,
 } from "../projects/public";
@@ -204,7 +204,7 @@ export class FieldsService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await lockProject(tx as never, projectId);
+          await lockWritableProject(tx as never, projectId);
           const fields = await projectFields(tx as FieldsMongo, projectId);
           return work(tx as FieldsMongo, fields);
         }),

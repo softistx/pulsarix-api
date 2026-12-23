@@ -1,8 +1,12 @@
 // What other modules may import from projects.
 
 export { isProjectArchived } from "./projects.archived";
-export { projectNotFound, projectWrongProject } from "./projects.errors";
-export { lockProject } from "./projects.lock";
+export {
+  projectArchived,
+  projectNotFound,
+  projectWrongProject,
+} from "./projects.errors";
+export { lockProject, lockWritableProject } from "./projects.lock";
 export type {
   IssueTemplateDocument,
   LabelDocument,

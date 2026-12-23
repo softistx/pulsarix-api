@@ -2033,7 +2033,11 @@ type Mutation {
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
   """
-  Hides the project from the default list; nothing is deleted. Needs `project:manage`.
+  Hides the project from the default list and makes it read-only: changes to
+  it, its settings and its issues are refused with 409
+  `issues.errors.project-archived` (forms answer `forms.errors.project-archived`,
+  time entries `time.errors.pulsarix-project-archived`). Nothing is deleted.
+  Needs `project:manage`.
   """
   archiveProject(id: ID!): Project!
   """
@@ -2578,6 +2582,7 @@ type Mutation {
   Removes the viewer from the watchers; repeatable. Needs `issue:write`.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
+  Allowed in an archived project.
   """
   unwatchIssue(id: ID!, projectId: ID!): Issue!
   """
@@ -2666,6 +2671,7 @@ type Mutation {
   Adds the viewer to the watchers; repeatable. Needs `issue:write`.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
+  An archived project refuses it (409 `issues.errors.project-archived`).
   """
   watchIssue(id: ID!, projectId: ID!): Issue!
 }

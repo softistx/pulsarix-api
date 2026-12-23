@@ -4,6 +4,7 @@ import {
   runAfterCommit,
 } from "../../../core/shared/after-commit";
 import type { ActivityRecorded } from "../../activity/public";
+import { stillMembers } from "../notifications.members";
 import type { NotificationKind } from "../notifications.model";
 import { recipientsOf } from "../notifications.rules";
 import { scheduleDigest } from "./digest.service";
@@ -107,7 +108,10 @@ export async function recordNotifications(
   recorded: ActivityRecorded,
 ): Promise<AfterCommit | undefined> {
   const { activity, issue, comment, organisationId } = recorded;
-  const fresh = await freshRecipients(mongo, recorded);
+  const fresh = await stillMembers(
+    organisationId,
+    await freshRecipients(mongo, recorded),
+  );
   if (fresh.length === 0) return undefined;
   const created = await mongo.db.notifications.createMany(
     fresh.map(({ recipientId, kind, dedupeKey }) => ({

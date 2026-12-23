@@ -184,7 +184,13 @@ type Mutation {
   createProject(input: CreateProjectInput!): Project!
   "Changes a project, its key included. Needs `project:manage`. 409 `projects.errors.key-taken`; 400 `validation.errors.invalid-input` (`key`, `icon`, `name`, `leadId`)."
   updateProject(id: ID!, input: UpdateProjectInput!): Project!
-  "Hides the project from the default list; nothing is deleted. Needs `project:manage`."
+  """
+  Hides the project from the default list and makes it read-only: changes to
+  it, its settings and its issues are refused with 409
+  `issues.errors.project-archived` (forms answer `forms.errors.project-archived`,
+  time entries `time.errors.pulsarix-project-archived`). Nothing is deleted.
+  Needs `project:manage`.
+  """
   archiveProject(id: ID!): Project!
   "Brings an archived project back. Needs `project:manage`."
   unarchiveProject(id: ID!): Project!

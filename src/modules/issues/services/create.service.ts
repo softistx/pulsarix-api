@@ -11,6 +11,7 @@ import { entryRule } from "../issues.registry";
 import type {
   Changed,
   CreateIssueInput,
+  IsMember,
   IssuesMongo,
   NewIssue,
 } from "../issues.types";
@@ -23,6 +24,7 @@ import {
   optionalId,
   withTemplate,
 } from "../utils/fields.utils";
+import { knownMembers } from "../utils/members.utils";
 import { creationValues } from "./field-values.service";
 import type { IssuesProject } from "./issues-project.service";
 
@@ -49,12 +51,14 @@ export class IssueCreation {
       if (refused.length > 0) throw invalid(refused);
     }
     const projectId = idOrInvalid(first.projectId, "projectId");
+    const isMember = await knownMembers(this.project.isMember, inputs);
     return this.project.inProject(projectId, async (tx, project, changed) => {
       await prepare?.(tx);
       const made: IssueDocument[] = [];
       for (const [index, input] of inputs.entries()) {
         const path = `issues.${index}.fields`;
-        made.push(await this.createIn(tx, project, changed, input, path));
+        const checks = { fieldsPath: path, isMember };
+        made.push(await this.createIn(tx, project, changed, input, checks));
       }
       return made;
     });
@@ -76,7 +80,7 @@ export class IssueCreation {
     project: ProjectDocument,
     changed: Changed,
     given: NewIssue,
-    fieldsPath: string,
+    { fieldsPath, isMember }: { fieldsPath: string; isMember: IsMember },
   ): Promise<IssueDocument> {
     const projectId = project._id;
     // What the creator left out comes from the type's template.
@@ -85,7 +89,7 @@ export class IssueCreation {
       await this.templateOf(tx, projectId, given),
     );
     const status = await this.entryStatus(tx, projectId, input);
-    await this.project.checkReferences(tx, projectId, input);
+    await this.project.checkReferences(tx, projectId, input, isMember);
     await this.project.checkParentRules(
       tx,
       input.type ?? "task",
@@ -99,7 +103,7 @@ export class IssueCreation {
       projectId,
       input.type ?? "task",
       given.fields ?? [],
-      this.project.isMember,
+      isMember,
       fieldsPath,
     );
     return this.insert(tx, project, changed, input, status._id, custom);

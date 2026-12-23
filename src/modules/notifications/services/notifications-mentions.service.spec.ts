@@ -9,7 +9,10 @@ import {
   UpdateIssue,
   Watch,
 } from "~/notifications";
+import { tenancy } from "../../../config/db";
+import type { NotificationsMongo } from "./notifications.service";
 
+const RemoveMember = `mutation($id: ID!) { removeMember(id: $id) }`;
 const kit = authApp();
 
 describe("notifications", () => {
@@ -151,6 +154,28 @@ describe("notifications", () => {
       "watchedChange",
     ]);
     expect(new Set(rows.map((row) => row.activityId)).size).toBe(2);
+  });
+
+  test("a watcher who left the organisation is told nothing", async () => {
+    const { asOwner, as, issue, organisation, ada, bob } = await setup(kit);
+    const created = await issue("Left behind");
+    await as(ada.token).call(Watch, { id: created.id });
+    await as(bob.token).call(Watch, { id: created.id });
+    await asOwner.call(RemoveMember, { id: ada.id });
+
+    await asOwner.call(UpdateIssue, {
+      id: created.id,
+      input: { priority: "high" },
+    });
+
+    // Ada can no longer read her inbox: the rows are read where they are.
+    const mongo = (await tenancy.databaseOf(
+      organisation.id,
+    )) as unknown as NotificationsMongo;
+    const rows = await mongo.db.notifications.findMany({
+      filter: { issueKey: created.key },
+    });
+    expect(rows.map((row) => row.recipientId)).toEqual([bob.id]);
   });
 
   test("a mention that is also a watch is one notification, a mention", async () => {

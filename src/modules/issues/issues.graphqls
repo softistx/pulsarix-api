@@ -423,12 +423,14 @@ type Mutation {
   Adds the viewer to the watchers; repeatable. Needs `issue:write`.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
+  An archived project refuses it (409 `issues.errors.project-archived`).
   """
   watchIssue(id: ID!, projectId: ID!): Issue!
   """
   Removes the viewer from the watchers; repeatable. Needs `issue:write`.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
+  Allowed in an archived project.
   """
   unwatchIssue(id: ID!, projectId: ID!): Issue!
 }

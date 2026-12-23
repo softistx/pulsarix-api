@@ -156,7 +156,7 @@ describe("an archived project refuses the writes of its issues", () => {
     }
   });
 
-  test("reading still works, watching stays allowed, and unarchiving restores the writes", async () => {
+  test("reading still works, watching is refused, and unarchiving restores the writes", async () => {
     const w = await setup();
     await w.archive();
 
@@ -172,10 +172,8 @@ describe("an archived project refuses the writes of its issues", () => {
       comments: { nodes: { body: string }[] };
     }>(Comments, { issueId: w.issue.id });
     expect(comments.comments.nodes.map((c) => c.body)).toEqual(["hello"]);
-    const watched = await w.asMember.call<{
-      watchIssue: { watching: boolean };
-    }>(Watch, { id: w.issue.id });
-    expect(watched.watchIssue.watching).toBe(true);
+    const watch = await w.asMember.attempt(Watch, { id: w.issue.id });
+    expect(codeOf(watch)).toBe(CODE);
 
     const { unarchiveProject } = await w.unarchive();
     expect(unarchiveProject).toMatchObject({ archivedAt: null });

@@ -13,7 +13,7 @@ import {
   statusNameTaken,
   statusNotFound,
 } from "../projects.errors";
-import { lockProject } from "../projects.lock";
+import { lockWritableProject } from "../projects.lock";
 import type {
   PublicState,
   StatusCategory,
@@ -80,7 +80,7 @@ export class StatusesService {
       return await retryWriteConflicts(
         () =>
           this.mongo.transaction(async (tx) => {
-            await lockProject(tx, projectId);
+            await lockWritableProject(tx, projectId);
             const last = await tx.db.statuses.findMany({
               filter: { projectId },
               sort: { order: -1 },
@@ -124,12 +124,19 @@ export class StatusesService {
     if (issues.length > 0) throw invalid(issues);
     const status = await this.byId(id, projectId);
     try {
-      return await this.mongo.db.statuses.update(status._id, {
-        ...(name && { name }),
-        ...(input.category && { category: input.category }),
-        ...(input.colour && { colour: input.colour }),
-        ...this.publicStateChange(status, input),
-      });
+      return await retryWriteConflicts(
+        () =>
+          this.mongo.transaction(async (tx) => {
+            await lockWritableProject(tx, status.projectId);
+            return tx.db.statuses.update(status._id, {
+              ...(name && { name }),
+              ...(input.category && { category: input.category }),
+              ...(input.colour && { colour: input.colour }),
+              ...this.publicStateChange(status, input),
+            });
+          }),
+        exhausted,
+      );
     } catch (error) {
       if (error instanceof ConflictError) throw statusNameTaken(name ?? "");
       throw error;
@@ -157,7 +164,7 @@ export class StatusesService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await lockProject(tx, project);
+          await lockWritableProject(tx, project);
           const current = await tx.db.statuses.findMany({
             filter: { projectId: project },
           });
@@ -193,7 +200,7 @@ export class StatusesService {
     await retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await lockProject(tx, status.projectId);
+          await lockWritableProject(tx, status.projectId);
           if (await statusIsUsed(tx, status.id)) throw statusInUse();
           await tx.db.statuses.hardDelete(status._id);
           await statusRemoved(tx, status.projectId, status.id);

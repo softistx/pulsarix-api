@@ -10,6 +10,7 @@ import {
 } from "./issues.field-filter";
 import { pageByField, pageByStatus } from "./issues.field-sort";
 import type { IssueDocument, IssueType, Priority } from "./issues.model";
+import { titleCollation } from "./issues.model";
 import { activeSprintOf } from "./issues.registry";
 import type { IssuesMongo } from "./issues.types";
 
@@ -209,7 +210,6 @@ export async function listIssues(
     ...(due && { dueDate: due }),
     ...(start && { startDate: start }),
   };
-
   const sort = args.sort ?? { field: "number", direction: "asc" };
   const { filter, sortField } = await withFields(mongo, {
     projectId,
@@ -232,6 +232,8 @@ export async function listIssues(
             ...paging,
             filter: filter as never,
             orderBy: orderBy[sort.field as keyof typeof orderBy],
+            // Without case or accents, cursor included; ids only compare so too.
+            ...(sort.field === "title" && { collation: titleCollation }),
           });
     return {
       nodes: page.items,

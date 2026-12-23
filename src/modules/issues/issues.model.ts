@@ -40,6 +40,9 @@ export const priorityLevel: Record<Priority, number> = {
   urgent: 4,
 };
 
+// Case and accents do not order titles: "alpha" comes before "Zeta".
+export const titleCollation = { locale: "en", strength: 1 };
+
 // An issue of a project, in the organisation's database. `number` counts from
 // 1 per project, with no gap, and `key` is `<project key>-<number>`. `rank` is
 // a fractional index (rank.ts): the order of the issue among those of its
@@ -128,6 +131,12 @@ export const issues = defineCollection({
       key: { projectId: 1, clientWaiting: 1 },
       partialFilterExpression: { clientWaiting: true },
       name: "issues_projectIdClientWaiting",
+    },
+    // The title sort of the list, whose query runs under the same collation.
+    {
+      key: { projectId: 1, title: 1, _id: 1 },
+      collation: titleCollation,
+      name: "issues_projectIdTitle",
     },
     { key: { labelIds: 1 }, name: "issues_labelIds" },
     { key: { projectId: 1, dueDate: 1 }, name: "issues_projectIdDueDate" },
