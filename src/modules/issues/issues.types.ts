@@ -49,6 +49,8 @@ export interface UpdateIssueInput {
   title?: string | null;
   type?: IssueType | null;
   description?: string | null;
+  // The version the title and description sent were written from.
+  textVersion?: number | null;
   priority?: Priority | null;
   assigneeId?: string | null;
   labelIds?: string[] | null;
