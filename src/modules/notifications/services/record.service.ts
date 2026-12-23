@@ -15,17 +15,14 @@ type Wanted = {
   recipientId: string;
   kind: NotificationKind;
   dedupeKey: string;
+  recorded: ActivityRecorded;
 };
 type Created = Awaited<
   ReturnType<NotificationsMongo["db"]["notifications"]["createMany"]>
 >;
 
-// The recipients the rules name for a journalled change, less the ones who
-// have the row already (the same mention seen again on an edit).
-async function freshRecipients(
-  mongo: NotificationsMongo,
-  recorded: ActivityRecorded,
-): Promise<Wanted[]> {
+// The recipients the rules name for one journalled change.
+function wantedBy(recorded: ActivityRecorded): Wanted[] {
   const { activity, issue, comment } = recorded;
   const recipients = recipientsOf({
     verb: activity.verb,
@@ -35,17 +32,24 @@ async function freshRecipients(
     changes: recorded.changes,
     mentionIds: comment?.mentionIds ?? [],
   });
-  if (recipients.size === 0) return [];
-
   const dedupeKey = (kind: NotificationKind) =>
     kind === "mention" && comment
       ? `mention:${comment.id}`
       : `activity:${activity.id}`;
-  const wanted = [...recipients].map(([recipientId, kind]) => ({
+  return [...recipients].map(([recipientId, kind]) => ({
     recipientId,
     kind,
     dedupeKey: dedupeKey(kind),
+    recorded,
   }));
+}
+
+// The wanted rows nobody has yet (the same mention seen again on an edit).
+async function fresh(
+  mongo: NotificationsMongo,
+  wanted: Wanted[],
+): Promise<Wanted[]> {
+  if (wanted.length === 0) return [];
   // A concurrent transaction inserting the same row is a write conflict, which
   // the writer retries (retryWriteConflicts), and the retry finds the row here.
   const known = await mongo.db.notifications.findMany({
@@ -63,6 +67,19 @@ async function freshRecipients(
     ({ recipientId, dedupeKey }) => !seen.has(`${recipientId}\n${dedupeKey}`),
   );
 }
+
+const rowOf = ({ recipientId, kind, dedupeKey, recorded }: Wanted) => ({
+  recipientId,
+  kind,
+  dedupeKey,
+  activityId: recorded.activity._id,
+  projectId: recorded.issue.projectId,
+  issueId: recorded.issue._id,
+  issueKey: recorded.issue.key,
+  issueTitle: recorded.issue.title.slice(0, TITLE_CLIP),
+  actorId: recorded.activity.actorId,
+  commentId: recorded.comment?._id ?? null,
+});
 
 // The work for after the commit, for each new row: its hand-over to the notice
 // centre, which publishes the live event (a sweep repairs what a crash or a
@@ -88,32 +105,26 @@ export function publisher(
     );
 }
 
-// Turns a journalled change into notifications, inside the transaction that
-// wrote it: one row per recipient the rules name, none for a recipient who has
-// the row already. Answers the work for after the commit (`publisher`).
-export async function recordNotifications(
+// Turns the journalled changes of one write into notifications, inside its
+// transaction: one row per recipient the rules name and change, none for a
+// recipient who has the row already. Answers the work for after the commit
+// (`publisher`).
+export async function recordManyNotifications(
+  mongo: NotificationsMongo,
+  recorded: ActivityRecorded[],
+): Promise<AfterCommit | undefined> {
+  const organisationId = recorded[0]?.organisationId;
+  if (!organisationId) return undefined;
+  const wanted = await fresh(mongo, recorded.flatMap(wantedBy));
+  const told = await stillMembers(organisationId, wanted);
+  if (told.length === 0) return undefined;
+  const created = await mongo.db.notifications.createMany(told.map(rowOf));
+  return publisher(created, organisationId);
+}
+
+export function recordNotifications(
   mongo: NotificationsMongo,
   recorded: ActivityRecorded,
 ): Promise<AfterCommit | undefined> {
-  const { activity, issue, comment, organisationId } = recorded;
-  const fresh = await stillMembers(
-    organisationId,
-    await freshRecipients(mongo, recorded),
-  );
-  if (fresh.length === 0) return undefined;
-  const created = await mongo.db.notifications.createMany(
-    fresh.map(({ recipientId, kind, dedupeKey }) => ({
-      recipientId,
-      kind,
-      dedupeKey,
-      activityId: activity._id,
-      projectId: issue.projectId,
-      issueId: issue._id,
-      issueKey: issue.key,
-      issueTitle: issue.title.slice(0, TITLE_CLIP),
-      actorId: activity.actorId,
-      commentId: comment?._id ?? null,
-    })),
-  );
-  return publisher(created, organisationId);
+  return recordManyNotifications(mongo, [recorded]);
 }

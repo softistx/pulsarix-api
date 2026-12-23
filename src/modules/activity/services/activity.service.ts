@@ -19,13 +19,23 @@ export interface ActivityEntry {
   changes: FieldChange[];
 }
 
-// The journal is append-only: this is the only write, and nothing updates or
-// deletes a row. Called inside the transaction of the change it records.
+// The journal is append-only: `recordActivity` and `recordActivities` are its
+// only writes, and nothing updates or deletes a row. Both are called inside the
+// transaction of the change they record.
 export function recordActivity(
   mongo: ActivityMongo,
   entry: ActivityEntry,
 ): Promise<ActivityDocument> {
   return mongo.db.activities.create({ ...entry, at: new Date() });
+}
+
+export function recordActivities(
+  mongo: ActivityMongo,
+  entries: ActivityEntry[],
+): Promise<ActivityDocument[]> {
+  return mongo.db.activities.createMany(
+    entries.map((entry) => ({ ...entry, at: new Date() })),
+  );
 }
 
 export interface ActivityPage {

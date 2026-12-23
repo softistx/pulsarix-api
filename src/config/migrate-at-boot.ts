@@ -31,6 +31,8 @@ export async function migrateAtBoot(
   if (failed.length > 0) return exit(1);
   const applied = results.flatMap((r) => (r.ok ? r.outcome.ids : []));
   console.log(
-    `pulsarix-api: ${results.length} organisation database(s) migrated (${applied.length} applied)`,
+    applied.length === 0
+      ? `pulsarix-api: ${results.length} organisation database(s) up to date, nothing to migrate`
+      : `pulsarix-api: ${results.length} organisation database(s) migrated (${applied.length} applied)`,
   );
 }
