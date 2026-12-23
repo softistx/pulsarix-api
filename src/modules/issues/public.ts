@@ -11,6 +11,7 @@ export {
 } from "./issues.errors";
 export type { ClientMarker, IssueDocument, IssueType } from "./issues.model";
 export { planRankOf, pointTypes, typeOf } from "./issues.model";
+export { aggregateIssues, issuesByIds, issuesOfSprint } from "./issues.reads";
 export {
   type Moved,
   type Mover,

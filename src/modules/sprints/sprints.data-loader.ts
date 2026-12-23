@@ -2,6 +2,7 @@ import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import type { ObjectId } from "mongodb";
 import type { SprintProgress } from "@/generated/graphql/resolvers";
+import { aggregateIssues } from "../issues/public";
 import { progressPipeline } from "./sprints.query";
 import type { SprintsMongo } from "./sprints.types";
 
@@ -25,9 +26,10 @@ export function sprintsLoaders(mongoOf: () => Promise<SprintsMongo>) {
     progress: new DataLoader<string, SprintProgress>(
       async (ids) => {
         const mongo = await mongoOf();
-        const rows = (await mongo.db.issues.raw
-          .aggregate(progressPipeline(ids.map((id) => toObjectId(id))))
-          .toArray()) as unknown as Row[];
+        const rows = await aggregateIssues<Row>(
+          mongo,
+          progressPipeline(ids.map((id) => toObjectId(id))),
+        );
         const byId = new Map(rows.map((row) => [row._id.toHexString(), row]));
         return ids.map((id) => {
           const row = byId.get(id);

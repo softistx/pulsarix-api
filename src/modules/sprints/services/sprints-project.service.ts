@@ -1,5 +1,4 @@
 import type { ObjectId } from "mongodb";
-import type { AnyDb } from "../../../config/db";
 import {
   type AfterCommit,
   runAfterCommit,
@@ -95,7 +94,7 @@ export class SprintsProject {
           }
           const changed: SprintChanged = async (verb, sprint, changes) => {
             later.push(
-              await journalOnSprint(tx as AnyDb, {
+              await journalOnSprint(tx, {
                 projectId: sprint.projectId,
                 organisationId: this.organisationId,
                 actorId: this.viewerId,

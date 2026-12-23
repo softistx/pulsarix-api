@@ -3,7 +3,9 @@ import { changesBetween } from "../../../core/shared/changes";
 import { dayIn, earlierDay } from "../../../core/shared/days";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
-import { IssuePlanning } from "../../issues/public";
+import { wholeDb } from "../../../core/shared/whole-db";
+import { IssuePlanning, issuesOfSprint } from "../../issues/public";
+import { statusesOfProject } from "../../projects/public";
 import {
   activeExists,
   sprintNotActive,
@@ -85,10 +87,7 @@ export class SprintLifecycle {
           updated,
           changesBetween(sprint, updated, STARTED),
         );
-        const scope = await tx.db.issues.findMany({
-          filter: { sprintId: sprint._id },
-          sort: { planRank: 1 },
-        });
+        const scope = await issuesOfSprint(tx, sprint._id);
         await this.announce(run, updated, "started", scope);
         return updated;
       },
@@ -103,7 +102,7 @@ export class SprintLifecycle {
     issues: readonly { _id: ObjectId }[],
   ): Promise<void> {
     after(
-      await sprintEvent(tx as never, {
+      await sprintEvent(wholeDb(tx), {
         organisationId: this.project.organisationId,
         projectId: sprint.projectId,
         sprintId: sprint._id,
@@ -187,16 +186,11 @@ export class SprintLifecycle {
     input: CloseInput,
   ): Promise<{ completedPoints: number; scope: { _id: ObjectId }[] }> {
     const { tx, after } = run;
-    const statuses = await tx.db.statuses.findMany({
-      filter: { projectId: sprint.projectId },
-    });
+    const statuses = await statusesOfProject(tx, sprint.projectId);
     const category = new Map(
       statuses.map((s) => [s._id.toHexString(), s.category]),
     );
-    const all = await tx.db.issues.findMany({
-      filter: { sprintId: sprint._id },
-      sort: { planRank: 1 },
-    });
+    const all = await issuesOfSprint(tx, sprint._id);
     const stateOf = (issue: (typeof all)[number]) =>
       category.get(issue.statusId.toHexString()) ?? "backlog";
     const unfinished = all.filter((issue) => !isFinished(stateOf(issue)));

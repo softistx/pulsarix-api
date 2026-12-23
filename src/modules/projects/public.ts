@@ -24,6 +24,11 @@ export {
   templateType,
 } from "./projects.model";
 export {
+  type ProjectReads,
+  projectExists,
+  statusesOfProject,
+} from "./projects.reads";
+export {
   type KeyChange,
   type LabelRemoval,
   registerKeyChange,
