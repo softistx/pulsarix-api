@@ -76,9 +76,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
-    "@graphql-codegen/cli": "7.4.6",
-    "@graphql-codegen/typescript": "6.1.2",
-    "@graphql-codegen/typescript-resolvers": "6.1.1",
+    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/typescript": "7.0.2",
+    "@graphql-codegen/typescript-resolvers": "7.0.1",
     "@graphql-tools/utils": "^13.2.4",
     "@softistx/ai-testing": "^0.5.2",
     "@softistx/graphql-codegen-zod": "^0.6.2",
