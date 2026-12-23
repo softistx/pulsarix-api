@@ -6,6 +6,7 @@ import { serverTicketSecret } from "../intake.secret";
 import { suggestionsOf } from "../rules/suggestions.rules";
 import {
   countRequests,
+  eventsOf,
   listRequests,
   releasedFilesOfIssue,
   replyToClientRequest,
@@ -128,6 +129,11 @@ export const intakeResolvers: Resolvers = {
       dataLoaders(ctx).intake.files.load(report._id.toHexString()),
     thread: async (report, _, ctx) =>
       teamThread((await triageOf(ctx)).mongo, report),
+    events: async (report, _, ctx) => {
+      const { mongo, organisationName, profiles } = await triageOf(ctx);
+      const source = { profiles, organisation: async () => organisationName };
+      return eventsOf(mongo, source, report);
+    },
     suggestedFieldValues: async (report, _, ctx) => {
       // The team's, whatever parent the report comes from.
       await requirePermission(ctx, "issue:write");

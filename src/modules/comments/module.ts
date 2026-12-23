@@ -5,14 +5,11 @@ import { registerIssueRemoval } from "../issues/public";
 import commentsTypeDefs from "./comments.graphqls" with { type: "text" };
 import { comments } from "./comments.model";
 import { commentsResolvers } from "./comments.resolver";
-import type { CommentsMongo } from "./comments.service";
 
 // A deleted issue takes its comments with it (inside the deleting
 // transaction, whose handle also holds the comments).
 registerIssueRemoval(async (mongo, issueId) => {
-  await (mongo as unknown as CommentsMongo).db.comments.hardDeleteMany({
-    issueId: toObjectId(issueId),
-  });
+  await mongo.db.comments.hardDeleteMany({ issueId: toObjectId(issueId) });
 });
 
 // The comments on issues, with their mentions resolved to members.
