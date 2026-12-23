@@ -647,6 +647,12 @@ type ClientReport {
   email: String
   erasedAt: DateTime
   """
+  The request's system events, oldest first: who handles it and how its state
+  changed, as its reporter reads them. Needs `issue:write`. Each request costs
+  one journal read: ask for it on one request, not on a list page.
+  """
+  events: [RequestEvent!]! @listSize(assumedSize: 30)
+  """
   The files the reader attached, oldest first (the ones whose bytes arrived).
   Needs `issue:write`, like the report: while a file is quarantined only
   those who triage read it.
@@ -2928,6 +2934,18 @@ enum ProjectVisibility {
 }
 
 """
+Who handles a request, as its reporter is told: a member by first name, else
+the organisation.
+"""
+type PublicHandler {
+  """Null on a system event."""
+  avatarUrl: String
+  isOrganisation: Boolean!
+  """A member's first name, or the organisation's name."""
+  name: String!
+}
+
+"""
 What a reporter sees of a status: four fixed states, whatever the workflow
 calls its steps. The status's name never reaches a reporter.
 """
@@ -3130,6 +3148,38 @@ type RecoveryCodes {
 
 input ReplyToClientReportInput {
   body: String! @constraint(minLength: 1, maxLength: 5000)
+}
+
+"""
+A system event of a request's thread: who handles it, or how its state changed.
+"""
+type RequestEvent {
+  at: String!
+  """The handler a HANDLED event names."""
+  handler: PublicHandler
+  id: ID!
+  kind: RequestEventKind!
+  """Why it was declined, when the team wrote it knowing it is shown."""
+  reason: String
+  """The state a STATE event moves to."""
+  state: RequestEventState
+}
+
+"""What a system event of a request's thread reports."""
+enum RequestEventKind {
+  """Who handles the request."""
+  HANDLED
+  """A change of its state."""
+  STATE
+}
+
+"""The state a request moved to."""
+enum RequestEventState {
+  CLOSED
+  DECLINED
+  IN_PROGRESS
+  REOPENED
+  RESOLVED
 }
 
 """A client request of the organisation changed, in any project."""

@@ -166,6 +166,48 @@ input NewIssueFromReportInput {
 }
 
 """
+Who handles a request, as its reporter is told: a member by first name, else
+the organisation.
+"""
+type PublicHandler {
+  "A member's first name, or the organisation's name."
+  name: String!
+  "Null on a system event."
+  avatarUrl: String
+  isOrganisation: Boolean!
+}
+
+"What a system event of a request's thread reports."
+enum RequestEventKind {
+  "Who handles the request."
+  HANDLED
+  "A change of its state."
+  STATE
+}
+
+"The state a request moved to."
+enum RequestEventState {
+  IN_PROGRESS
+  RESOLVED
+  DECLINED
+  CLOSED
+  REOPENED
+}
+
+"A system event of a request's thread: who handles it, or how its state changed."
+type RequestEvent {
+  id: ID!
+  kind: RequestEventKind!
+  at: String!
+  "The handler a HANDLED event names."
+  handler: PublicHandler
+  "The state a STATE event moves to."
+  state: RequestEventState
+  "Why it was declined, when the team wrote it knowing it is shown."
+  reason: String
+}
+
+"""
 A report a reader sent through the widget. Everything in it is text from a
 stranger: show it as plain text, never as markup or links.
 """
@@ -236,6 +278,12 @@ type ClientReport {
   each with its source. Internal comments never. Needs `issue:write`. Ask for it on one request, not on a list page.
   """
   thread: [ClientReportThreadEntry!]!
+  """
+  The request's system events, oldest first: who handles it and how its state
+  changed, as its reporter reads them. Needs `issue:write`. Each request costs
+  one journal read: ask for it on one request, not on a list page.
+  """
+  events: [RequestEvent!]! @listSize(assumedSize: 30)
   createdAt: DateTime!
 }
 

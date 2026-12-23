@@ -6,10 +6,7 @@ import type { IssueDocument } from "./issues.model";
 // Tells something outside this module that an issue is going, so that what
 // hangs from it goes too (the comments module removes its comments). It runs
 // inside the deleting transaction.
-export type IssueRemoval = (
-  mongo: ModuleMongo<"issues">,
-  issueId: string,
-) => Promise<void>;
+export type IssueRemoval = (mongo: AnyDb, issueId: string) => Promise<void>;
 
 const removals = new Set<IssueRemoval>();
 
@@ -25,7 +22,7 @@ export async function issueRemoved(
   mongo: ModuleMongo<"issues">,
   issueId: string,
 ) {
-  for (const removal of removals) await removal(mongo, issueId);
+  for (const removal of removals) await removal(mongo as AnyDb, issueId);
 }
 
 // What a write of an issue changed, told to whoever registered for it (the

@@ -4,13 +4,12 @@ import { registerIssueRemoval } from "../issues/public";
 import linksTypeDefs from "./links.graphqls" with { type: "text" };
 import { issueLinks } from "./links.model";
 import { linksResolvers } from "./links.resolver";
-import type { LinksMongo } from "./links.service";
 
 // A deleted issue takes its links with it, from either side (inside the
 // deleting transaction, whose handle also holds the links).
 registerIssueRemoval(async (mongo, issueId) => {
   const id = toObjectId(issueId);
-  const { issueLinks } = (mongo as unknown as LinksMongo).db;
+  const { issueLinks } = mongo.db;
   await issueLinks.hardDeleteMany({ fromId: id });
   await issueLinks.hardDeleteMany({ toId: id });
 });

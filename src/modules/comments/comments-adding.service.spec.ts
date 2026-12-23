@@ -42,6 +42,17 @@ describe("adding comments", () => {
     expect(none.comments.nodes).toEqual([]);
   });
 
+  test("exactly 50 distinct mentions pass the limit", async () => {
+    const { asMember, issue } = await setup(kit);
+    const body = Array.from({ length: 50 }, (_, i) => `@[a](id${i})`).join(" ");
+    // None of them is a member: the refusal is the next check, not the limit.
+    expect(
+      codeOf(
+        await asMember.attempt(Add, { issueId: issue.id, input: { body } }),
+      ),
+    ).toBe("comments.errors.mention-not-member");
+  });
+
   test("more than 50 distinct mentions are refused", async () => {
     const { asMember, issue } = await setup(kit);
     const body = Array.from({ length: 51 }, (_, i) => `@[a](id${i})`).join(" ");

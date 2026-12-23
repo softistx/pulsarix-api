@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { memberWith } from "~/auth";
+import { codeOf } from "~/http";
 import { Decline, world } from "~/requests";
 import type { LiveProfiles } from "../../../core/auth/live-profile";
 import type { LiveProfile } from "../../../core/auth/profile";
@@ -22,6 +24,15 @@ interface Item {
 }
 interface Detail {
   request: { handler: Who; timeline: Item[] };
+}
+
+const Events = `query($id: ID!) {
+  clientReport(id: $id) {
+    events { id kind at state reason handler { name avatarUrl isOrganisation } }
+  }
+}`;
+interface Staff {
+  clientReport: { events: Item[] };
 }
 
 const full = (part: Partial<LiveProfile>): LiveProfile => ({
@@ -137,5 +148,41 @@ describe("the system events and the handler of a request", () => {
       (e) => e.state === "DECLINED",
     );
     expect(declined?.reason).toBe("Out of scope");
+  });
+
+  test("members read the same events as the reporter", async () => {
+    const w = await world();
+    const resolved = await w.file("ada");
+    await w.accept(resolved);
+    await w.data("ada", "resolveRequest", { id: resolved });
+    await w.data("ada", "reopenRequest", { id: resolved });
+    const declined = await w.file("ada");
+    await w.kit.asOwner.call(Decline, { id: declined, reason: "Out of scope" });
+    for (const id of [resolved, declined]) {
+      const { clientReport } = await w.kit.asOwner.call<Staff>(Events, { id });
+      const told = eventsOf((await detail(w, id)).timeline);
+      expect(told.length).toBeGreaterThan(0);
+      expect(clientReport.events).toHaveLength(told.length);
+      for (const [i, { __typename, ...event }] of told.entries()) {
+        expect(clientReport.events[i]).toMatchObject(event);
+      }
+    }
+  });
+
+  test("a viewer does not reach a request's events", async () => {
+    const w = await world();
+    const id = await w.file("ada");
+    const viewer = await memberWith(
+      w.kit.kit,
+      w.kit.organisation.id,
+      w.kit.owner.token,
+      "viewer",
+    );
+    const asViewer = w.kit.kit.client(viewer.token, {
+      organisation: w.kit.organisation.id,
+    });
+    expect(codeOf(await asViewer.attempt(Events, { id }))).toBe(
+      "auth.errors.forbidden",
+    );
   });
 });
