@@ -2,7 +2,7 @@ import type { ObjectId } from "mongodb";
 import { runAfterCommit } from "../../../core/shared/after-commit";
 import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
-import type { NotificationsMongo } from "./notifications.service";
+import type { NotificationsMongo } from "./notices.service";
 import { publisher, TITLE_CLIP } from "./record.service";
 
 // Members told by something other than a journalled change of their own (an

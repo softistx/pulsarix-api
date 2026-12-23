@@ -17,6 +17,7 @@ import {
   bumailKeyPath,
   keyMountStale,
 } from "./lib-bumail";
+import { PUSH_KEYS_MOUNT, pushKeysExist, pushKeysPath } from "./lib-push";
 import type { Stack } from "./lib-stack";
 import { behindStandby, type StandbyDocker } from "./standby";
 
@@ -74,6 +75,12 @@ function mountedKeys({ values }: Stack, service: "api" | "ui") {
       name: "Anthropic",
       path: anthropicKeyPath(values),
       mount: ANTHROPIC_KEY_MOUNT,
+    });
+  if (service === "api" && pushKeysExist(values))
+    keys.push({
+      name: "VAPID",
+      path: pushKeysPath(values),
+      mount: PUSH_KEYS_MOUNT,
     });
   return keys;
 }

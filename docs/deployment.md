@@ -6,15 +6,15 @@ registry).
 
 ## What runs
 
-| Service               | Image                        | Role                                                                                                                                                           |
-| --------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mongo`               | `mongo:8.0`                  | one-node replica set, auth on (keyfile from `MONGO_KEYFILE`)                                                                                                   |
-| `mongo-init`          | `mongo:8.0`                  | one-shot: the app user, and the backup user when `MONGO_BACKUP_PASSWORD` is set (re-applied on every `up`)                                                     |
-| `redis`               | `redis:7.4`                  | password, append-only. **Required**: rate limits, the digest and report-files retention queues, live events; the public intake endpoint answers 503 without it |
-| `minio`, `minio-init` | Chainguard, pinned by digest | attachments bucket and the API's own limited user                                                                                                              |
-| `backup`              | `deploy/backup/Dockerfile`   | profile `backup`, started with `--backup`: nightly `mongodump --oplog`, offsite copy, media mirror                                                             |
-| `api`                 | root `Dockerfile`            | the GraphQL API, port 3000, on the stack network and on `proxy`                                                                                                |
-| `ui`                  | `../../pulsarix-ui`          | profile `ui`, started with `--ui`;                                serves the widget's `dist` (see "The widget bundle")                                         |
+| Service               | Image                        | Role                                                                                                                                                                          |
+| --------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mongo`               | `mongo:8.0`                  | one-node replica set, auth on (keyfile from `MONGO_KEYFILE`)                                                                                                                  |
+| `mongo-init`          | `mongo:8.0`                  | one-shot: the app user, and the backup user when `MONGO_BACKUP_PASSWORD` is set (re-applied on every `up`)                                                                    |
+| `redis`               | `redis:7.4`                  | password, append-only. **Required**: rate limits, the notification delivery and report-files retention queues, live events; the public intake endpoint answers 503 without it |
+| `minio`, `minio-init` | Chainguard, pinned by digest | attachments bucket and the API's own limited user                                                                                                                             |
+| `backup`              | `deploy/backup/Dockerfile`   | profile `backup`, started with `--backup`: nightly `mongodump --oplog`, offsite copy, media mirror                                                                            |
+| `api`                 | root `Dockerfile`            | the GraphQL API, port 3000, on the stack network and on `proxy`                                                                                                               |
+| `ui`                  | `../../pulsarix-ui`          | profile `ui`, started with `--ui`;                                serves the widget's `dist` (see "The widget bundle")                                                        |
 
 No service publishes a port. Two networks: `internal`, private to the stack, holds every service;
 the external `proxy` network (nxgt-docker creates it) holds only `api` and `ui` as well, so Traefik
@@ -101,6 +101,32 @@ its usage (`translationUsage`).
 What is sent to the provider is the form's texts to translate, their two languages and the
 glossary terms that occur in them (with their imposed translation), nothing else: no
 organisation, project, account or reporter data.
+
+## Web Push
+
+Members can have their notifications pushed to their browsers (`subscribePush`). It is off until
+the operator gives the API a VAPID key pair: without one `subscribePush` answers
+`notifications.errors.push-unavailable` and everything else works.
+
+- **Turn it on**: generate the pair once, on the host, then redeploy:
+
+  ```sh
+  bunx push-keys generate --file deploy/secrets/vapid.json --subject mailto:ops@example.com
+  ```
+
+  The file is ignored by git; `PUSH_KEYS_FILE` in `deploy/.env` moves it. The deploy then adds
+  `docker-compose.push.yaml`: it hands the file to the image's `bun` user (mode 0600), mounts it
+  read-only in the api container and sets `VAPID_KEYS_FILE`. A malformed file stops the API at
+  start-up; no key is ever logged. Running the API without the deploy script, set
+  `VAPID_KEYS_FILE` yourself.
+- **Keep it**: each subscription is bound to the key it was made with. To change the pair, rotate
+  it (`@softistx/push`, key rotation) rather than replacing the file.
+- **Turn it off**: remove the file and redeploy.
+
+Endpoints are accepted only at the browsers' push services (`fcm.googleapis.com`,
+`*.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`).
+
+Notification mails need `UI_ORIGIN` to be `https`; otherwise they are off (one line at boot).
 
 ## The API image
 
@@ -201,6 +227,9 @@ There is no migration script; the schema is synced in two places, and the data m
   turns healthy over a half-migrated organisation. A new organisation is migrated by `provision`.
   The migrations only grow (AGENTS.md); the first, `2026-11-21-issue-types`, types the issues
   stored before the types (Task, Bug by a "Bug" label, Sub-task by a parent).
+  `2026-12-23-notice-history` copies each organisation's notifications into the core
+  database's `notifyNotices` (idempotent, delivers nothing, deletes nothing). A row an old
+  instance writes after it ran stays out of the centre.
 
 - **The core database at every boot.** `src/server.ts` calls `syncCoreAtBoot`
   (`src/config/core-sync.ts`) before the API listens: `coreMongo.sync()` (the

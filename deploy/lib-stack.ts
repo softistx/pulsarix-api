@@ -8,13 +8,15 @@ import { bumailKeyPath } from "./lib-bumail";
 import { fail, flagValue } from "./lib-cli";
 import { checkEnvFile, composeEnv, parseEnv, resolvePrefix } from "./lib-env";
 import { DEPLOY_DIR } from "./lib-paths";
+import { pushKeysExist } from "./lib-push";
 
 /**
  * The compose files of the stack: the base one, plus the bumail key override
  * (the secret mounted read-only, BUMAIL_API_KEY_FILE set) only when the key
  * file exists. Without it the API stays on SMTP; MAIL_TRANSPORT=bumail then
- * refuses to start. Likewise the Anthropic key override, without
- * which form translation is unavailable.
+ * refuses to start. Likewise the Anthropic key override, without which form
+ * translation is unavailable, and the VAPID key override, without which Web
+ * Push is.
  */
 export function composeFiles(
   values: Record<string, string>,
@@ -25,6 +27,8 @@ export function composeFiles(
     files.push("-f", `${DEPLOY_DIR}/docker-compose.bumail.yaml`);
   if (anthropicKeyExists(values, exists))
     files.push("-f", `${DEPLOY_DIR}/docker-compose.anthropic.yaml`);
+  if (pushKeysExist(values, exists))
+    files.push("-f", `${DEPLOY_DIR}/docker-compose.push.yaml`);
   return files;
 }
 

@@ -1,4 +1,3 @@
-import { realtime } from "../../../config/redis";
 import {
   type AfterCommit,
   runAfterCommit,
@@ -7,8 +6,8 @@ import type { ActivityRecorded } from "../../activity/public";
 import { stillMembers } from "../notifications.members";
 import type { NotificationKind } from "../notifications.model";
 import { recipientsOf } from "../notifications.rules";
-import { scheduleDigest } from "./digest.service";
-import type { NotificationsMongo } from "./notifications.service";
+import { handOver } from "./hand-over.service";
+import type { NotificationsMongo } from "./notices.service";
 
 export const TITLE_CLIP = 200;
 
@@ -65,10 +64,9 @@ async function freshRecipients(
   );
 }
 
-// The work for after the commit: one live event per new row, with the
-// recipient's unread count, and the digest of each recipient. Each piece
-// alone: the count is read from committed state, so concurrent events do not
-// publish a count lacking each other.
+// The work for after the commit, for each new row: its hand-over to the notice
+// centre, which publishes the live event (a sweep repairs what a crash or a
+// failure leaves). Each row alone.
 export function publisher(
   created: Created,
   organisationId: string,
@@ -78,24 +76,14 @@ export function publisher(
       created.map((row) => async () => {
         // The transaction's handle is closed by now: a fresh one.
         // (Imported here: loading the schema must not open MongoDB.)
-        const { tenancy } = await import("../../../config/db");
+        const { coreMongo, tenancy } = await import("../../../config/db");
         const after = (await tenancy.databaseOf(
           organisationId,
         )) as unknown as NotificationsMongo;
-        const unreadCount = await after.db.notifications.count({
-          recipientId: row.recipientId,
-          readAt: null,
-        });
-        await Promise.allSettled([
-          realtime.channels.notificationReceived.publish({
-            organisationId,
-            memberId: row.recipientId,
-            notificationId: row.id,
-            kind: row.kind,
-            unreadCount,
-          }),
-          scheduleDigest(organisationId, row.recipientId),
-        ]);
+        await handOver(
+          { core: coreMongo, mongo: after, organisationId },
+          row._id,
+        );
       }),
     );
 }

@@ -3,6 +3,7 @@ import { authApp } from "~/auth";
 import {
   AddComment,
   Count,
+  type Counted,
   EditComment,
   mention,
   setup,
@@ -10,7 +11,7 @@ import {
   Watch,
 } from "~/notifications";
 import { tenancy } from "../../../config/db";
-import type { NotificationsMongo } from "./notifications.service";
+import type { NotificationsMongo } from "./notices.service";
 
 const RemoveMember = `mutation($id: ID!) { removeMember(id: $id) }`;
 const kit = authApp();
@@ -50,10 +51,9 @@ describe("notifications", () => {
     // The author mentioned themselves: nothing for them.
     expect(await inbox(owner.token)).toEqual([]);
     expect(await own.quiet()).toBe(true);
-    expect(
-      (await as(ada.token).call<{ unreadNotificationCount: number }>(Count))
-        .unreadNotificationCount,
-    ).toBe(1);
+    expect((await as(ada.token).call<Counted>(Count)).notices.unreadCount).toBe(
+      1,
+    );
     await stream.close();
     await own.close();
   });

@@ -6,6 +6,7 @@
  * - lib-env: the stack's env file (token, mode, parsing, compose environment);
  * - lib-bumail: the bumail service key on the host;
  * - lib-anthropic: the Anthropic key on the host;
+ * - lib-push: the VAPID key pair file on the host;
  * - lib-captcha: the UI's captcha secret on the host;
  * - lib-stack: the compose files, the loaded stack, the UI and Mongo helpers.
  * It lives beside the compose files because the deploy scripts are the only
@@ -36,6 +37,7 @@ export {
   resolvePrefix,
 } from "./lib-env";
 export { API_ROOT, DEPLOY_DIR } from "./lib-paths";
+export { pushKeysChownArgs, pushKeysExist } from "./lib-push";
 export {
   composeFiles,
   loadStack,

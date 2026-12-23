@@ -11,6 +11,8 @@ export const mcpExclusions: readonly string[] = [
   "Form.widgetKeys",
   ...[
     "acceptInvitation",
+    "subscribePush",
+    "unsubscribePush",
     "activateSecondFactor",
     "alwaysTranslate",
     "changeMemberRole",

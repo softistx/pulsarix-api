@@ -72,10 +72,6 @@ const config: CodegenConfig = {
             "@/modules/attachments/attachments.model#AttachmentDocument",
           Activity: "@/modules/activity/activity.model#ActivityDocument",
           ActivityConnection: "@/modules/activity/services#ActivityPage",
-          Notification:
-            "@/modules/notifications/notifications.model#NotificationDocument",
-          NotificationConnection:
-            "@/modules/notifications/services/notifications.service#NotificationPage",
           WidgetKey: "@/modules/intake/models#WidgetKeyDocument",
           ClientReport: "@/modules/intake/models#ClientReportDocument",
           ClientReportFile: "@/modules/intake/models#ClientReportFileDocument",

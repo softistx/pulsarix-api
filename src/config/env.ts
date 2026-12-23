@@ -129,6 +129,10 @@ export const env = defineEnv(
       .string()
       .refine((value) => value.startsWith("sk-ant-"), "must start with sk-ant-")
       .optional(),
+    // VAPID_KEYS_FILE: the Web Push key pair (a JSON file of mode 0600, made by
+    // `bunx push-keys generate`, docs/deployment.md). Optional: no file, push is
+    // unavailable. A malformed file stops the boot.
+    VAPID_KEYS_FILE: unsetIfEmpty,
     // TOTP_KEYS: the sealing keys of the second factor's secrets, `id:key,id:key`
     // (the first seals, every one opens; each key is `openssl rand -base64 32`).
     // Required in production; elsewhere a fixed development key stands in.

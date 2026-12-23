@@ -1,0 +1,109 @@
+import { describe, expect, test } from "bun:test";
+import { ObjectId } from "mongodb";
+import {
+  type NoticeData,
+  noticeData,
+  preferenceChange,
+  preferencesOf,
+  renderer,
+} from "./notifications.utils";
+
+const data: NoticeData = {
+  projectId: "p",
+  issueId: "i",
+  issueKey: "WEB-SITE-4",
+  issueTitle: "The page is blank",
+  actorId: "ada",
+  commentId: null,
+  activityId: "a",
+};
+
+const render = (live: [string, { name: string }][]) =>
+  renderer({
+    locale: "en",
+    accountsOf: async (ids) =>
+      ids
+        .filter((id) => id === "ada")
+        .map((id) => ({ id, name: "Ada stored" })),
+    profiles: { profiles: async () => new Map(live) } as never,
+  });
+
+describe("the words of a notice", () => {
+  test("names the actor live first, and leads to the issue", async () => {
+    const view = await render([["ada", { name: "Ada live" }]])({
+      type: "mention",
+      data: { ...data },
+    });
+
+    expect(view.title).toContain("Ada live");
+    expect(view.title).toContain("WEB-SITE-4");
+    expect(view.body).toBe("The page is blank");
+    expect(view.href).toBe("/projects/WEB-SITE/issues/WEB-SITE-4");
+  });
+
+  test("falls back to the stored name, then to a word for someone", async () => {
+    const words = render([]);
+    const known = await words({ type: "assigned", data: { ...data } });
+    const gone = await words({
+      type: "assigned",
+      data: { ...data, actorId: "gone" },
+    });
+
+    expect(known.title).toContain("Ada stored");
+    expect(gone.title).toContain("Someone");
+  });
+});
+
+describe("what a row carries", () => {
+  test("keeps what the inbox renders and nothing else of the row", () => {
+    const id = () => new ObjectId();
+    const ids = { projectId: id(), issueId: id(), activityId: id() };
+    const row = { ...data, ...ids, recipientId: "r", readAt: null };
+
+    expect(noticeData(row as never)).toEqual({
+      ...data,
+      projectId: ids.projectId.toHexString(),
+      issueId: ids.issueId.toHexString(),
+      activityId: ids.activityId.toHexString(),
+    });
+  });
+});
+
+describe("preferences", () => {
+  test("lists them per type and channel, with the locked ones", () => {
+    const view = preferencesOf({
+      value: { mention: { inApp: true, mail: false, push: true } },
+      disabledBy: { mention: { inApp: "locked" } },
+      showPreviews: true,
+      quietHours: null,
+      mailDigest: null,
+      push: false,
+    } as never);
+
+    expect(view.preferences).toContainEqual({
+      type: "mention",
+      channel: "MAIL",
+      enabled: false,
+    });
+    expect(view.disabledChannels).toEqual([
+      { type: "mention", channel: "IN_APP" },
+    ]);
+  });
+
+  test("leaves what is not given, and clears what is null", () => {
+    const change = preferenceChange({
+      preferences: [
+        { type: "mention", channel: "MAIL", enabled: false },
+        { type: "mention", channel: "PUSH", enabled: true },
+      ],
+      quietHours: null,
+    });
+
+    expect({ ...change.value }).toEqual({
+      mention: { mail: false, push: true },
+    } as never);
+    expect(change.quietHours).toBeNull();
+    expect(change).not.toHaveProperty("showPreviews");
+    expect(change).not.toHaveProperty("mailDigest");
+  });
+});

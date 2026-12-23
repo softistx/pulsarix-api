@@ -83,6 +83,11 @@ type NotificationEvent {
   unreadCount: Int!
 }
 
+"The viewer read notices, here or elsewhere."
+type NotificationsReadEvent {
+  unreadCount: Int!
+}
+
 "A new client report of a project."
 type ClientReportEvent {
   reportId: ID!
@@ -153,6 +158,8 @@ type Subscription {
   issueChanged(issueId: ID!): IssueEvent!
   "The viewer's own notifications. Needs organisation membership."
   notificationReceived: NotificationEvent!
+  "The viewer marked notices read. Needs organisation membership."
+  notificationsRead: NotificationsReadEvent!
   "New client reports of a project. Needs `issue:write`; 404 `projects.errors.not-found`."
   clientReportReceived(projectId: ID!): ClientReportEvent!
   "A file of a client report of a project was stored. Needs `issue:write`; 404 `projects.errors.not-found`."
