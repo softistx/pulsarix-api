@@ -121,6 +121,8 @@ x-api-env: &api-env
   BUMAIL_API_URL: &bumail-api-url ${BUMAIL_API_URL:-http://bumail-app:8090/graphql}
   REDIS_URL: &redis-url redis://:${REDIS_PASSWORD:?}@${STACK_PREFIX:+${STACK_PREFIX}-}pulsarix-redis:6379
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+  # Tokens one organisation may spend a month on form translation (empty: 1000000).
+  TRANSLATION_MONTHLY_TOKEN_CAP: ${TRANSLATION_MONTHLY_TOKEN_CAP:-}
   API_PROXY_SECRET: ${API_PROXY_SECRET:?}
   TOTP_KEYS: ${TOTP_KEYS:?}
   PULSARIX_MAGIC_LINK: ${PULSARIX_MAGIC_LINK:-false}

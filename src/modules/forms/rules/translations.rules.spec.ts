@@ -64,3 +64,24 @@ describe("a form's translations", () => {
     });
   });
 });
+
+describe("a text the translator confirmed", () => {
+  const written = [
+    { path: "title", language: "fr", sourceHash: sourceHash("Hello") },
+  ];
+  const form = formOf(definitionOf("Hi", "OK"), { humanSources: written });
+  const confirmed = automatic("Hi", {
+    text: null,
+    confirmed: sourceHash("Hi"),
+  });
+
+  test("is current and reviewed until the source changes again", () => {
+    expect(translationSummary(form, [confirmed])).toEqual({
+      complete: ["fr"],
+      unreviewed: [],
+    });
+    const changed = { ...form, draft: definitionOf("Hey", "OK") };
+    expect(translationsOf(changed, [confirmed])[0]?.state).toBe("to-review");
+    expect(translationSummary(changed, [confirmed]).unreviewed).toEqual(["fr"]);
+  });
+});

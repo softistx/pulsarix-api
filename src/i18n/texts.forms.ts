@@ -27,6 +27,10 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
     "forms.errors.language-not-listed":
       "The form is not translated into this language.",
     "forms.errors.no-proposal": "There is no new proposal for this text.",
+    "forms.errors.translation-unavailable":
+      "Automatic translation is not available.",
+    "forms.errors.translation-cap-reached":
+      "The monthly translation limit is reached. It opens again next month.",
   },
   fr: {
     "forms.errors.not-found": "Ce formulaire n'existe pas.",
@@ -56,5 +60,9 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "Le formulaire n'est pas traduit dans cette langue.",
     "forms.errors.no-proposal":
       "Il n'y a pas de nouvelle proposition pour ce texte.",
+    "forms.errors.translation-unavailable":
+      "La traduction automatique n'est pas disponible.",
+    "forms.errors.translation-cap-reached":
+      "La limite mensuelle de traduction est atteinte. Elle se rouvre le mois prochain.",
   },
 };

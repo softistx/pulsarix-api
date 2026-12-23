@@ -161,4 +161,11 @@ type Subscription {
   requestsChanged: RequestsEvent!
   "A reporter wrote in the thread of a client report of a project. Needs `issue:write`; 404 `projects.errors.not-found`."
   clientReportMessageReceived(projectId: ID!): ClientReportMessageEvent!
+  "Automatic translations of a form of the project were stored, or stopped at the monthly cap. Needs `project:read`; 404 `projects.errors.not-found`."
+  formTranslationsChanged(projectId: ID!): FormTranslationsEvent!
+}
+
+"The form to read again."
+type FormTranslationsEvent {
+  formId: ID!
 }

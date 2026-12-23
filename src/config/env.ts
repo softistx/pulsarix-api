@@ -216,6 +216,13 @@ export const env = defineEnv(
         .default("")
         .transform((value) => ["1", "true", "yes", "on"].includes(value)),
     ),
+    // TRANSLATION_MONTHLY_TOKEN_CAP: the translator tokens one organisation may
+    // spend in a calendar month (UTC) on its forms. 0 sends nothing. Unset or
+    // empty, 1000000.
+    TRANSLATION_MONTHLY_TOKEN_CAP: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.coerce.number().int().min(0).max(2_000_000_000).default(1_000_000),
+    ),
     // An empty PORT= is unset, not port 0.
     PORT: z.preprocess(
       (value) => (value === "" ? undefined : value),

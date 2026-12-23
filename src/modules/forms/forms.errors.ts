@@ -45,3 +45,9 @@ export const formLanguageNotListed = () =>
 
 export const formNoProposal = () =>
   fail("forms.errors.no-proposal", { status: 409 });
+
+export const formTranslationUnavailable = () =>
+  fail("forms.errors.translation-unavailable", { status: 503 });
+
+export const formTranslationCapReached = () =>
+  fail("forms.errors.translation-cap-reached", { status: 409 });

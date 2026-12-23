@@ -78,6 +78,7 @@ describe("translations of a form", () => {
     expect(await put(answer(TITLE, "Contact us", "Contactez-nous"))).toEqual({
       stored: 1,
       proposed: 0,
+      confirmed: 0,
       failed: 0,
       dropped: 0,
     });

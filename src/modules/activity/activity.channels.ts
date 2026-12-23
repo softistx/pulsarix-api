@@ -168,3 +168,19 @@ export const reporterTyping = defineChannel({
   fallback: "local",
   onNoLocalReader: "drop",
 });
+
+// `project.forms.translations`: automatic translations of a form were stored,
+// or stopped at the cap (published by the forms worker). It names the form; the
+// reader refetches it.
+export const formTranslationsChanged = defineChannel({
+  name: "project.forms.translations",
+  schema: z.object({
+    organisationId: z.string(),
+    projectId: z.string(),
+    formId: z.string(),
+    at: z.string(),
+  }),
+  key: (event) => `${event.organisationId}:${event.projectId}`,
+  fallback: "local",
+  onNoLocalReader: "drop",
+});

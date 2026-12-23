@@ -52,6 +52,7 @@ export const emptyEntry = (
   sourceHash: hash,
   reviewed: false,
   proposal: null,
+  confirmed: null,
   failure: null,
 });
 
@@ -63,10 +64,21 @@ export const renamed = <T extends { path: string }>(
   rows.map((row) => ({ ...row, path: renames.get(row.path) ?? row.path }));
 
 const holdsSomething = (entry: AutomaticText) =>
-  entry.text !== null || entry.proposal !== null || entry.failure !== null;
+  entry.text !== null ||
+  entry.proposal !== null ||
+  entry.failure !== null ||
+  typeof entry.confirmed === "string";
+
+// A confirmation was of a person's text, and goes with it.
+function withoutPerson(entry: AutomaticText): AutomaticText[] {
+  if (typeof entry.confirmed !== "string") return [entry];
+  const kept = { ...entry, confirmed: null };
+  return holdsSomething(kept) ? [kept] : [];
+}
 
 // The automatic entries `after` still has a place for. A person's text takes
-// the place of the automatic one; its proposal goes once the text changes.
+// the place of the automatic one; its proposal and confirmation go once the
+// text changes.
 export function prunedEntries(
   entries: AutomaticText[],
   before: FormDefinition,
@@ -79,7 +91,7 @@ export function prunedEntries(
     const found = sources.get(entry.path);
     if (!found || !targets.includes(entry.language)) return [];
     const human = textIn(found.texts, entry.language);
-    if (human === undefined) return [entry];
+    if (human === undefined) return withoutPerson(entry);
     const had = old.get(entry.path);
     if (!had || textIn(had.texts, entry.language) !== human) return [];
     const kept = { ...entry, text: null, reviewed: false };
@@ -99,15 +111,26 @@ export function reviewedIn(
     const found = sources.get(path);
     return found && sourceHash(found.source);
   };
+  // A confirmed text waits for nothing: its record stays, and so the form.
+  const confirmed = new Set(
+    entries
+      .filter((entry) => entry.confirmed === hashOf(entry.path))
+      .map((entry) => keyOf(entry.path, entry.language)),
+  );
   const humanSources = form.humanSources.map((row) =>
-    row.language === language
+    row.language === language && !confirmed.has(keyOf(row.path, row.language))
       ? { ...row, sourceHash: hashOf(row.path) ?? row.sourceHash }
       : row,
   );
   const reviewed = entries.flatMap((entry) => {
     if (entry.language !== language) return [entry];
     const hash = hashOf(entry.path);
-    if (entry.text === null || hash === undefined) return [];
+    if (hash === undefined) return [];
+    if (entry.text === null) {
+      return entry.confirmed === hash
+        ? [{ ...entry, proposal: null, failure: null }]
+        : [];
+    }
     return [
       {
         ...entry,

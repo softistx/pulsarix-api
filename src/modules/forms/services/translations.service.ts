@@ -24,6 +24,7 @@ import {
   reviewedIn,
   targetsOf,
   textSlots,
+  withoutFailures,
 } from "../rules";
 
 // What a person does with a form's languages and translations.
@@ -99,6 +100,18 @@ export class TranslationsService {
       return Bun.deepEquals(humanSources, form.humanSources)
         ? form
         : tx.db.forms.update(form._id, { humanSources });
+    });
+  }
+
+  // The failed texts of one language, or of all, wait for the translator again.
+  retry(id: string, projectId: string, language: FormLanguage | null) {
+    return this.writing(id, projectId, async (tx, form) => {
+      if (language !== null && !targetsOf(form).includes(language)) {
+        throw formLanguageNotListed();
+      }
+      const entries = await entriesOf(tx, form._id);
+      await keepEntries(tx, form._id, withoutFailures(entries, language));
+      return form;
     });
   }
 

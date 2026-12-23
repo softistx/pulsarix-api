@@ -36,7 +36,7 @@ export function withResults(
   const sources = sourcesOf(form.draft, form.mainLanguage);
   const targets = targetsOf(form);
   const all = byKey(entries);
-  const count = { stored: 0, proposed: 0, failed: 0, dropped: 0 };
+  const count = { stored: 0, proposed: 0, confirmed: 0, failed: 0, dropped: 0 };
   // The entry an answer is about, unless the answer is out of date.
   const placeOf = (row: {
     path: string;
@@ -59,8 +59,17 @@ export function withResults(
   for (const result of results) {
     const place = placeOf(result);
     const text = result.text.trim();
-    if (!place || !text || place.human === text) {
+    if (!place || !text) {
       count.dropped += 1;
+    } else if (place.human?.trim() === text) {
+      // The translator agrees with the person: nothing left to ask.
+      all.set(place.key, {
+        ...place.entry,
+        confirmed: result.sourceHash,
+        proposal: null,
+        failure: null,
+      });
+      count.confirmed += 1;
     } else if (place.human !== undefined) {
       const proposal = { text, sourceHash: result.sourceHash };
       all.set(place.key, { ...place.entry, proposal, failure: null });
@@ -91,3 +100,15 @@ export function withResults(
   }
   return { entries: [...all.values()], count };
 }
+
+// Forgets the failures of one language, or of all, so that the texts are asked
+// again.
+export const withoutFailures = (
+  entries: AutomaticText[],
+  language: FormLanguage | null,
+): AutomaticText[] =>
+  entries.map((entry) =>
+    language === null || entry.language === language
+      ? { ...entry, failure: null }
+      : entry,
+  );

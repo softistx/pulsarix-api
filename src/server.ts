@@ -7,9 +7,11 @@ import { env } from "./config/env";
 import { mailConfig } from "./config/mail";
 import { serverMedia } from "./config/media";
 import { migrateAtBoot } from "./config/migrate-at-boot";
+import { serverTranslation } from "./config/translation";
 import { watchLanguages } from "./core/translations/translations.reload";
 import { resolveMailTransport } from "./mail/transport";
 import { startAutomationWorker } from "./modules/automations/public";
+import { startTranslationWorker } from "./modules/forms/public";
 import {
   startFilesRetentionWorker,
   startReporterMailWorker,
@@ -55,6 +57,7 @@ if (mailTransport.kind === "bumail") {
 await startDigestWorker();
 await startAutomationWorker();
 await startWorkflowWorker();
+await startTranslationWorker(serverTranslation);
 startRetentionWorker(tenancy);
 startReporterMailWorker(tenancy);
 startFilesRetentionWorker(tenancy, serverMedia);

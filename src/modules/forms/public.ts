@@ -14,3 +14,17 @@ export type {
 } from "./models";
 export { impactChoices, typeChoices } from "./rules/preset-texts.rules";
 export { textIn } from "./rules/publication.rules";
+
+import type { TranslationSetup } from "./forms.translation-setup";
+
+export {
+  type TranslationSetup,
+  useTranslation,
+} from "./forms.translation-setup";
+export type { Translator, TranslatorRequest } from "./forms.translator";
+
+// The worker opens the database and Redis, so it is loaded when started.
+export async function startTranslationWorker(setup: TranslationSetup) {
+  const { startTranslationWorker: start } = await import("./forms.worker");
+  return start(setup);
+}
