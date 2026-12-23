@@ -1,6 +1,6 @@
 import { toObjectId } from "@softistx/mongo";
 import { grouped, idOrInvalid } from "../../../core/shared/ids";
-import type { IssueDocument } from "../issues.model";
+import type { IssueDocument, IssueType } from "../issues.model";
 import { noEpicTypes } from "../issues.query";
 import {
   type RoadmapFacts,
@@ -40,14 +40,16 @@ export class RoadmapService {
     const id = idOrInvalid(projectId, "projectId");
     const [found, loose, statuses] = await Promise.all([
       this.mongo.db.issues.findMany({
-        filter: { projectId: id, type: "epic" } as never,
+        filter: { projectId: id, type: "epic" },
       }),
       this.mongo.db.issues.findMany({
         filter: {
           projectId: id,
-          type: { $in: noEpicTypes },
+          // The null is a task stored before the types: the filter matches it,
+          // which the model's enum cannot say.
+          type: { $in: noEpicTypes as IssueType[] },
           parentId: null,
-        } as never,
+        },
         projection: counted,
       }),
       this.mongo.db.statuses.findMany({ filter: { projectId: id } }),
@@ -72,7 +74,7 @@ export class RoadmapService {
     const children: CountedIssue[] = await this.mongo.db.issues.findMany({
       filter: {
         parentId: { $in: epics.map((epic) => toObjectId(epic.id)) },
-      } as never,
+      },
       projection: counted,
     });
     const own = grouped(

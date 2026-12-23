@@ -1829,7 +1829,7 @@ input IssueFilter {
   """The issues carrying ANY of these labels."""
   labelIds: [ID!]
   """
-  Only the Stories, Tasks and Bugs with no Epic (the roadmap's No Epic row); `types` narrows them, `parentId` wins.
+  Only the Stories, Tasks and Bugs with no Epic (the roadmap's No Epic row); `types` narrows them. With `parentId`, the children of that issue instead, still only Stories, Tasks and Bugs.
   """
   noEpic: Boolean
   """The children of this issue."""

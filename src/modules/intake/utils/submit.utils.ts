@@ -27,12 +27,16 @@ export function checkedFilesOf(
 // What a submission spends before anything is made: one unit on the reporter's
 // e-mail (when there is one) and one on the key's organisation.
 export async function limitReporter(
-  intake: Pick<SubmitPort, "limit">,
+  intake: Pick<SubmitPort, "limit"> & {
+    deps: Pick<SubmitPort["deps"], "ticketSecret">;
+  },
   key: Pick<WidgetKeyDocument, "organisationId">,
   email: string | null,
 ) {
   if (email) {
-    await intake.limit((l) => l.intakeEmail, { digest: emailDigest(email) });
+    await intake.limit((l) => l.intakeEmail, {
+      digest: emailDigest(intake.deps.ticketSecret, email),
+    });
   }
   await intake.limit((l) => l.intakeOrganisation, {
     organisationId: key.organisationId.toHexString(),

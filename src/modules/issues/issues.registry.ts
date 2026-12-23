@@ -5,11 +5,11 @@ import type { StatusDocument } from "../projects/public";
 import type { IssueDocument, IssueType } from "./issues.model";
 import type { IssuesMongo } from "./issues.types";
 
-// What the sprints module registers into this one (sprints depends on issues,
-// not the reverse). Asks the sprints module which sprint of a project is active, so that the
-// issue list's `activeSprint` filter works without this module importing it
-// (sprints depends on issues, not the reverse). The sprints module registers
-// its own.
+// What modules that depend on issues register into this one, since it never
+// imports them: the readers and listeners it calls, and the gates a move asks.
+
+// Asks which sprint of a project is active, for the issue list's
+// `activeSprint` filter. The sprints module registers its reader.
 export type ActiveSprintOf = (
   mongo: IssuesMongo,
   projectId: ObjectId,

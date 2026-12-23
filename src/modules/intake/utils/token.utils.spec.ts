@@ -47,9 +47,21 @@ describe("tracking tokens", () => {
 });
 
 describe("emailDigest", () => {
-  test("is a SHA-256 hex digest, the same for any case and spacing", () => {
-    expect(emailDigest("A@x.test")).toMatch(/^[0-9a-f]{64}$/);
-    expect(emailDigest(" A@X.test ")).toBe(emailDigest("a@x.test"));
-    expect(emailDigest("b@x.test")).not.toBe(emailDigest("a@x.test"));
+  const secret = "s".repeat(32);
+
+  test("is a hex digest, the same for any case and spacing", () => {
+    expect(emailDigest(secret, "A@x.test")).toMatch(/^[0-9a-f]{64}$/);
+    expect(emailDigest(secret, " A@X.test ")).toBe(
+      emailDigest(secret, "a@x.test"),
+    );
+    expect(emailDigest(secret, "b@x.test")).not.toBe(
+      emailDigest(secret, "a@x.test"),
+    );
+  });
+
+  test("depends on the secret and is not a bare SHA-256 of the address", () => {
+    const digest = emailDigest(secret, "a@x.test");
+    expect(emailDigest("t".repeat(32), "a@x.test")).not.toBe(digest);
+    expect(digest).not.toBe(hashSecret("a@x.test"));
   });
 });

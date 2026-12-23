@@ -137,7 +137,7 @@ export type ReporterMailOutcome = "sent" | "nothing" | "skipped";
 // What the submit helpers (utils/submit.utils.ts) ask of `PublicIntake`: its
 // shape, so the utils do not import the service.
 export interface SubmitPort {
-  deps: Pick<IntakeDeps, "mailer" | "from" | "uiOrigin">;
+  deps: Pick<IntakeDeps, "mailer" | "from" | "uiOrigin" | "ticketSecret">;
   background(work: () => Promise<void>): void;
   countRefusal(keyId: ObjectId, error: unknown): void;
   limit<P>(
