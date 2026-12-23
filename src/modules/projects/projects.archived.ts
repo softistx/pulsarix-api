@@ -1,10 +1,10 @@
 import type { ObjectId } from "mongodb";
-import type { ProjectsMongo } from "./projects.usage";
+import type { ProjectReads } from "./projects.reads";
 
 // Whether the project is archived. A missing project counts as not archived:
 // the caller's own lookup (the issue's) already refused it.
 export async function isProjectArchived(
-  mongo: ProjectsMongo,
+  mongo: ProjectReads,
   projectId: ObjectId,
 ) {
   const project = await mongo.db.projects.findById(projectId);

@@ -23,7 +23,7 @@ export interface ActivityEntry {
 // only writes, and nothing updates or deletes a row. Both are called inside the
 // transaction of the change they record.
 export function recordActivity(
-  mongo: ActivityMongo,
+  mongo: { db: Pick<ActivityMongo["db"], "activities"> },
   entry: ActivityEntry,
 ): Promise<ActivityDocument> {
   return mongo.db.activities.create({ ...entry, at: new Date() });

@@ -67,7 +67,7 @@ export class TranslationJobService {
   ) {
     const form = await this.mongo.db.forms.findById(formId);
     if (!form || form.projectId.toHexString() !== projectId) return null;
-    if (await isProjectArchived(this.mongo as never, form.projectId)) {
+    if (await isProjectArchived(this.mongo, form.projectId)) {
       return null;
     }
     const rows = translationsOf(form, await entriesOf(this.mongo, form._id));

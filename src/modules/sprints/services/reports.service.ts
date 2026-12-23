@@ -5,7 +5,7 @@ import {
   laterDay,
 } from "../../../core/shared/days";
 import { idOrInvalid } from "../../../core/shared/ids";
-import { projectNotFound } from "../../projects/public";
+import { projectExists, projectNotFound } from "../../projects/public";
 import type { SprintBurndown, Velocity } from "../sprints.types";
 import { averageOf, idealRemaining, latestUpTo } from "../sprints.utils";
 import { SprintSnapshots } from "./snapshots.service";
@@ -74,7 +74,7 @@ export class SprintReports {
   async velocity(projectId: string, last: number): Promise<Velocity> {
     const id = idOrInvalid(projectId, "projectId");
     const { mongo } = this.project;
-    if (!(await mongo.db.projects.exists({ _id: id }))) {
+    if (!(await projectExists(mongo, id))) {
       throw projectNotFound();
     }
     const closed = await mongo.db.sprints.findMany({

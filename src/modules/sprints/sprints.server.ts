@@ -1,7 +1,6 @@
 import type { AppTenancy } from "../../config/db";
 import { realtime } from "../../config/redis";
 import { SprintSnapshots } from "./services";
-import type { SprintsMongo } from "./sprints.types";
 
 // The daily snapshots over every active organisation. One organisation
 // failing does not stop the others; the job fails afterwards, so the queue
@@ -13,13 +12,10 @@ export async function snapshotAll(
 ): Promise<number> {
   const results = await tenancy.eachTenant(
     async (tenant, mongo) => {
-      const snapshots = new SprintSnapshots(
-        mongo as unknown as SprintsMongo,
-        tenant.timeZone,
-      );
-      const active = await (
-        mongo as unknown as SprintsMongo
-      ).db.sprints.findMany({ filter: { state: "active" } });
+      const snapshots = new SprintSnapshots(mongo, tenant.timeZone);
+      const active = await mongo.db.sprints.findMany({
+        filter: { state: "active" },
+      });
       let made = 0;
       for (const sprint of active) {
         if (await snapshots.daily(sprint, now)) made += 1;

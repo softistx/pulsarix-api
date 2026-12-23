@@ -186,7 +186,7 @@ export class AutomationsService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await assertProjectWritable(tx as never, projectId, { lock: true });
+          await assertProjectWritable(tx, projectId, { lock: true });
           const rules = await tx.db.automationRules.findMany({
             filter: { projectId },
           });

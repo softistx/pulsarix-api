@@ -15,11 +15,11 @@ export function writingForms<T>(
   return retryWriteConflicts(
     () =>
       mongo.transaction(async (tx) => {
-        await lockProject(tx as never, projectId);
-        if (await isProjectArchived(tx as never, projectId)) {
+        await lockProject(tx, projectId);
+        if (await isProjectArchived(tx, projectId)) {
           throw formProjectArchived();
         }
-        return work(tx as FormsMongo);
+        return work(tx);
       }),
     exhausted,
   );

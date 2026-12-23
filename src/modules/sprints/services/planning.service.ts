@@ -5,6 +5,7 @@ import {
   type IssueDocument,
   IssuePlanning,
   issueNotFound,
+  issuesByIds,
 } from "../../issues/public";
 import {
   sprintClosed,
@@ -33,9 +34,7 @@ export class SprintPlanning {
     if (ids.length === 0) {
       throw invalid([{ path: "ids", code: "validation.errors.required" }]);
     }
-    const found = await this.project.mongo.db.issues.findMany({
-      filter: { _id: { $in: ids } },
-    });
+    const found = await issuesByIds(this.project.mongo, ids);
     const first = found[0];
     if (!first || found.length !== ids.length) throw issueNotFound();
     if (found.some((issue) => !issue.projectId.equals(first.projectId))) {
@@ -96,9 +95,7 @@ export class SprintPlanning {
     tx: SprintWork["tx"],
     ids: ObjectId[],
   ): Promise<IssueDocument[]> {
-    const issues = await tx.db.issues.findMany({
-      filter: { _id: { $in: ids } },
-    });
+    const issues = await issuesByIds(tx, ids);
     const byId = new Map(
       issues.map((issue) => [issue._id.toHexString(), issue]),
     );

@@ -97,8 +97,7 @@ export class CommentsService {
   // transaction. An issue already gone is left to the write.
   private async writable(tx: CommentsMongo, issueId: ObjectId): Promise<void> {
     const issue = await tx.db.issues.findById(issueId);
-    if (issue)
-      await assertProjectWritable(tx as never, issue.projectId, { lock: true });
+    if (issue) await assertProjectWritable(tx, issue.projectId, { lock: true });
   }
 
   // The issue's id for a write: it must exist and be in `projectId`.

@@ -148,9 +148,9 @@ export class LinksService {
     issue: IssueDocument,
     target: IssueDocument,
   ) {
-    await assertProjectWritable(tx as never, issue.projectId, { lock: true });
+    await assertProjectWritable(tx, issue.projectId, { lock: true });
     if (!target.projectId.equals(issue.projectId)) {
-      await assertProjectWritable(tx as never, target.projectId, {
+      await assertProjectWritable(tx, target.projectId, {
         lock: true,
       });
     }

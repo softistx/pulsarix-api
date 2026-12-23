@@ -204,7 +204,7 @@ export class FieldsService {
     return retryWriteConflicts(
       () =>
         this.mongo.transaction(async (tx) => {
-          await lockWritableProject(tx as never, projectId);
+          await lockWritableProject(tx, projectId);
           const fields = await projectFields(tx as FieldsMongo, projectId);
           return work(tx as FieldsMongo, fields);
         }),

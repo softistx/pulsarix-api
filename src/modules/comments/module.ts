@@ -15,7 +15,7 @@ registerIssueRemoval(async (mongo, issueId) => {
 // The comments on issues, with their mentions resolved to members.
 export const commentsModule = defineModule({
   name: "comments",
-  dependsOn: ["access", "organisations", "issues"],
+  dependsOn: ["access", "organisations", "projects", "issues"],
   collections: { comments },
   typeDefs: [commentsTypeDefs],
   resolvers: commentsResolvers as never,

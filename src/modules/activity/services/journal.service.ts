@@ -57,7 +57,7 @@ export async function journalOnIssue(
 // transaction, and published to the board once it has committed (the issue's
 // own topic has nothing to say about it).
 export async function journalOnSprint(
-  mongo: ActivityMongo,
+  mongo: { db: Pick<ActivityMongo["db"], "activities"> },
   given: {
     projectId: ObjectId;
     organisationId: string;

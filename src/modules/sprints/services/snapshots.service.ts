@@ -1,5 +1,7 @@
 import { ConflictError } from "@softistx/mongo";
 import { addDays, dayIn, startOfDayIn } from "../../../core/shared/days";
+import { issuesOfSprint } from "../../issues/public";
+import { statusesOfProject } from "../../projects/public";
 import type {
   SnapshotReason,
   SprintDocument,
@@ -25,12 +27,8 @@ export class SprintSnapshots {
 
   // The figures of `sprint` as its issues stand now.
   async measure(sprint: SprintDocument): Promise<SprintFigures> {
-    const issues = await this.mongo.db.issues.findMany({
-      filter: { sprintId: sprint._id },
-    });
-    const statuses = await this.mongo.db.statuses.findMany({
-      filter: { projectId: sprint.projectId },
-    });
+    const issues = await issuesOfSprint(this.mongo, sprint._id);
+    const statuses = await statusesOfProject(this.mongo, sprint.projectId);
     const category = new Map(
       statuses.map((s) => [s._id.toHexString(), s.category]),
     );

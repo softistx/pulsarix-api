@@ -1,8 +1,8 @@
 import { changesBetween } from "../../../core/shared/changes";
 import { invalid, required } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
-import { IssuePlanning } from "../../issues/public";
-import { projectNotFound } from "../../projects/public";
+import { IssuePlanning, issuesOfSprint } from "../../issues/public";
+import { projectExists, projectNotFound } from "../../projects/public";
 import {
   sprintClosed,
   sprintNotFound,
@@ -32,7 +32,7 @@ export class SprintsService {
     states?: readonly SprintState[] | null,
   ): Promise<SprintDocument[]> {
     const id = idOrInvalid(projectId, "projectId");
-    if (!(await this.project.mongo.db.projects.exists({ _id: id }))) {
+    if (!(await projectExists(this.project.mongo, id))) {
       throw projectNotFound();
     }
     return this.project.mongo.db.sprints.findMany({
@@ -113,10 +113,7 @@ export class SprintsService {
         const sprint = await tx.db.sprints.findById(current._id);
         if (!sprint) throw sprintNotFound();
         if (sprint.state !== "planned") throw sprintNotPlanned();
-        const issues = await tx.db.issues.findMany({
-          filter: { sprintId: sprint._id },
-          sort: { planRank: 1 },
-        });
+        const issues = await issuesOfSprint(tx, sprint._id);
         const planning = new IssuePlanning(
           this.project.viewerId,
           this.project.organisationId,

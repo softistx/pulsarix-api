@@ -25,8 +25,8 @@ export function holdingPublishedForm<T>(
   return retryWriteConflicts(
     () =>
       mongo.transaction(async (tx) => {
-        await lockProject(tx as never, projectId);
-        const form = await (tx as FormsMongo).db.forms.findById(formId);
+        await lockProject(tx, projectId);
+        const form = await tx.db.forms.findById(formId);
         if (!form) throw formNotFound("formId");
         if (!form.projectId.equals(projectId)) {
           throw formOfAnotherProject("formId");
