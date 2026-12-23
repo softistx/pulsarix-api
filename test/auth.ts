@@ -1,5 +1,3 @@
-import { defineMiddleware } from "@softistx/alxia";
-import type { ClavixResource } from "@softistx/alxia-clavix";
 import { dbOf } from "@softistx/alxia-tenancy";
 import { fixedClock, scryptHasher } from "@softistx/janus";
 import { totpCode } from "@softistx/janus/testing";
@@ -11,11 +9,11 @@ import {
 import { type AppOptions, createApp } from "../src/app";
 import { coreMongo } from "../src/config/db";
 import { createAuth, janusViewer } from "../src/core/auth";
-import type { ResolveViewer, Viewer } from "../src/core/auth/viewer";
 import type { Media } from "../src/modules/attachments/attachments.store";
 import type { TranslationSetup } from "../src/modules/forms/public";
 import type { PublicIntake } from "../src/modules/intake/services";
 import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
+import { type ClavixChange, clavixOver } from "./clavix-viewer";
 import { type Http, http } from "./http";
 
 export const uiOrigin = "https://ui.pulsarix.test";
@@ -38,22 +36,6 @@ export const uniqueEmail = (name = "ada") => {
 
 export const specPassword = "a long password";
 
-function clavixOver(
-  read: ResolveViewer,
-  change: Record<"opened" | "reread", (viewer: Viewer) => Viewer>,
-): ClavixResource<Viewer> {
-  const through = async (request: Request, as: keyof typeof change) => {
-    const viewer = await read(request);
-    return viewer && change[as](viewer);
-  };
-  return {
-    viewer: defineMiddleware(async ({ request }, next) =>
-      next({ viewer: await through(request, "opened") }),
-    ),
-    streamViewer: (request: Request) => through(request, "reread"),
-  } as unknown as ClavixResource<Viewer>;
-}
-
 // The app with the REAL janus, its stores in the test core database: a memory
 // mailer whose outbox a spec reads (`kit.sent` for the links in it), a fixed
 // clock it moves (sessions, links and invitations expire by it), and a cheap
@@ -71,7 +53,7 @@ export function authApp(
     translation?: TranslationSetup;
     // The viewer as a Clavix resource reads it, each changing janus's: once
     // per request (`opened`), then by a stream's check (`reread`).
-    clavix?: Record<"opened" | "reread", (viewer: Viewer) => Viewer>;
+    clavix?: ClavixChange;
   } = {},
 ) {
   const clock = fixedClock(Date.now());
