@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createMemoryStore } from "@softistx/notify/testing";
-import { DEVICE_ISSUER, withAccountDevices } from "./notifications.devices";
+import { withAccountDevices } from "./notifications.devices";
 
 const here = { iss: "org-1", sub: "ada" };
 const elsewhere = { iss: "org-2", sub: "ada" };
@@ -29,7 +29,7 @@ describe("push devices", () => {
     const store = await subscribed(here);
     for (const recipient of [here, elsewhere]) {
       const [device] = await store.listSubscriptions(recipient);
-      expect(device).toMatchObject({ endpoint, iss: DEVICE_ISSUER });
+      expect(device).toMatchObject({ endpoint, ...recipient });
     }
     expect(await store.listSubscriptions(bob)).toEqual([]);
   });
@@ -45,6 +45,24 @@ describe("push devices", () => {
     expect(await store.deleteSubscriptionByEndpoint(elsewhere, endpoint)).toBe(
       true,
     );
+    expect(await store.listSubscriptions(here)).toEqual([]);
+  });
+
+  test("a listed device is found, marked and removed by its id, as its recipient's", async () => {
+    const store = await subscribed(here);
+    const at = new Date(1000);
+    for (const recipient of [here, elsewhere]) {
+      const [listed] = await store.listSubscriptions(recipient);
+      const id = listed?.id ?? "";
+      await store.markSubscriptionSuccess(id, at);
+      expect(await store.getSubscription(id)).toMatchObject({
+        id,
+        ...recipient,
+        lastSuccessAt: at,
+      });
+    }
+    const [listed] = await store.listSubscriptions(elsewhere);
+    expect(await store.deleteSubscription(listed?.id ?? "")).toBe(true);
     expect(await store.listSubscriptions(here)).toEqual([]);
   });
 });

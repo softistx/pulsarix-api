@@ -53,6 +53,22 @@ describe("push", () => {
     expect(await remove(t.ada.token)).toBe(true);
   });
 
+  test("a device turned on in one organisation is pushed the notices of another", async () => {
+    const { out, t } = await team();
+    const other = { iss: "another-organisation", sub: t.ada.id };
+    await out.centre.subscribePush(
+      other,
+      await device(`${ENDPOINT}/${t.ada.id}`),
+    );
+    const created = await t.issue("Fix the login");
+    await t.asOwner.call(AddComment, {
+      issueId: created.id,
+      input: { body: mention(t.ada.id) },
+    });
+    await out.advance(HOUR);
+    expect(out.pushes.sent).toHaveLength(1);
+  });
+
   test("quiet hours hold a push, whose link names the organisation", async () => {
     const { out, t } = await team();
     await t.as(t.ada.token).call(Subscribe, {
