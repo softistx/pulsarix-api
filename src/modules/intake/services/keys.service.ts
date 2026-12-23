@@ -4,7 +4,11 @@ import type { CoreMongo, ModuleMongo } from "../../../config/db";
 import { exhausted, invalid } from "../../../core/shared/errors";
 import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { holdingPublishedForm } from "../../forms/public";
-import { projectNotFound } from "../../projects/public";
+import {
+  isProjectArchived,
+  projectArchived,
+  projectNotFound,
+} from "../../projects/public";
 import { keyNotFound, keyWrongProject } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
 import { allowListOf } from "../rules/origins.rules";
@@ -62,6 +66,21 @@ export class WidgetKeysService {
     return found;
   }
 
+  // The key, to be changed: refused (409) in an archived project, where a key
+  // may only be read and revoked.
+  private async ownWritable(
+    id: string,
+    projectId: string,
+  ): Promise<WidgetKeyDocument> {
+    const found = await this.own(id, projectId);
+    await this.assertOpen(found.projectId);
+    return found;
+  }
+
+  private async assertOpen(projectId: ObjectId): Promise<void> {
+    if (await isProjectArchived(this.mongo, projectId)) throw projectArchived();
+  }
+
   async list(projectId: string): Promise<WidgetKeyDocument[]> {
     const project = idOrInvalid(projectId, "projectId");
     if (!(await this.mongo.db.projects.exists({ _id: project }))) {
@@ -82,6 +101,7 @@ export class WidgetKeysService {
     if (!(await this.mongo.db.projects.exists({ _id: project }))) {
       throw projectNotFound();
     }
+    await this.assertOpen(project);
     const label = input.label.trim();
     if (!label) {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
@@ -136,7 +156,7 @@ export class WidgetKeysService {
     if (label === "") {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
     }
-    const current = await this.own(id, projectId);
+    const current = await this.ownWritable(id, projectId);
     const changes = {
       ...(label && { label }),
       ...(input.allowedOrigins && {
@@ -165,7 +185,7 @@ export class WidgetKeysService {
 
   // A new value for the same key: the old one is unknown from then on.
   async rotate(id: string, projectId: string): Promise<WidgetKeyDocument> {
-    const current = await this.own(id, projectId);
+    const current = await this.ownWritable(id, projectId);
     try {
       return await this.core.db.widgetKeys.update(current._id, {
         publicKey: newPublicKey(),
@@ -184,7 +204,7 @@ export class WidgetKeysService {
     id: string,
     projectId: string,
   ): Promise<{ key: WidgetKeyDocument; secret: string }> {
-    const current = await this.own(id, projectId);
+    const current = await this.ownWritable(id, projectId);
     const secret = newIdentitySecret();
     try {
       const key = await this.core.db.widgetKeys.update(current._id, {

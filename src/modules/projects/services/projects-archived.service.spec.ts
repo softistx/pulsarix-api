@@ -13,6 +13,7 @@ import {
   UpdateStatus,
 } from "~/projects";
 import { Accept, inbox, send } from "~/reports";
+import { CREATE_KEY_MUTATION } from "~/widget-forms";
 
 const Reorder = `mutation($projectId: ID!, $ids: [ID!]!) { reorderStatuses(projectId: $projectId, ids: $ids) { id } }`;
 const UpdateLabel = `mutation($id: ID!, $input: UpdateLabelInput!, $projectId: ID!) { updateLabel(id: $id, input: $input, projectId: $projectId) { id } }`;
@@ -20,6 +21,11 @@ const SetTemplate = `mutation($projectId: ID!) { setIssueTemplate(projectId: $pr
 const ClearTemplate = `mutation($projectId: ID!) { clearIssueTemplate(projectId: $projectId, type: task) }`;
 const SetWorkflow = `mutation($projectId: ID!) { setWorkflow(projectId: $projectId, input: {}) { version } }`;
 const ResetWorkflow = `mutation($projectId: ID!) { resetWorkflow(projectId: $projectId) }`;
+
+const UpdateKey = `mutation($id: ID!, $projectId: ID!) { updateWidgetKey(id: $id, projectId: $projectId, input: { active: false }) { id } }`;
+const RotateKey = `mutation($id: ID!, $projectId: ID!) { rotateWidgetKey(id: $id, projectId: $projectId) { id } }`;
+const NewSecret = `mutation($id: ID!, $projectId: ID!) { generateWidgetIdentitySecret(keyId: $id, projectId: $projectId) { secret } }`;
+const RevokeKey = `mutation($id: ID!, $projectId: ID!) { revokeWidgetKey(id: $id, projectId: $projectId) }`;
 
 const archived = "issues.errors.project-archived";
 
@@ -89,5 +95,28 @@ describe("an archived project", () => {
       archived,
     );
     expect((await inbox(t, { state: "new" })).nodes).toHaveLength(1);
+  });
+
+  test("lets a widget key be revoked, and nothing more", async () => {
+    const t = await intakeKit();
+    const projectId = t.project.id;
+    const id = t.key.id;
+    await t.asOwner.call(Archive, { id: projectId });
+
+    const writes: [string, Record<string, unknown>][] = [
+      [
+        CREATE_KEY_MUTATION,
+        { input: { projectId, label: "Late", allowedOrigins: [t.site] } },
+      ],
+      [UpdateKey, { id, projectId }],
+      [RotateKey, { id, projectId }],
+      [NewSecret, { id, projectId }],
+    ];
+    for (const [document, variables] of writes) {
+      expect(codeOf(await t.asOwner.attempt(document, variables))).toBe(
+        archived,
+      );
+    }
+    await t.asOwner.call(RevokeKey, { id, projectId });
   });
 });

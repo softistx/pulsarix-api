@@ -2175,7 +2175,7 @@ type Mutation {
   Makes a key for a project. Needs `intake:manage` and a recent proof of
   identity (403 `auth.errors.step-up-required`). 400
   `intake.errors.invalid-origin` on `allowedOrigins`; 404
-  `projects.errors.not-found`.
+  `projects.errors.not-found`; 409 `issues.errors.project-archived`.
   """
   createWidgetKey(input: CreateWidgetKeyInput!): WidgetKey!
   """
@@ -2275,7 +2275,8 @@ type Mutation {
   refused. Needs `intake:manage` and a recent proof of identity (403
   `auth.errors.step-up-required`); 404 `intake.errors.key-not-found`.
   The `projectId` is the project the caller works in: a key of
-  another one is refused with 409 `intake.errors.wrong-project`.
+  another one is refused with 409 `intake.errors.wrong-project`. An archived
+  project refuses it: 409 `issues.errors.project-archived`.
   """
   generateWidgetIdentitySecret(keyId: ID!, projectId: ID!): WidgetIdentitySecret!
   """
@@ -2447,7 +2448,7 @@ type Mutation {
   revokeInvitation(id: ID!): Invitation!
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
-  Needs `intake:manage`.
+  Needs `intake:manage`. Allowed in an archived project.
   The `projectId` is the project the caller works in: a key of
   another one is refused with 409 `intake.errors.wrong-project`.
   """
@@ -2456,7 +2457,8 @@ type Mutation {
   Gives the key a new value; the old one stops working at once. Needs
   `intake:manage` and a recent proof of identity.
   The `projectId` is the project the caller works in: a key of
-  another one is refused with 409 `intake.errors.wrong-project`.
+  another one is refused with 409 `intake.errors.wrong-project`. An archived
+  project refuses it: 409 `issues.errors.project-archived`.
   """
   rotateWidgetKey(id: ID!, projectId: ID!): WidgetKey!
   """
@@ -2664,7 +2666,8 @@ type Mutation {
   """
   Needs `intake:manage`. 404 `intake.errors.key-not-found`.
   The `projectId` is the project the caller works in: a key of
-  another one is refused with 409 `intake.errors.wrong-project`.
+  another one is refused with 409 `intake.errors.wrong-project`. An archived
+  project refuses it: 409 `issues.errors.project-archived`.
   """
   updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID!): WidgetKey!
   """
