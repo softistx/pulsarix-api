@@ -1,4 +1,4 @@
-import { addDays, dayIn, startOfDay } from "../../core/shared/days";
+import { addDaysIn } from "../../core/shared/days";
 import { type IssueType, typeOf } from "../issues/public";
 import type { StatusCategory } from "../projects/public";
 
@@ -8,12 +8,8 @@ export const defaultName = (number: number) => `Sprint ${number}`;
 // The end of a sprint started on `start`, `weeks` weeks long: the same weekday
 // and wall-clock time of the last week in the organisation's zone, so a
 // two-week sprint of a Monday ends on the Monday after, across a clock change.
-export function defaultEnd(start: Date, weeks: number, timeZone: string): Date {
-  const timeOfDay =
-    start.getTime() - startOfDay(timeZone, dayIn(timeZone, start)).getTime();
-  const lastDay = addDays(dayIn(timeZone, start), weeks * 7);
-  return new Date(startOfDay(timeZone, lastDay).getTime() + timeOfDay);
-}
+export const defaultEnd = (start: Date, weeks: number, timeZone: string) =>
+  addDaysIn(timeZone, start, weeks * 7);
 
 // The categories whose issues leave a closing sprint where they are.
 const FINISHED: readonly StatusCategory[] = ["done", "cancelled"];
