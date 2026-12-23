@@ -57,3 +57,8 @@ export const requestsEvent = (event: {
   kind: REQUEST_CHANGES[event.kind],
   at: new Date(event.at),
 });
+
+// What a subscriber is told: the form to read again.
+export const formTranslationsEvent = ({ formId }: { formId: string }) => ({
+  formId,
+});

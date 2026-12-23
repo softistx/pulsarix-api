@@ -5,13 +5,23 @@ import {
   formsManager,
   formsReader,
   publisher,
+  retriedTranslations,
+  thenTranslated,
   translator,
+  usageOfMonth,
 } from "./forms.resolver-support";
 import {
+  translationAvailable,
+  translationSetup,
+} from "./forms.translation-setup";
+import {
   differs,
+  monthOf,
   PRESETS,
   presetDescriptions,
   presetNames,
+  progressOf,
+  targetsOf,
   translationSummary,
   translationsOf,
   withAutomatic,
@@ -19,6 +29,7 @@ import {
 
 export const formsResolvers: Resolvers = {
   Query: {
+    translationUsage: (_, __, ctx) => usageOfMonth(ctx),
     form: async (_, { id, projectId }, ctx) =>
       (await formsReader(ctx)).get(id, projectId),
     formPresets: async (_, __, ctx) => {
@@ -31,34 +42,46 @@ export const formsResolvers: Resolvers = {
     },
   },
   Mutation: {
-    createForm: async (_, { input }, ctx) =>
-      (await formsManager(ctx)).create({
-        projectId: input.projectId,
-        name: input.name,
-        preset: input.preset,
-        mainLanguage: input.mainLanguage ?? ctx.language,
-      }),
-    duplicateForm: async (_, { id, projectId, name }, ctx) =>
-      (await formsManager(ctx)).duplicate(id, projectId, name),
+    createForm: async (_, { input }, ctx) => {
+      const forms = await formsManager(ctx);
+      return thenTranslated(ctx, () =>
+        forms.create({
+          projectId: input.projectId,
+          name: input.name,
+          preset: input.preset,
+          mainLanguage: input.mainLanguage ?? ctx.language,
+        }),
+      );
+    },
+    duplicateForm: async (_, { id, projectId, name }, ctx) => {
+      const forms = await formsManager(ctx);
+      return thenTranslated(ctx, () => forms.duplicate(id, projectId, name));
+    },
     renameForm: async (_, { id, projectId, name }, ctx) =>
       (await formsManager(ctx)).rename(id, projectId, name),
-    saveFormDraft: async (_, { id, projectId, input }, ctx) =>
-      (await formsManager(ctx)).saveDraft(
-        id,
-        projectId,
-        input.version,
-        input.definition,
-      ),
+    saveFormDraft: async (_, { id, projectId, input }, ctx) => {
+      const forms = await formsManager(ctx);
+      return thenTranslated(ctx, () =>
+        forms.saveDraft(id, projectId, input.version, input.definition),
+      );
+    },
     publishForm: async (_, { id, projectId, version }, ctx) => {
       const { publication, by } = await publisher(ctx);
       return publication.publish(id, projectId, by, version);
     },
-    discardFormDraft: async (_, { id, projectId }, ctx) =>
-      (await formsManager(ctx)).discard(id, projectId),
+    discardFormDraft: async (_, { id, projectId }, ctx) => {
+      const forms = await formsManager(ctx);
+      return thenTranslated(ctx, () => forms.discard(id, projectId));
+    },
     deleteForm: async (_, { id, projectId }, ctx) =>
       (await formsManager(ctx)).delete(id, projectId),
-    setFormLanguages: async (_, { id, projectId, languages }, ctx) =>
-      (await translator(ctx)).setLanguages(id, projectId, languages),
+    setFormLanguages: async (_, { id, projectId, languages }, ctx) => {
+      const translations = await translator(ctx);
+      return thenTranslated(ctx, () =>
+        translations.setLanguages(id, projectId, languages),
+      );
+    },
+    retryFormTranslations: (_, args, ctx) => retriedTranslations(ctx, args),
     takeFormTranslationProposal: async (_, args, ctx) =>
       (await translator(ctx)).takeProposal(
         args.id,
@@ -97,6 +120,22 @@ export const formsResolvers: Resolvers = {
         form,
         await dataLoaders(ctx).forms.automatic.load(form.id),
       ),
+    translationProgress: async (form, _, ctx) =>
+      progressOf(
+        targetsOf(form),
+        translationsOf(
+          form,
+          await dataLoaders(ctx).forms.automatic.load(form.id),
+        ),
+      ),
+    automaticTranslation: async (_, __, ctx) => {
+      const setup = translationSetup();
+      if (!translationAvailable(setup)) return "unavailable";
+      const reached = await dataLoaders(ctx).forms.capReached.load(
+        monthOf(setup.now()),
+      );
+      return reached ? "cap_reached" : "available";
+    },
     translationSummary: async (form, _, ctx) =>
       translationSummary(
         form,

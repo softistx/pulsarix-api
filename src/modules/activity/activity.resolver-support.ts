@@ -21,7 +21,7 @@ export const STREAM_LIMITS = {
   checkEveryMs: 30_000,
 };
 
-type Permission = "issue:read" | "issue:write";
+type Permission = "issue:read" | "issue:write" | "project:read";
 
 // The viewer and the organisation, once the guard let them in; `holds` asks
 // again, with a fresh read of the membership, whether the viewer still may.
@@ -153,6 +153,21 @@ export const openRequests = async (ctx: Context) => {
   const { organisationId, holds } = await open(ctx, "issue:write");
   return bounded(
     realtime.channels.requestsChanged.stream(organisationId),
+    holds,
+  );
+};
+
+// The automatic translations of a project's forms, for who reads the project.
+export const openFormTranslations = async (ctx: Context, projectId: string) => {
+  const { mongo, organisationId, holds } = await open(ctx, "project:read");
+  const project = idOrInvalid(projectId, "projectId");
+  if (!(await mongo.db.projects.exists({ _id: project }))) {
+    throw projectNotFound();
+  }
+  return bounded(
+    realtime.channels.formTranslationsChanged.stream(
+      `${organisationId}:${project.toHexString()}`,
+    ),
     holds,
   );
 };

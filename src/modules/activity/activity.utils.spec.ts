@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import type { ActivityDocument } from "./activity.model";
-import { eventOf, issueEvent } from "./activity.utils";
+import { eventOf, formTranslationsEvent, issueEvent } from "./activity.utils";
 
 describe("eventOf", () => {
   test("builds the event from the journal row and the issue", () => {
@@ -60,5 +60,12 @@ describe("issueEvent", () => {
   test("turns the stored time into a date", () => {
     const out = issueEvent({ at: "2026-01-02T03:04:05.000Z" });
     expect(out.at).toEqual(new Date("2026-01-02T03:04:05.000Z"));
+  });
+});
+
+describe("formTranslationsEvent", () => {
+  test("tells the form only", () => {
+    const event = { formId: "f", projectId: "p", organisationId: "o" };
+    expect(formTranslationsEvent(event)).toEqual({ formId: "f" });
   });
 });

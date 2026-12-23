@@ -4,12 +4,17 @@ import {
   openClientReportFiles,
   openClientReportMessages,
   openClientReports,
+  openFormTranslations,
   openIssueChanged,
   openNotifications,
   openProjectBoard,
   openRequests,
 } from "./activity.resolver-support";
-import { issueEvent, requestsEvent } from "./activity.utils";
+import {
+  formTranslationsEvent,
+  issueEvent,
+  requestsEvent,
+} from "./activity.utils";
 import { ActivityService } from "./services";
 
 export const activityResolvers: Resolvers = {
@@ -49,6 +54,11 @@ export const activityResolvers: Resolvers = {
       subscribe: (_, { projectId }, ctx) =>
         openClientReportFiles(ctx, projectId),
       resolve: issueEvent as never,
+    },
+    formTranslationsChanged: {
+      subscribe: (_, { projectId }, ctx) =>
+        openFormTranslations(ctx, projectId),
+      resolve: formTranslationsEvent,
     },
     requestsChanged: {
       subscribe: (_, __, ctx) => openRequests(ctx),

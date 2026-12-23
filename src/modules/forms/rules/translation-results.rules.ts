@@ -91,3 +91,15 @@ export function withResults(
   }
   return { entries: [...all.values()], count };
 }
+
+// Forgets the failures of one language, or of all, so that the texts are asked
+// again.
+export const withoutFailures = (
+  entries: AutomaticText[],
+  language: FormLanguage | null,
+): AutomaticText[] =>
+  entries.map((entry) =>
+    language === null || entry.language === language
+      ? { ...entry, failure: null }
+      : entry,
+  );

@@ -71,6 +71,21 @@ The sprints one: `sprint-snapshots` (every 15 minutes, takes the snapshot of the
 for each active sprint of each organisation whose midnight has passed, if it is not there yet: the
 burndown's daily point; a missed run is made up by the next).
 
+## Form translation
+
+When a form draft is saved, or its languages change, one job per form (`form-translations`, a
+later save replaces the waiting one) translates the missing and outdated texts in the background.
+No translator is configured yet (`serverTranslator`, `src/config/translation.ts`): nothing is
+queued and the API says translation is unavailable.
+
+`TRANSLATION_MONTHLY_TOKEN_CAP` (in `deploy/.env`, default 1000000) caps the tokens of one
+organisation per UTC month; 0 sends nothing. Once reached, nothing more is sent until the next
+month and the state says so (`Form.automaticTranslation`). An organisation's administrators read
+its usage (`translationUsage`).
+
+What is sent to a translator is the form's texts to translate and their two languages, nothing
+else: no organisation, project, account or reporter data.
+
 ## The API image
 
 Bun 1.5.0 (the version CI uses), **glibc** (`oven/bun:1.5.0-slim`, Debian), linux x64 and arm64.

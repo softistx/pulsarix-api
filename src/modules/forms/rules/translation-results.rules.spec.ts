@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { automatic, definitionOf, formOf } from "./translation-fixtures";
-import { withResults } from "./translation-results.rules";
+import { withoutFailures, withResults } from "./translation-results.rules";
 import { sourceHash } from "./translation-state.rules";
 
 const result = (source: string, text = "Auto") => ({
@@ -58,5 +58,28 @@ describe("a translator's answers", () => {
       text: "Auto",
       failure: { reason: "too-long" },
     });
+  });
+});
+
+describe("withoutFailures", () => {
+  const failure = { reason: "too-long", sourceHash: "h" };
+  const entry = (language: string) => ({
+    path: "title",
+    language,
+    sourceHash: "h",
+    text: null,
+    reviewed: false,
+    proposal: null,
+    failure,
+  });
+
+  test("forgets one language's failures, or every one", () => {
+    const entries = [entry("fr"), entry("de")];
+    expect(
+      withoutFailures(entries, "fr").map((found) => found.failure),
+    ).toEqual([null, failure]);
+    expect(
+      withoutFailures(entries, null).map((found) => found.failure),
+    ).toEqual([null, null]);
   });
 });

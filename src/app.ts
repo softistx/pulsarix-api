@@ -22,6 +22,7 @@ import {
 } from "./config/db";
 import { serverMedia } from "./config/media";
 import { realtime } from "./config/redis";
+import { serverTranslation } from "./config/translation";
 import { type Access, accessOf, type Membership } from "./core/access";
 import { pictureRoutes } from "./core/accounts/picture.routes";
 import type { Auth } from "./core/auth";
@@ -39,6 +40,7 @@ import { mcpRoutes } from "./mcp/mcp.routes";
 import type { UploadLimits } from "./modules/attachments/attachments.limits";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
+import { type TranslationSetup, useTranslation } from "./modules/forms/public";
 import { reportFilesReadRoutes } from "./modules/intake/intake.files.read";
 import {
   serverIntake,
@@ -92,6 +94,9 @@ export type AppOptions = BaseOptions & {
   // The chronix link client (the HTTP one by default, src/modules/time/chronix.client.ts);
   // a spec gives a fake.
   chronix?: ChronixLinkFactory;
+  // The translator of the forms, its queue and monthly cap (no translator yet,
+  // src/config/translation.ts); a spec gives a fake.
+  translation?: TranslationSetup;
   // The signing secret of POST /webhooks/clavix (CLAVIX_WEBHOOK_SECRET_FILE by
   // default); without one the route is not mounted. A spec gives its own.
   webhookSecret?: WebhookSecret;
@@ -133,6 +138,7 @@ export function createApp(options: AppOptions = {}) {
   const media = "media" in options ? options.media : serverMedia;
   useMedia(media);
   useChronix(options.chronix);
+  useTranslation(options.translation ?? serverTranslation);
   useRecipientMembers(membership);
   const intake = options.intake ?? serverIntake(tenancy);
   const pipeline = mediaPipeline({
