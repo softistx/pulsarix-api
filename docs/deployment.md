@@ -12,7 +12,7 @@ registry).
 | `mongo-init`          | `mongo:8.0`                  | one-shot: the app user, and the backup user when `MONGO_BACKUP_PASSWORD` is set (re-applied on every `up`)                                                                    |
 | `redis`               | `redis:7.4`                  | password, append-only. **Required**: rate limits, the notification delivery and report-files retention queues, live events; the public intake endpoint answers 503 without it |
 | `minio`, `minio-init` | Chainguard, pinned by digest | attachments bucket and the API's own limited user                                                                                                                             |
-| `backup`              | `deploy/backup/Dockerfile`   | profile `backup`, started with `--backup`: nightly `mongodump --oplog`, offsite copy, media mirror                                                                            |
+| `backup`              | `deploy/backup/Dockerfile`   | profile `backup`, started with `--backup` or `BACKUP_ENABLED=true`: nightly `mongodump --oplog`; offsite copy and media mirror when a bucket is set                           |
 | `api`                 | root `Dockerfile`            | the GraphQL API, port 3000, on the stack network and on `proxy`                                                                                                               |
 | `ui`                  | `../../pulsarix-ui`          | profile `ui`, started with `--ui`;                                serves the widget's `dist` (see "The widget bundle")                                                        |
 
@@ -311,8 +311,8 @@ bun deploy/deploy.ts                    # pull, build, up --wait
 `--dry-run` pulls, builds and starts nothing and opens no connection; it exits
 1 when the env file has problems, so it is also the preflight. The build needs no registry token (the
 @softistx packages come from npmjs). Flags: `--env`, `--prefix` (a second stack), `--no-pull`, `--ui`,
-`--backup` (see "Backups"), `--timeout`. Without `--backup` the deploy prints one line saying the
-backup is off. A rerun with nothing changed recreates nothing (with `--ui`, a standby UI still
+`--backup` (see "Backups"), `--timeout`. The deploy prints one line saying whether the backup is off,
+local only, or local and offsite. A rerun with nothing changed recreates nothing (with `--ui`, a standby UI still
 starts and goes and the UI is recreated behind it, see below).
 
 Every container is capped (`deploy.resources.limits`: mongo and api 1 cpu / 1G, ui, minio and
@@ -450,30 +450,60 @@ alert keeps using `MAIL_URL`.
 
 ## Backups
 
-The offsite backup is **opt-in**: the `backup` service is in the compose profile `backup`, so a
-plain `bun deploy/deploy.ts` neither builds nor starts it, and `BACKUP_S3_*` and
-`MONGO_BACKUP_PASSWORD` are not required (the deploy prints "backup off"). Enable it later with
-`bun deploy/deploy.ts --backup`: it then requires the four `BACKUP_S3_*` settings and
-`MONGO_BACKUP_PASSWORD` (checked before anything is built), builds the backup image and starts the
-service. `mongo-init` creates the backup user only when `MONGO_BACKUP_PASSWORD` is set. Until the
-backup is on, there is no offsite copy and `restore.ts` / `restore-drill.ts` (which run inside the
-`backup` container) are unavailable.
+The backup is **opt-in**: the `backup` service is in the compose profile `backup`, so without
+`--backup` or `BACKUP_ENABLED=true` a deploy neither builds nor starts it, nothing about it is
+required and the deploy prints "backup off". Until it is on, there is no backup at all, and
+`restore.ts` / `restore-drill.ts` (which run inside the `backup` container) are unavailable.
 
-A stack that once ran with `--backup` and is redeployed without it keeps the old backup container;
-stop it with `docker compose --profile backup stop backup`.
+The env file decides where the copies go:
 
-When enabled, the `backup` service dumps the whole Mongo instance with its oplog (one consistent moment) every
-night at `BACKUP_HOUR` (UTC) to the `backup-data` volume, copies the dump and a mirror of the
-media bucket offsite (`BACKUP_S3_*`, any S3-compatible bucket), keeps `BACKUP_RETENTION_DAYS`
-days locally, and mails `BACKUP_ALERT_TO` when a run fails or none succeeded for 26 h. Its
-healthcheck turns unhealthy at 26 h. The offsite key writes and reads only: it cannot delete or
-create a bucket, so a leaked key cannot erase the backups. The 14-day offsite retention is an
-expiry rule set once on the bucket.
+| `BACKUP_S3_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | Mode                                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| all four empty or absent                                      | `backup: local only`                                                |
+| all four filled in                                            | `backup: local and offsite`                                         |
+| some of them (or left at `CHANGE_ME`)                         | refused, naming the missing ones (the deploy, and each nightly run) |
+
+When on, the service dumps the whole Mongo instance with its oplog (one consistent moment) every
+night at `BACKUP_HOUR` (UTC) to the `backup-data` volume, keeps `BACKUP_RETENTION_DAYS` days there,
+and mails `BACKUP_ALERT_TO` when a run fails or none succeeded for 26 h. Its healthcheck turns
+unhealthy at 26 h. With a bucket it also copies the dump and a mirror of the media bucket offsite.
+
+### Enable the local backup
+
+1. In `deploy/.env`, set `BACKUP_ENABLED=true` and `MONGO_BACKUP_PASSWORD` (`openssl rand -hex 24`),
+   and leave the four `BACKUP_S3_*` absent. `BACKUP_ALERT_TO` is optional but recommended.
+2. `bun deploy/deploy.ts --dry-run`, which must end with no problem and print `backup: local only`.
+3. Deploy as usual (with `--ui` where the stack runs the UI). `mongo-init` creates the backup user.
+4. Take a first dump without waiting for the night, then run the drill:
+
+   ```sh
+   docker exec pulsarix-backup backup-run     # <prefix>-pulsarix-backup for a prefixed stack
+   bun deploy/restore-drill.ts                # needs `bun install` once on the host
+   ```
+
+`BACKUP_ENABLED` is read on every stack deploy (not by `--widget` or `--widget-rollback`), so an
+ordinary deploy keeps the backup on. Set it to `false` or remove it to turn it off; the running
+container stays until `docker compose -f deploy/docker-compose.yaml --env-file deploy/.env
+--profile backup stop backup`.
+
+### What a local backup does not protect against
+
+- **The loss of the host or its disk**: the dumps are on the same machine as the database. A dead
+  disk, a deleted server or a compromised host takes both.
+- **Media files**: attachments are not copied at all. A database restore brings back the records, not
+  a lost file.
+- A `docker compose down -v`, or anything else that removes the `backup-data` volume.
+
+It does protect against a bad migration or script, or data deleted by mistake, within the retention.
+The dumps are not encrypted and hold the whole instance, and they use this host's disk
+(about `BACKUP_RETENTION_DAYS` times the size of one dump).
 
 ### Offsite bucket, one-time setup
 
 Create a private bucket at the provider, a key limited to it (read and write objects, list), and
-an expiry rule of 14 days. Put the endpoint, bucket and key in `deploy/.env` (`BACKUP_S3_*`), then deploy with `--backup`.
+an expiry rule of 14 days. The key writes and reads only: it cannot delete or create a bucket, so a
+leaked key cannot erase the backups. Put the endpoint, bucket and key in `deploy/.env`
+(`BACKUP_S3_*`), then deploy with the backup on.
 
 ## Restore and drill
 
@@ -488,8 +518,9 @@ collections with the ones the code defines (`src/modules/registry.ts`), checks t
 counter behind would make the next issue collide on `(projectId, number)`; `deploy/numbering.ts`),
 prints PASS or FAIL and drops the scratch databases. It never touches live data. Run it after the first deploy and then
 monthly. `restore.ts` needs `--yes` and `--confirm <prefix|default>` naming the stack; stop `api`
-first when writes may land meanwhile. Options: `--file`, `--from-prefix` (another stack's offsite
-folder), `--database`. The Mongo users are not restored: `mongo-init` recreates them on `up`.
+first when writes may land meanwhile. Options: `--file`, `--database`, and, with a bucket only,
+`--offsite` (fetch the dump from it), `--from-prefix` (another stack's offsite folder) and `--media`.
+With a local backup those three are refused before anything is restored. The Mongo users are not restored: `mongo-init` recreates them on `up`.
 
 ## Rollback
 
@@ -498,4 +529,5 @@ changes are additive (auto sync never drops); a data rollback is a restore.
 
 ## Not done yet
 
-The offsite backup: no bucket is configured on staging yet. Set `BACKUP_S3_*` and `MONGO_BACKUP_PASSWORD` in `deploy/.env`, then run `bun deploy/deploy.ts --ui --backup`. The restore drill (`bun deploy/restore-drill.ts`) needs the backup service, so it waits for that.
+The offsite copy: no bucket is configured on staging yet, so the backup there can only be local
+(see "Enable the local backup").

@@ -198,6 +198,43 @@ describe("restoreScript, tar from before the oplog dump", () => {
   });
 });
 
+describe("local backup only", () => {
+  const noOffsite = {
+    BACKUP_S3_ENDPOINT: "",
+    BACKUP_S3_BUCKET: "",
+    BACKUP_S3_ACCESS_KEY: "",
+    BACKUP_S3_SECRET_KEY: "",
+  };
+  const mcCalls = async () =>
+    (await calls()).filter((l) => l.startsWith("mc "));
+
+  test("the restore reads the dump of the volume, without mc", async () => {
+    await tarOf(["instance.archive.gz"]);
+    const { code } = await run(restoreScript, noOffsite);
+    expect(code).toBe(0);
+    expect(await restores()).toHaveLength(2);
+    expect(await mcCalls()).toEqual([]);
+  });
+
+  test.each([
+    ["offsite", { FROM_OFFSITE: "1" }],
+    ["media", { MEDIA: "1" }],
+  ])("%s is refused before anything is touched", async (_, extra) => {
+    await tarOf(["instance.archive.gz"]);
+    const { code, err } = await run(restoreScript, { ...noOffsite, ...extra });
+    expect(code).not.toBe(0);
+    expect(err).toContain("nothing was restored");
+    expect(await calls()).toEqual([]);
+  });
+
+  test("the drill runs on the dump of the volume, without mc", async () => {
+    await tarOf(["instance.archive.gz"]);
+    const { code } = await run(drillScript, noOffsite);
+    expect(code).toBe(0);
+    expect(await mcCalls()).toEqual([]);
+  });
+});
+
 describe("drillScript", () => {
   test("restores the pulsarix databases under scratch names only", async () => {
     await tarOf(["instance.archive.gz"]);

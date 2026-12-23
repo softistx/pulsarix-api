@@ -53,8 +53,17 @@ describe("envProblems", () => {
     expect(envProblems(withBackup, { backup: true })).toEqual([]);
   });
 
+  test("BACKUP_ENABLED is checked with or without --backup", () => {
+    expect(envProblems({ ...filled, BACKUP_ENABLED: "yes" })).toEqual([
+      "BACKUP_ENABLED must be true or false (got 'yes')",
+    ]);
+  });
+
   test("with --backup the missing offsite settings and backup password are reported once each", () => {
-    const problems = envProblems(filled, { backup: true });
+    const problems = envProblems(
+      { ...filled, BACKUP_S3_BUCKET: "CHANGE_ME" },
+      { backup: true },
+    );
     for (const name of Object.keys(backupValues))
       expect(problems.filter((p) => p.startsWith(name))).toHaveLength(1);
     expect(
@@ -193,6 +202,19 @@ describe("deploySteps", () => {
     expect(on.find((s) => s.name === "up")?.command).toContain(
       "--profile backup",
     );
+  });
+
+  test("the check step says where the backup goes", () => {
+    for (const [backupMode, line] of [
+      ["local", "backup: local only"],
+      ["offsite", "backup: local and offsite"],
+    ] as const) {
+      const steps = deploySteps({
+        ...input,
+        options: { ...input.options, backup: true, backupMode },
+      });
+      expect(steps.find((s) => s.name === "check")?.detail).toContain(line);
+    }
   });
 
   test("waits for healthy containers for the given timeout", () => {

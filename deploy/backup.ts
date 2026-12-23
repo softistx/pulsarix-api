@@ -1,7 +1,8 @@
 /**
  * The backup settings of the env file, checked by deploy.ts before anything is
- * built, and the offsite prefix check restore.ts shares. Kept apart from lib.ts
- * (the stack plumbing) and from backup/ (the shell scripts of the image).
+ * built, and the checks restore.ts shares. Kept apart from lib.ts (the stack
+ * plumbing) and from backup/ (the shell scripts of the image, which apply the
+ * same mode rule: backup-lib).
  */
 
 /**
@@ -17,7 +18,7 @@ export function prefixProblem(prefix: string): string | undefined {
   return undefined;
 }
 
-/** The offsite settings the `backup` service cannot start without. */
+/** The offsite settings: all four of them, or none for a local backup only. */
 export const BACKUP_REQUIRED = [
   "BACKUP_S3_ENDPOINT",
   "BACKUP_S3_BUCKET",
@@ -25,21 +26,61 @@ export const BACKUP_REQUIRED = [
   "BACKUP_S3_SECRET_KEY",
 ] as const;
 
+/** `local`: dumps in the backup volume only. `offsite`: copied to the bucket too. */
+export type BackupMode = "local" | "offsite";
+
 /**
- * What is wrong with the env file's backup settings, one message each: a
- * missing or CHANGE_ME BACKUP_S3_* or MONGO_BACKUP_PASSWORD (the user with the
- * `backup` role that takes the dump), an endpoint that is not an http(s) URL, a
+ * The mode the env file asks for: `local` when all four BACKUP_S3_* are empty
+ * or absent, else `offsite` (which `backupProblems` refuses unless all four are
+ * filled in: CHANGE_ME is a value left to fill, not an absent one).
+ */
+export function backupMode(values: Record<string, string>): BackupMode {
+  return BACKUP_REQUIRED.every((name) => !values[name]) ? "local" : "offsite";
+}
+
+/** The offsite settings that are not filled in: empty, absent or CHANGE_ME. */
+export function offsiteMissing(values: Record<string, string>): string[] {
+  return BACKUP_REQUIRED.filter(
+    (name) => !values[name] || values[name] === "CHANGE_ME",
+  );
+}
+
+/** The line deploy.ts prints when the backup is on. */
+export function backupLine(mode: BackupMode): string {
+  return mode === "local" ? "backup: local only" : "backup: local and offsite";
+}
+
+/** `BACKUP_ENABLED=true` in the env file is `--backup` on every stack deploy. */
+export function backupEnabled(values: Record<string, string>): boolean {
+  return values["BACKUP_ENABLED"] === "true";
+}
+
+/** Why BACKUP_ENABLED cannot be read, or undefined. */
+export function backupEnabledProblem(
+  values: Record<string, string>,
+): string | undefined {
+  const value = values["BACKUP_ENABLED"];
+  return value === undefined || ["", "true", "false"].includes(value)
+    ? undefined
+    : `BACKUP_ENABLED must be true or false (got '${value}')`;
+}
+
+/**
+ * What is wrong with the env file's backup settings, one message each: in
+ * offsite mode a missing or CHANGE_ME BACKUP_S3_*; a missing or CHANGE_ME
+ * MONGO_BACKUP_PASSWORD in both modes (the user with the `backup` role that
+ * takes the dump), an endpoint that is not an http(s) URL, a
  * BACKUP_HOUR outside 00 to 23 (backup-loop refuses it and the container would
  * restart in a loop), a BACKUP_RETENTION_DAYS that is not a positive number, a
  * BACKUP_S3_PREFIX that is not a plain path. Empty when it is fine.
  */
 export function backupProblems(values: Record<string, string>): string[] {
   const problems: string[] = [];
-  for (const name of BACKUP_REQUIRED) {
-    const value = values[name];
-    if (value === undefined || value === "" || value === "CHANGE_ME")
-      problems.push(`${name} is required (the offsite bucket of the backups)`);
-  }
+  if (backupMode(values) === "offsite")
+    for (const name of offsiteMissing(values))
+      problems.push(
+        `${name} is required (the offsite bucket of the backups; leave all four BACKUP_S3_* empty for a local backup only)`,
+      );
   const password = values["MONGO_BACKUP_PASSWORD"];
   if (password === undefined || password === "" || password === "CHANGE_ME")
     problems.push(

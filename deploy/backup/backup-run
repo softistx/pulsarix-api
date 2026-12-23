@@ -1,9 +1,12 @@
 #!/bin/sh
 # One backup: a full-instance `mongodump --oplog` (the core database, every
 # organisation's and the rest of the instance, as of one moment), packed in one tar,
-# copied offsite, then a mirror of the media bucket offsite, then pruning of local
-# dumps older than BACKUP_RETENTION_DAYS.
+# then, with an offsite bucket, copied there with a mirror of the media bucket,
+# then pruning of local dumps older than BACKUP_RETENTION_DAYS.
 #
+# - With none of the four BACKUP_S3_* set the run is local only: no offsite copy,
+#   no media mirror, the dump stays in the volume. A partial set fails the run
+#   (backup_mode in backup-lib).
 # - The dump is ONE `mongodump --oplog --gzip --archive` run by a user holding the
 #   `backup` role (MONGO_URI; created by mongo-init; the app user cannot read
 #   admin or the oplog). The oplog window makes it point-in-time consistent across
@@ -27,7 +30,7 @@
 # - The tar is written to <name>.part and renamed only when every dump succeeded;
 #   a failed run leaves no .part behind, and only finished files are uploaded.
 # - $dir/last-success (epoch seconds, read by the container's healthcheck) is
-#   written once the dump and the mirror both succeeded.
+#   written once the dump and, offsite, the upload and the mirror succeeded.
 # - Local pruning (backup-prune) always runs, even when an earlier step failed,
 #   and never deletes the newest finished dump.
 # - The media mirror never deletes: a file removed from the live bucket stays
@@ -39,13 +42,11 @@ here="$(dirname "$0")"
 . "$here/backup-lib"
 
 dir="${BACKUP_DIR:-/backups}"
-: "${MONGO_URI:?}" "${MONGO_CORE_DATABASE:?}" "${S3_ENDPOINT:?}" "${S3_ACCESS_KEY:?}" "${S3_SECRET_KEY:?}" "${S3_BUCKET:?}"
-: "${BACKUP_S3_ENDPOINT:?}" "${BACKUP_S3_BUCKET:?}" "${BACKUP_S3_ACCESS_KEY:?}" "${BACKUP_S3_SECRET_KEY:?}"
+: "${MONGO_URI:?}" "${MONGO_CORE_DATABASE:?}"
 prefix="${BACKUP_S3_PREFIX:-pulsarix}"
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
 file="mongo-$ts.tar"
 work="$dir/.work-$ts"
-dest="offsite/$BACKUP_S3_BUCKET/$prefix"
 
 cleanup() {
   status=$?
@@ -69,7 +70,13 @@ trap 'if [ -n "${child:-}" ]; then kill "$child" 2>/dev/null; wait "$child" 2>/d
 # and the command is stopped with it.
 run() { "$@" & child=$!; rc=0; wait "$child" || rc=$?; child=; return $rc; }
 
-mc_aliases
+# After the traps: a refused setting is a failed run, mailed like any other.
+mode="$(backup_mode)"
+if [ "$mode" = offsite ]; then
+  : "${S3_ENDPOINT:?}" "${S3_ACCESS_KEY:?}" "${S3_SECRET_KEY:?}" "${S3_BUCKET:?}"
+  dest="offsite/$BACKUP_S3_BUCKET/$prefix"
+  mc_aliases
+fi
 
 echo "backup: dumping to $dir/$file"
 mkdir "$work"
@@ -88,9 +95,13 @@ run mongodump --config="$conf" --oplog --gzip --archive="$work/instance.archive.
 run tar -cf "$dir/$file.part" -C "$work" .
 rm -rf "$work"
 mv "$dir/$file.part" "$dir/$file"
-run mc cp --quiet "$dir/$file" "$dest/mongo/$file"
-echo "backup: mirroring media"
-run mc mirror --quiet --overwrite "local/$S3_BUCKET" "$dest/media"
+if [ "$mode" = offsite ]; then
+  run mc cp --quiet "$dir/$file" "$dest/mongo/$file"
+  echo "backup: mirroring media"
+  run mc mirror --quiet --overwrite "local/$S3_BUCKET" "$dest/media"
+else
+  echo "backup: local only, no offsite copy, media not copied"
+fi
 date -u +%s > "$dir/last-success"
 
 echo "backup: done $file"

@@ -14,6 +14,9 @@
  *                         [--media] [--from-prefix <offsite prefix>]
  *                         [--database <db>]
  *
+ *   With a local backup only (no BACKUP_S3_*), --offsite, --media and
+ *   --from-prefix are refused: the volume of this host is all there is.
+ *
  *   --file     a dump in the backup volume (default: the newest)
  *   --offsite  fetch the dump from the offsite bucket first (a lost host), into
  *              a temp folder of the container, not the backup volume

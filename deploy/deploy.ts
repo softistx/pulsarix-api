@@ -46,17 +46,21 @@
  *              or its bundle hash, see the releases directory), by copying it into
  *              `dist` in place (no restart), then smoke-test it. Takes only --env,
  *              --prefix and --dry-run
- *   --backup   also build and start the offsite backup (compose profile `backup`)
- *              and require its BACKUP_S3_* settings; without it the backup is
- *              off and nothing about it is required
+ *   --backup   also build and start the backup (compose profile `backup`) and
+ *              require MONGO_BACKUP_PASSWORD; BACKUP_ENABLED=true in the env
+ *              file does the same on every stack deploy. With the four
+ *              BACKUP_S3_* set the dumps are copied offsite, with none of them
+ *              they stay on this host; some of them is refused. Without it the
+ *              backup is off and nothing about it is required
  *   --dry-run  print the plan and what the env file lacks, then stop: no git,
  *              no docker, no network, nothing written. Exit 1
  *              when the env file has problems, so it doubles as a preflight
  *
- * The backup service (nightly dump, offsite copy) is opt-in: with --backup its
- * BACKUP_S3_* settings are checked before anything is built; without it one
- * line says the backup is off. restore.ts and restore-drill.ts bring data back
- * and prove a dump restores.
+ * The backup service (nightly dump, offsite copy when a bucket is set) is
+ * opt-in: with --backup or BACKUP_ENABLED=true its settings are checked before
+ * anything is built and one line says where the copies go; without it one line
+ * says the backup is off. restore.ts and restore-drill.ts bring data back and
+ * prove a dump restores.
  */
 
 import { existsSync } from "node:fs";
@@ -73,6 +77,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { $ } from "bun";
+import { backupEnabled, backupLine, backupMode } from "./backup";
 import {
   API_ROOT,
   anthropicKeyChownArgs,
@@ -145,9 +150,14 @@ if (!/^[1-9][0-9]*$/.test(timeout)) fail("--timeout is a number of seconds");
 const options = {
   noPull: args.includes("--no-pull"),
   ui: args.includes("--ui"),
-  backup: args.includes("--backup"),
   timeout,
 };
+/** The options once the env file is read: it can turn the backup on. */
+const withEnv = (values: Record<string, string>) => ({
+  ...options,
+  backup: args.includes("--backup") || backupEnabled(values),
+  backupMode: backupMode(values),
+});
 const releaseFs = {
   list: async (dir: string) => readdir(dir).catch(() => [] as string[]),
   remove: (path: string) => rm(path, { recursive: true, force: true }),
@@ -196,10 +206,11 @@ if (args.includes("--dry-run")) {
   console.log(
     `dry run: nothing is pulled, built, started or written (env file ${envFile}, stack ${prefix || "default"})`,
   );
+  const planned = withEnv(values);
   console.log(
     renderPlan(
       deploySteps({
-        options,
+        options: planned,
         apiRoot: API_ROOT,
         uiRoot: uiContext(values),
         compose,
@@ -207,9 +218,11 @@ if (args.includes("--dry-run")) {
       }),
     ),
   );
-  if (!options.backup) console.log(`\n${BACKUP_OFF_LINE}`);
+  console.log(
+    `\n${planned.backup ? backupLine(planned.backupMode) : BACKUP_OFF_LINE}`,
+  );
   const problems = existsSync(envFile)
-    ? envProblems(values, { backup: options.backup })
+    ? envProblems(values, { backup: planned.backup })
     : [`${envFile} is missing: cp deploy/.env.example ${envFile}, fill it`];
   const captcha = options.ui ? captchaSecretProblem(values) : undefined;
   if (captcha) problems.push(captcha);
@@ -226,7 +239,8 @@ if (args.includes("--dry-run")) {
 ensureReadToken();
 const stack = await loadStack(args);
 
-const problems = envProblems(stack.values, { backup: options.backup });
+const { backup, backupMode: mode } = withEnv(stack.values);
+const problems = envProblems(stack.values, { backup });
 if (problems.length > 0)
   fail(`the settings in ${stack.envFile}:\n  ${problems.join("\n  ")}`);
 
@@ -258,12 +272,12 @@ if (!options.noPull) {
 
 const profile = [
   ...(options.ui ? ["--profile", "ui"] : []),
-  ...(options.backup ? ["--profile", "backup"] : []),
+  ...(backup ? ["--profile", "backup"] : []),
 ];
-if (!options.backup) step("backup", BACKUP_OFF_LINE);
+step("backup", backup ? backupLine(mode) : BACKUP_OFF_LINE);
 step(
   "build",
-  `api, ${options.backup ? "backup, " : ""}minio-init (cached layers make a rerun cheap)`,
+  `api, ${backup ? "backup, " : ""}minio-init (cached layers make a rerun cheap)`,
 );
 await stack.compose(...profile, "build");
 

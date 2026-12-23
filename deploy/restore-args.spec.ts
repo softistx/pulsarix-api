@@ -50,13 +50,39 @@ describe("restoreOptions", () => {
     ])
       expect(err([...base, "--file", bad])).toContain("unexpected dump name");
   });
+  const offsite = {
+    stackPrefix: "",
+    values: {
+      BACKUP_S3_ENDPOINT: "https://s3.test",
+      BACKUP_S3_BUCKET: "b",
+      BACKUP_S3_ACCESS_KEY: "k",
+      BACKUP_S3_SECRET_KEY: "s",
+    } as Record<string, string>,
+  };
+  test("--offsite, --from-prefix and --media need the offsite bucket", () => {
+    const base = ["--yes", "--confirm", "default"];
+    const partial = { stackPrefix: "", values: { BACKUP_S3_BUCKET: "b" } };
+    for (const flags of [
+      ["--offsite"],
+      ["--from-prefix", "pulsarix"],
+      ["--media"],
+    ]) {
+      for (const c of [ctx, partial]) {
+        const message = err([...base, ...flags], c);
+        expect(message).toContain(flags[0] as string);
+        expect(message).toContain("BACKUP_S3_ENDPOINT");
+        expect(message).toContain("Nothing was restored");
+      }
+    }
+    expect(ok(base, partial).fromOffsite).toBe(false);
+  });
   test("--from-prefix implies --offsite and refuses unsafe prefixes", () => {
     const base = ["--yes", "--confirm", "default"];
-    const o = ok([...base, "--from-prefix", "pulsarix-demo"]);
+    const o = ok([...base, "--from-prefix", "pulsarix-demo"], offsite);
     expect(o.fromOffsite).toBe(true);
     expect(o.fromPrefix).toBe("pulsarix-demo");
     expect(ok(base).fromOffsite).toBe(false);
-    expect(ok([...base, "--offsite", "--media"])).toMatchObject({
+    expect(ok([...base, "--offsite", "--media"], offsite)).toMatchObject({
       fromOffsite: true,
       media: true,
     });

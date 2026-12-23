@@ -4,7 +4,12 @@
  * them. Pure: nothing here runs a command, reads a file or opens a socket.
  */
 
-import { backupProblems } from "./backup";
+import {
+  type BackupMode,
+  backupEnabledProblem,
+  backupLine,
+  backupProblems,
+} from "./backup";
 import { retireStep, standbySteps } from "./plan-standby";
 
 /** The secrets and addresses the stack cannot start without (compose `${X:?}`). */
@@ -30,8 +35,9 @@ const URL_SAFE = ["MONGO_APP_PASSWORD", "REDIS_PASSWORD"] as const;
  * What is wrong with the env file, one message each: a required name that is
  * missing, empty or still CHANGE_ME, a URL password with a character that
  * needs escaping, a UI_ORIGIN that is not https (the API refuses it in
- * production), and, with `backup`, the backup settings (backup.ts). Without
- * it nothing about the backup is required.
+ * production), a BACKUP_ENABLED that is not true or false, and, with `backup`,
+ * the backup settings (backup.ts). Without it nothing else about the backup is
+ * required.
  */
 export function envProblems(
   values: Record<string, string>,
@@ -58,14 +64,18 @@ export function envProblems(
   const hostname = values["UI_HOSTNAME"];
   if (hostname && hostname !== "CHANGE_ME" && !/^[a-z0-9.-]+$/i.test(hostname))
     problems.push("UI_HOSTNAME must be a bare hostname (no scheme, no path)");
+  const enabled = backupEnabledProblem(values);
+  if (enabled) problems.push(enabled);
   return backup ? [...problems, ...backupProblems(values)] : problems;
 }
 
 export type DeployOptions = {
   /** `--no-pull`: leave the checkouts as they are. */
   noPull: boolean;
-  /** `--backup`: also build and start the offsite backup (profile `backup`). */
+  /** `--backup` or BACKUP_ENABLED=true: also build and start the backup (profile `backup`). */
   backup: boolean;
+  /** Where the backup copies go, from the env file (only read with `backup`). */
+  backupMode?: BackupMode;
   /** `--ui`: also build and start the UI (profile `ui`). */
   ui: boolean;
   /** `--timeout`: seconds `up --wait` waits for healthy containers. */
@@ -98,7 +108,7 @@ export function deploySteps(input: {
     {
       name: "check",
       detail: options.backup
-        ? "the env file is mode 600 and complete; the backup settings hold"
+        ? `the env file is mode 600 and complete; the backup settings hold (${backupLine(options.backupMode ?? "offsite")})`
         : "the env file is mode 600 and complete (backup off)",
     },
     {
@@ -203,9 +213,9 @@ export function staleImages(input: {
   });
 }
 
-/** The one line printed when `--backup` is not given. */
+/** The one line printed when neither `--backup` nor BACKUP_ENABLED=true is given. */
 export const BACKUP_OFF_LINE =
-  "backup off: no offsite copy (add --backup, with BACKUP_S3_* set, to enable it)";
+  "backup off: no backup is taken (set BACKUP_ENABLED=true, or add --backup, to enable it)";
 
 /** One printed line per step: `  name      detail` and, indented, its command. */
 export function renderPlan(steps: Step[]): string {
