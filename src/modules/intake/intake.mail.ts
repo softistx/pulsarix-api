@@ -1,6 +1,7 @@
 import type { Rendered } from "@softistx/mail";
 import type { Locale } from "../../i18n/locale";
 import { escapeHtml } from "../../mail/escape";
+import { subjectName } from "./utils/subject.utils";
 
 export interface TrackingMail {
   locale: Locale;
@@ -33,7 +34,7 @@ const copy = {
 export function trackingMail(mail: TrackingMail): Rendered {
   const t = copy[mail.locale];
   return {
-    subject: t.subject(mail.projectName),
+    subject: t.subject(subjectName(mail.projectName)),
     text: [t.body(mail.projectName), `${t.follow} ${mail.link}`, t.ignore].join(
       "\n\n",
     ),
@@ -149,7 +150,7 @@ export function reporterMail(mail: ReporterMail): Rendered {
     `<p>${escapeHtml(t.unsubscribe)} <a href="${escapeHtml(mail.unsubscribe)}">${escapeHtml(mail.unsubscribe)}</a></p>`,
   ].join("\n");
   return {
-    subject: t.subject(mail.projectName),
+    subject: t.subject(subjectName(mail.projectName)),
     text: [...lines, ...tail].join("\n\n"),
     html,
   };

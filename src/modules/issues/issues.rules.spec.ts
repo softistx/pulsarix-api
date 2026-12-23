@@ -118,6 +118,31 @@ describe("rangeOf", () => {
     });
   });
 
+  test("a derived start later than its own due date is the due date", () => {
+    expect(rangeOf(child(null, 5), [child(8, 12)])).toEqual({
+      start: day(5),
+      end: day(5),
+      startDerived: true,
+      endDerived: false,
+    });
+  });
+
+  test("a derived end earlier than its own start date is the start date", () => {
+    expect(rangeOf(child(10, null), [child(1, 4)])).toEqual({
+      start: day(10),
+      end: day(10),
+      startDerived: false,
+      endDerived: true,
+    });
+  });
+
+  test("two own dates are kept as they are", () => {
+    expect(rangeOf(child(20, 5), [child(1, 30)])).toMatchObject({
+      start: day(20),
+      end: day(5),
+    });
+  });
+
   test("no dates anywhere: no range, nothing derived", () => {
     expect(rangeOf(child(null, null), [child(null, null)])).toEqual({
       start: null,

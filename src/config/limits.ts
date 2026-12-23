@@ -3,4 +3,5 @@
 export * from "../core/accounts/accounts.limits";
 export * from "../core/organisations/organisations.limits";
 export * from "../core/shared/ip.limits";
+export * from "../modules/attachments/attachments.limits";
 export * from "../modules/intake/intake.limits";

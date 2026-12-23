@@ -81,9 +81,12 @@ export function rangeOf(
   const earliest =
     starts.length > 0 ? new Date(Math.min(...starts.map(time))) : null;
   const latest = dues.length > 0 ? new Date(Math.max(...dues.map(time))) : null;
+  // A derived end never crosses an own one; an own date is never moved.
+  const start = earliest && own.due && earliest > own.due ? own.due : earliest;
+  const end = latest && own.start && latest < own.start ? own.start : latest;
   return {
-    start: own.start ?? earliest,
-    end: own.due ?? latest,
+    start: own.start ?? start,
+    end: own.due ?? end,
     startDerived: own.start === null && earliest !== null,
     endDerived: own.due === null && latest !== null,
   };

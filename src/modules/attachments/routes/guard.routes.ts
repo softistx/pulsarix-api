@@ -1,11 +1,12 @@
 import { defineMiddleware } from "@softistx/alxia";
 import { can, requirePermission } from "../../../core/access";
 import { fail, invalid } from "../../../core/shared/errors";
+import { consumeOrRefuse } from "../../../core/shared/throttle";
 import type { Viewer } from "../../../http/context";
 import { clientHeader } from "../../../http/csrf";
 import { commentNotYours } from "../../comments/public";
 import { unavailable } from "../attachments.errors";
-import { type MediaDeps, refusalBody } from "../attachments.http";
+import { type PipelineDeps, refusalBody } from "../attachments.http";
 import type { MediaAccess } from "../attachments.kinds";
 import {
   type AttachmentsMongo,
@@ -53,7 +54,7 @@ async function uploadOf(
 }
 
 // The checks before a route runs, in the order `mediaPipeline` lists.
-export function mediaGuard(deps: MediaDeps) {
+export function mediaGuard(deps: PipelineDeps) {
   return defineMiddleware<{ viewer: Viewer | null }>()(
     async ({ request, viewer, reply }, next) => {
       try {
@@ -77,8 +78,13 @@ export function mediaGuard(deps: MediaDeps) {
           writing ? "attachment:write" : "attachment:read",
         );
         const media: MediaAccess["media"] = { scope, viewerId: viewer.id };
-        if (writing)
+        if (writing) {
+          if (deps.uploads) {
+            const by = { accountId: viewer.id };
+            await consumeOrRefuse(deps.uploads, by, "attachment upload");
+          }
           media.upload = await uploadOf(request, call, scope, viewer);
+        }
         return await next({ media });
       } catch (error) {
         const refusal = refusalBody(error);

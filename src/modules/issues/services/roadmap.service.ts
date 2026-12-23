@@ -13,6 +13,16 @@ export interface RoadmapRowView extends RoadmapFacts {
   epic: IssueDocument | null;
 }
 
+// What a child or an issue with no Epic is counted from: all that is read of it.
+const counted = {
+  parentId: 1,
+  statusId: 1,
+  startDate: 1,
+  dueDate: 1,
+  points: 1,
+} as const;
+type CountedIssue = Pick<IssueDocument, keyof typeof counted>;
+
 export interface Roadmap {
   epics: RoadmapRowView[];
   undated: RoadmapRowView[];
@@ -38,13 +48,14 @@ export class RoadmapService {
           type: { $in: noEpicTypes },
           parentId: null,
         } as never,
+        projection: counted,
       }),
       this.mongo.db.statuses.findMany({ filter: { projectId: id } }),
     ]);
     const category = new Map(
       statuses.map((status) => [status.id, status.category]),
     );
-    const view = (issue: IssueDocument): RoadmapIssue => ({
+    const view = (issue: CountedIssue): RoadmapIssue => ({
       category: category.get(issue.statusId.toHexString()) ?? "",
       start: issue.startDate ?? null,
       due: issue.dueDate ?? null,
@@ -52,16 +63,17 @@ export class RoadmapService {
     });
     const rowOf = (
       epic: IssueDocument | null,
-      own: IssueDocument[],
+      own: CountedIssue[],
     ): RoadmapRowView => ({
       epic,
       ...roadmapFacts(epic && view(epic), own.map(view)),
     });
     const epics = found.filter((epic) => view(epic).category !== "cancelled");
-    const children = await this.mongo.db.issues.findMany({
+    const children: CountedIssue[] = await this.mongo.db.issues.findMany({
       filter: {
         parentId: { $in: epics.map((epic) => toObjectId(epic.id)) },
       } as never,
+      projection: counted,
     });
     const own = grouped(
       epics.map((epic) => epic.id),

@@ -36,6 +36,7 @@ import { graphqlPlugins } from "./http/graphql-plugins";
 import { schema } from "./http/schema";
 import { clavixMcp, type McpAuth } from "./mcp";
 import { mcpRoutes } from "./mcp/mcp.routes";
+import type { UploadLimits } from "./modules/attachments/attachments.limits";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
 import { reportFilesReadRoutes } from "./modules/intake/intake.files.read";
@@ -87,7 +88,7 @@ export type AppOptions = BaseOptions & {
   intake?: PublicIntake;
   // The rate limits of the kernel (Redis's by default, none without Redis);
   // a spec gives its own.
-  limits?: KernelLimits | undefined;
+  limits?: (KernelLimits & Partial<UploadLimits>) | undefined;
   // The chronix link client (the HTTP one by default, src/modules/time/chronix.client.ts);
   // a spec gives a fake.
   chronix?: ChronixLinkFactory;
@@ -138,6 +139,7 @@ export function createApp(options: AppOptions = {}) {
     media,
     access,
     scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
+    uploads: limits?.attachmentUpload,
   });
   const clavix =
     options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
@@ -298,10 +300,10 @@ export const app = createApp();
 export type App = typeof app;
 
 // Without Redis nothing rate-limits these actions: said once, in production.
-function warnWithoutLimits(limits: KernelLimits | undefined) {
+function warnWithoutLimits(limits: AppOptions["limits"]) {
   if (!limits && Bun.env.NODE_ENV === "production") {
     console.warn(
-      "no rate limits (no Redis): organisation creation, sign-up, acceptInvitation and requestEmailVerification are not limited",
+      "no rate limits (no Redis): organisation creation, sign-up, acceptInvitation, requestEmailVerification and file uploads are not limited",
     );
   }
 }
