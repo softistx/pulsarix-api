@@ -25,6 +25,9 @@ const automaticText = humanSource.extend({
     .object({ text: z.string(), sourceHash: z.string() })
     .nullable()
     .default(null),
+  // The source a translator agreed a person's text was right for. It is kept
+  // here, not on the form, whose `version` a job never moves.
+  confirmed: z.string().nullable().default(null),
   failure: z
     .object({ reason: z.string(), sourceHash: z.string() })
     .nullable()

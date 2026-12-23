@@ -39,7 +39,7 @@ describe("storing translations", () => {
     const failed = { ...row("Contact us"), reason: "too-long" };
     expect(
       await store.store({ ...at, results: [late], failures: [failed] }),
-    ).toEqual({ stored: 0, proposed: 0, failed: 1, dropped: 1 });
+    ).toEqual({ stored: 0, proposed: 0, confirmed: 0, failed: 1, dropped: 1 });
     const after = await read(form.id);
     expect(after.version).toBe(form.version);
     expect(after.translations.find((t) => t.path === "title")).toMatchObject({

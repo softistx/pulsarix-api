@@ -66,3 +66,30 @@ describe("what a write leaves beside the draft", () => {
     ]);
   });
 });
+
+describe("a text the translator confirmed", () => {
+  const written = [
+    { path: "title", language: "fr", sourceHash: sourceHash("Hello") },
+  ];
+  const form = formOf(definitionOf("Hi", "OK"), { humanSources: written });
+  const confirmed = automatic("Hi", {
+    text: null,
+    confirmed: sourceHash("Hi"),
+  });
+
+  test("a review keeps it and leaves the person's record as it was", () => {
+    const review = reviewedIn(form, [confirmed], "fr");
+    expect(review).toEqual({ entries: [confirmed], humanSources: written });
+  });
+
+  test("goes when the person changes or removes the text", () => {
+    const after = (french?: string) =>
+      prunedEntries([confirmed], form.draft, {
+        ...form,
+        draft: definitionOf("Hi", french),
+      });
+    expect(after("OK")).toEqual([confirmed]);
+    expect(after("D'accord")).toEqual([]);
+    expect(after()).toEqual([]);
+  });
+});

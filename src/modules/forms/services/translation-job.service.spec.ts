@@ -5,6 +5,8 @@ import {
   definitionInput,
   en,
   type Form,
+  PUBLISH_FORM_MUTATION,
+  REVIEW_TRANSLATIONS_MUTATION,
   withForms,
 } from "~/forms";
 import { Archive } from "~/projects";
@@ -117,6 +119,35 @@ describe("a translation job", () => {
       "translator-error",
     ]);
     expect(await usage()).toMatchObject([{ tokens: 0, reserved: 0 }]);
+  });
+
+  test("asks once for a text the translator agrees with the person on", async () => {
+    const { run, translator, french, form, save, read, asOwner, project } =
+      await setup();
+    const mine = (title: string) => ({
+      ...definitionInput(),
+      title: [...en(title), { language: "fr", label: "fr:Talk to us" }],
+    });
+    const first = await save(form, mine("Contact us"));
+    const second = await save(
+      first.data?.saveFormDraft as Form,
+      mine("Talk to us"),
+    );
+    const saved = second.data?.saveFormDraft as Form;
+    expect(await french()).toMatchObject([{ state: "to_review" }, {}]);
+    await run();
+    await run();
+    expect(translator.calls).toHaveLength(1);
+    const confirmed = { state: "current", reviewed: true, proposal: null };
+    expect((await french())[0]).toMatchObject(confirmed);
+    const at = { id: form.id, projectId: project.id };
+    await asOwner.call(REVIEW_TRANSLATIONS_MUTATION, {
+      ...at,
+      language: "fr",
+    });
+    expect((await read(form.id)).version).toBe(saved.version);
+    await asOwner.call(PUBLISH_FORM_MUTATION, at);
+    expect((await french())[0]).toMatchObject(confirmed);
   });
 
   test("asks again for a failed text once it is retried", async () => {

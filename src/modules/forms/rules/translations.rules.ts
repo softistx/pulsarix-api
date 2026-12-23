@@ -69,7 +69,10 @@ export function translationsOf(
           human !== undefined
             ? {
                 origin: "human" as const,
-                sourceHash: humans.get(key)?.sourceHash ?? hash,
+                sourceHash:
+                  entry?.confirmed === hash
+                    ? hash
+                    : (humans.get(key)?.sourceHash ?? hash),
               }
             : typeof entry?.text === "string"
               ? { origin: "automatic" as const, sourceHash: entry.sourceHash }

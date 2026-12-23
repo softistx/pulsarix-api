@@ -37,6 +37,7 @@ export const automatic = (
   sourceHash: sourceHash(source),
   reviewed: false,
   proposal: null,
+  confirmed: null,
   failure: null,
   ...extra,
 });
