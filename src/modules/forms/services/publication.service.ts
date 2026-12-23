@@ -10,15 +10,20 @@ import {
 import { writingForms } from "../forms.lock";
 import { ownedForm } from "../forms.reads";
 import type { FormsMongo } from "../forms.registry";
+import { entriesOf, keepEntries } from "../forms.translation-records";
 import type { FormDocument } from "../models";
 import {
   type BoundFields,
   bound,
   type CustomPlan,
   frozen,
+  optionRenames,
   planCustom,
+  prunedEntries,
   publicationIssues,
+  renamed,
   structureIssues,
+  withAutomatic,
 } from "../rules";
 
 // Publishing a form: every problem at once, or the missing project fields, the
@@ -78,6 +83,13 @@ export class PublicationService {
     by: string,
   ) {
     const draft = bound(form.draft, fields);
+    // Option ids change with the project's: what is stored by path follows.
+    const renames = optionRenames(form.draft, fields);
+    const humanSources = renamed(form.humanSources, renames);
+    const written = { ...form, draft, humanSources };
+    const entries = renamed(await entriesOf(tx, form._id), renames);
+    const { definition, added } = withAutomatic(written, entries);
+    await keepEntries(tx, form._id, prunedEntries(entries, draft, written));
     const before = await tx.db.formVersions.findMany({
       filter: { formId: form._id },
     });
@@ -86,12 +98,14 @@ export class PublicationService {
       formId: form._id,
       projectId: form.projectId,
       number: before.length + 1,
-      definition: frozen(draft, fields),
+      definition: frozen(definition, fields),
+      automatic: added,
       publishedAt,
       publishedBy: by,
     });
     return tx.db.forms.update(form._id, {
       draft,
+      humanSources,
       publishedVersionId: published._id,
       publishedAt,
     });

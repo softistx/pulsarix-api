@@ -12,6 +12,7 @@ import type {
 
 export const MAX_GROUPS = 8;
 export const MAX_FIELDS_PER_FORM = 30;
+export const MAX_LANGUAGES = 10;
 const LABEL = 200;
 const LONG = 1000;
 const SHORT = 100;
@@ -174,19 +175,20 @@ function setIssues(fields: FormField[]): FieldIssue[] {
   ];
 }
 
+export const over = (path: string, count: number, max: number): FieldIssue[] =>
+  count > max
+    ? [
+        {
+          path,
+          code: "validation.errors.out-of-range",
+          params: { bound: "max", max },
+        },
+      ]
+    : [];
+
 export function structureIssues(definition: FormDefinition): FieldIssue[] {
   const { groups } = definition;
   const fields = groups.flatMap((group) => group.fields);
-  const over = (path: string, count: number, max: number): FieldIssue[] =>
-    count > max
-      ? [
-          {
-            path,
-            code: "validation.errors.out-of-range",
-            params: { bound: "max", max },
-          },
-        ]
-      : [];
   const ids = repeated(groups.map((group) => group.id));
   return [
     ...over("groups", groups.length, MAX_GROUPS),

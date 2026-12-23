@@ -28,3 +28,20 @@ export const formOfAnotherProject = (field: string) =>
 
 export const formProjectArchived = () =>
   fail("forms.errors.project-archived", { status: 409 });
+
+export const formMainLanguage = () =>
+  fail("forms.errors.main-language", { status: 409, field: "languages" });
+
+// Removing it would lose what a person wrote: the texts go first, by a save.
+export const formLanguageHasTexts = (language: string) =>
+  fail("forms.errors.language-has-texts", {
+    params: { language },
+    status: 409,
+    field: "languages",
+  });
+
+export const formLanguageNotListed = () =>
+  fail("forms.errors.language-not-listed", { status: 409, field: "language" });
+
+export const formNoProposal = () =>
+  fail("forms.errors.no-proposal", { status: 409 });

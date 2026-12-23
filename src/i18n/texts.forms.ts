@@ -21,6 +21,12 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "A hidden field needs a key for the host page to fill it.",
     "forms.errors.type-field-required":
       "Limiting by request type needs a visible request type field.",
+    "forms.errors.main-language": "The form's main language cannot be removed.",
+    "forms.errors.language-has-texts":
+      "The form has texts written in {language}. Remove them first.",
+    "forms.errors.language-not-listed":
+      "The form is not translated into this language.",
+    "forms.errors.no-proposal": "There is no new proposal for this text.",
   },
   fr: {
     "forms.errors.not-found": "Ce formulaire n'existe pas.",
@@ -42,5 +48,13 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "Un champ caché a besoin d'une clé pour que la page hôte le remplisse.",
     "forms.errors.type-field-required":
       "Limiter par type de demande exige un champ « type de demande » visible.",
+    "forms.errors.main-language":
+      "La langue principale du formulaire ne peut pas être retirée.",
+    "forms.errors.language-has-texts":
+      "Le formulaire a des textes rédigés en {language}. Retirez-les d'abord.",
+    "forms.errors.language-not-listed":
+      "Le formulaire n'est pas traduit dans cette langue.",
+    "forms.errors.no-proposal":
+      "Il n'y a pas de nouvelle proposition pour ce texte.",
   },
 };

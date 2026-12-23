@@ -1,8 +1,21 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requirePermission } from "../../core/access";
 import { dataLoaders } from "../data-loaders";
-import { formsManager, formsReader, publisher } from "./forms.resolver-support";
-import { differs, PRESETS, presetDescriptions, presetNames } from "./rules";
+import {
+  formsManager,
+  formsReader,
+  publisher,
+  translator,
+} from "./forms.resolver-support";
+import {
+  differs,
+  PRESETS,
+  presetDescriptions,
+  presetNames,
+  translationSummary,
+  translationsOf,
+  withAutomatic,
+} from "./rules";
 
 export const formsResolvers: Resolvers = {
   Query: {
@@ -44,6 +57,17 @@ export const formsResolvers: Resolvers = {
       (await formsManager(ctx)).discard(id, projectId),
     deleteForm: async (_, { id, projectId }, ctx) =>
       (await formsManager(ctx)).delete(id, projectId),
+    setFormLanguages: async (_, { id, projectId, languages }, ctx) =>
+      (await translator(ctx)).setLanguages(id, projectId, languages),
+    takeFormTranslationProposal: async (_, args, ctx) =>
+      (await translator(ctx)).takeProposal(
+        args.id,
+        args.projectId,
+        args.language,
+        args.path,
+      ),
+    reviewFormTranslations: async (_, { id, projectId, language }, ctx) =>
+      (await translator(ctx)).review(id, projectId, language),
   },
   Project: {
     forms: async (project, _, ctx) =>
@@ -63,8 +87,24 @@ export const formsResolvers: Resolvers = {
       const version = await dataLoaders(ctx).forms.version.load(
         form.publishedVersionId.toHexString(),
       );
-      return !version || differs(form.draft, version.definition);
+      if (!version) return true;
+      const automatic = await dataLoaders(ctx).forms.automatic.load(form.id);
+      const { definition } = withAutomatic(form, automatic);
+      return differs(definition, version.definition);
     },
+    translations: async (form, _, ctx) =>
+      translationsOf(
+        form,
+        await dataLoaders(ctx).forms.automatic.load(form.id),
+      ),
+    translationSummary: async (form, _, ctx) =>
+      translationSummary(
+        form,
+        await dataLoaders(ctx).forms.automatic.load(form.id),
+      ),
+  },
+  FormTranslation: {
+    state: ({ state }) => (state === "to-review" ? "to_review" : state),
   },
   FormVersion: {
     id: (version) => version.id,

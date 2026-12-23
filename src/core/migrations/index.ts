@@ -3,6 +3,7 @@ import { requestLinks } from "./2026-11-22-request-links.migration";
 import { planRank } from "./2026-11-26-plan-rank.migration";
 import { defaultedFields } from "./2026-12-07-defaulted-fields.migration";
 import { defaultTemplates } from "./2026-12-21-default-templates.migration";
+import { formLanguages } from "./2026-12-23-form-languages.migration";
 
 // The data migrations, in EXECUTION order: the only list `provision` and `migrateAtBoot`
 // read: run on every organisation database and recorded
@@ -16,4 +17,5 @@ export const migrations = [
   planRank,
   defaultedFields,
   defaultTemplates,
+  formLanguages,
 ];

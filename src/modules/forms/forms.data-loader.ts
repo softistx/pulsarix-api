@@ -2,7 +2,11 @@ import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import { grouped } from "../../core/shared/ids";
 import type { FormsMongo } from "./forms.registry";
-import type { FormDocument, FormVersionDocument } from "./models";
+import type {
+  AutomaticText,
+  FormDocument,
+  FormVersionDocument,
+} from "./models";
 
 export function formsLoaders(mongo: () => Promise<FormsMongo>) {
   return {
@@ -13,6 +17,14 @@ export function formsLoaders(mongo: () => Promise<FormsMongo>) {
         sort: { nameKey: 1 },
       });
       return grouped(ids, rows, (row) => row.projectId.toHexString());
+    }),
+    // A form's automatic texts.
+    automatic: new DataLoader<string, AutomaticText[]>(async (ids) => {
+      const rows = await (await mongo()).db.formTranslations.findMany({
+        filter: { formId: { $in: ids.map((id) => toObjectId(id)) } },
+      });
+      const byForm = new Map(rows.map((r) => [r.formId.toHexString(), r]));
+      return ids.map((id) => byForm.get(id)?.entries ?? []);
     }),
     version: new DataLoader<string, FormVersionDocument | null>(async (ids) => {
       const rows = await (await mongo()).db.formVersions.findMany({

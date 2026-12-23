@@ -39,6 +39,8 @@ const config: CodegenConfig = {
           CustomField: "@/modules/fields/fields.model#CustomFieldDocument",
           Form: "@/modules/forms/models#FormDocument",
           FormVersion: "@/modules/forms/models#FormVersionDocument",
+          FormTranslation:
+            "@/modules/forms/rules/translations.rules#Translation",
           FormDefinition: "@/modules/forms/models#FormDefinitionDocument",
           FormGroup: "@/modules/forms/models#FormGroupDocument",
           FormField: "@/modules/forms/models#FormFieldDocument",

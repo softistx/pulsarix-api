@@ -13,7 +13,10 @@ const DEFINITION = `{
     }
   }
 }`;
+const TRANSLATIONS = `languages translationSummary { complete unreviewed }
+  translations { path language state text proposal reviewed failure }`;
 const FORM = `id projectId name preset mainLanguage version unpublishedChanges
+  ${TRANSLATIONS}
   draft ${DEFINITION} published { id number definition ${DEFINITION} }`;
 
 export const CREATE_FORM_MUTATION = `mutation($input: CreateFormInput!) {
@@ -36,6 +39,15 @@ export const PUBLISH_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!, $versi
 }`;
 export const DISCARD_FORM_DRAFT_MUTATION = `mutation($id: ID!, $projectId: ID!) {
   discardFormDraft(id: $id, projectId: $projectId) { ${FORM} }
+}`;
+export const SET_FORM_LANGUAGES_MUTATION = `mutation($id: ID!, $projectId: ID!, $languages: [Locale!]!) {
+  setFormLanguages(id: $id, projectId: $projectId, languages: $languages) { ${FORM} }
+}`;
+export const TAKE_PROPOSAL_MUTATION = `mutation($id: ID!, $projectId: ID!, $language: Locale!, $path: String!) {
+  takeFormTranslationProposal(id: $id, projectId: $projectId, language: $language, path: $path) { ${FORM} }
+}`;
+export const REVIEW_TRANSLATIONS_MUTATION = `mutation($id: ID!, $projectId: ID!, $language: Locale!) {
+  reviewFormTranslations(id: $id, projectId: $projectId, language: $language) { ${FORM} }
 }`;
 export const DELETE_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!) {
   deleteForm(id: $id, projectId: $projectId)
@@ -65,7 +77,20 @@ export interface Definition {
   groups: { id: string; fields: Field[] }[];
 }
 
+export interface Translation {
+  path: string;
+  language: string;
+  state: string;
+  text: string | null;
+  proposal: string | null;
+  reviewed: boolean;
+  failure: string | null;
+}
+
 export interface Form {
+  languages: string[];
+  translations: Translation[];
+  translationSummary: { complete: string[]; unreviewed: string[] };
   id: string;
   name: string;
   preset: string;
