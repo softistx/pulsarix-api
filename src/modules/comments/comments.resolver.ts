@@ -19,6 +19,8 @@ export const commentsResolvers: Resolvers = {
   },
   Comment: {
     id: (comment) => comment.id,
+    format: (comment) =>
+      isClientEntry(comment) ? "plain" : (comment.format ?? "plain"),
     issueId: (comment) => comment.issueId.toHexString(),
     source: (comment) => (isClientEntry(comment) ? "CLIENT" : "TEAM"),
     reportId: (comment) => (isClientEntry(comment) ? comment.reportId : null),

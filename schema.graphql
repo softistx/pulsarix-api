@@ -202,6 +202,8 @@ enum ActivityVerb {
 
 input AddCommentInput {
   body: String! @constraint(minLength: 1, maxLength: 20000)
+  """Default `plain`."""
+  format: TextFormat
   """Default false."""
   public: Boolean
 }
@@ -974,9 +976,10 @@ input CloseSprintInput {
 }
 
 """
-A comment on an issue. `body` is rich text with the `@[Label](id)` markers of
-the mention input; `mentionIds` are the members they name, checked by the
-server.
+A comment on an issue. `body` is plain text or Markdown (`format` says which)
+with the `@[Label](id)` markers of the mention input; `mentionIds` are the
+members they name, checked by the server. A reporter reads a public one as
+plain text, without the marks and the ids.
 """
 type Comment {
   """The member who wrote it; null for a `CLIENT` entry."""
@@ -985,6 +988,8 @@ type Comment {
   createdAt: DateTime!
   """When the body or the flag was last changed; null if never."""
   editedAt: DateTime
+  """How `body` is written; a `CLIENT` entry is always `plain`."""
+  format: TextFormat!
   id: ID!
   issueId: ID!
   """The members the body mentions, in order of appearance."""
@@ -1286,6 +1291,8 @@ scalar Duration @specifiedBy(url: "https://www.iso.org/iso-8601-date-and-time-fo
 """A field left out stays as it is."""
 input EditCommentInput {
   body: String @constraint(minLength: 1, maxLength: 20000)
+  """The format of the new `body`; left out, it stays as it is."""
+  format: TextFormat
   public: Boolean
 }
 

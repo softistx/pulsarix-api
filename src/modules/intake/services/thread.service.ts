@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { withoutMarkers } from "../../comments/public";
+import { readableText } from "../../comments/public";
 import { reportNotFound } from "../intake.errors";
 import type { ClientReportDocument } from "../models";
 import { publicCommentsOf } from "./replies.service";
@@ -99,7 +99,7 @@ export async function readThread(
       order: reply.id,
       id: reply.id,
       from: "team" as const,
-      body: withoutMarkers(reply.body),
+      body: readableText(reply),
       at: reply.createdAt,
       files: [],
     })),

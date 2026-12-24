@@ -1,5 +1,4 @@
 import type { ObjectId } from "mongodb";
-import type { ModuleMongo } from "../../config/db";
 import {
   type AfterCommit,
   runAfterCommit,
@@ -17,23 +16,14 @@ import {
 } from "./comments.errors";
 import type { CommentDocument } from "./comments.model";
 import { type CommentEntry, mergedEntries } from "./comments.sources";
+import type {
+  CommentInput,
+  CommentsMongo,
+  EditCommentInput,
+  IsMember,
+} from "./comments.types";
 import { type CommentChange, commentChanged } from "./comments.usage";
 import { mentionedIds } from "./comments.utils";
-
-export type CommentsMongo = ModuleMongo<"comments">;
-
-// Whether an account is a member of the organisation.
-export type IsMember = (accountId: string) => Promise<boolean>;
-
-export interface CommentInput {
-  body: string;
-  public?: boolean | null;
-}
-
-export interface EditCommentInput {
-  body?: string | null;
-  public?: boolean | null;
-}
 
 export const MAX_PAGE = 100;
 
@@ -175,6 +165,7 @@ export class CommentsService {
         issueId: issue,
         authorId: this.viewerId,
         ...resolved,
+        ...(input.format && { format: input.format }),
         public: input.public ?? false,
         editedAt: null,
       });
@@ -192,7 +183,8 @@ export class CommentsService {
     return found;
   }
 
-  // A field left out stays as it is. A changed body is checked again.
+  // A field left out stays as it is. A changed body is checked again, and only
+  // then does `format` count.
   async edit(
     id: string,
     input: EditCommentInput,
@@ -223,6 +215,7 @@ export class CommentsService {
       await this.writable(tx, current.issueId);
       const edited = await tx.db.comments.update(current._id, {
         ...resolved,
+        ...(resolved && input.format && { format: input.format }),
         ...(input.public !== undefined &&
           input.public !== null && { public: input.public }),
         ...((resolved ||

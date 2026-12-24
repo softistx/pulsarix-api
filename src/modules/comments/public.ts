@@ -2,6 +2,7 @@
 
 export { commentNotFound, commentNotYours } from "./comments.errors";
 export type { CommentDocument } from "./comments.model";
+export { readableText } from "./comments.rules";
 export { CommentsService } from "./comments.service";
 export {
   type ClientEntry,
@@ -14,4 +15,3 @@ export {
   type CommentChangeHandler,
   registerCommentChange,
 } from "./comments.usage";
-export { withoutMarkers } from "./comments.utils";
