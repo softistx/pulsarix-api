@@ -1,7 +1,7 @@
 import { listUnsubscribe } from "@softistx/mail";
 import { ObjectId } from "mongodb";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
-import { withoutMarkers } from "../../comments/public";
+import { readableText } from "../../comments/public";
 import { reporterMail } from "../intake.mail";
 import type {
   IntakeMongo,
@@ -19,7 +19,7 @@ import {
   wantsMail,
 } from "../utils/mail.utils";
 import { publicStateOf } from "./public-state.service";
-import { repliesOf } from "./replies.service";
+import { type PublicReply, repliesOf } from "./replies.service";
 
 // The most replies one e-mail reads out; the rest are counted.
 export const MAIL_LISTED = 5;
@@ -98,7 +98,7 @@ async function mailOf(
   mongo: IntakeMongo,
   report: ClientReportDocument,
   what: {
-    replies: Array<{ body: string }>;
+    replies: PublicReply[];
     state: Awaited<ReturnType<typeof publicStateOf>>;
     changed: boolean;
     unsubscribe: string;
@@ -123,9 +123,7 @@ async function mailOf(
     locale: report.locale,
     projectName: project?.name ?? "pulsarix",
     replies: identified
-      ? replies
-          .slice(0, MAIL_LISTED)
-          .map((reply) => clip(withoutMarkers(reply.body)))
+      ? replies.slice(0, MAIL_LISTED).map((reply) => clip(readableText(reply)))
       : [],
     replyCount: replies.length,
     state: changed ? state : null,

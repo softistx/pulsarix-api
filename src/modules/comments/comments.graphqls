@@ -1,7 +1,8 @@
 """
-A comment on an issue. `body` is rich text with the `@[Label](id)` markers of
-the mention input; `mentionIds` are the members they name, checked by the
-server.
+A comment on an issue. `body` is plain text or Markdown (`format` says which)
+with the `@[Label](id)` markers of the mention input; `mentionIds` are the
+members they name, checked by the server. A reporter reads a public one as
+plain text, without the marks and the ids.
 """
 type Comment {
   id: ID!
@@ -9,6 +10,8 @@ type Comment {
   "The member who wrote it; null for a `CLIENT` entry."
   authorId: ID
   body: String!
+  "How `body` is written; a `CLIENT` entry is always `plain`."
+  format: TextFormat!
   "The members the body mentions, in order of appearance."
   mentionIds: [ID!]!
   "A reply the tracking page of a client report shows. Never true for a `CLIENT` entry."
@@ -43,6 +46,8 @@ type CommentConnection {
 
 input AddCommentInput {
   body: String! @constraint(minLength: 1, maxLength: 20000)
+  "Default `plain`."
+  format: TextFormat
   "Default false."
   public: Boolean
 }
@@ -50,6 +55,8 @@ input AddCommentInput {
 "A field left out stays as it is."
 input EditCommentInput {
   body: String @constraint(minLength: 1, maxLength: 20000)
+  "The format of the new `body`; left out, it stays as it is."
+  format: TextFormat
   public: Boolean
 }
 

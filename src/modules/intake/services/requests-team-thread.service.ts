@@ -3,7 +3,7 @@ import { runAfterCommit } from "../../../core/shared/after-commit";
 import { exhausted } from "../../../core/shared/errors";
 import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
 import { retryWriteConflicts } from "../../../core/shared/locked";
-import { withoutMarkers } from "../../comments/public";
+import { readableText } from "../../comments/public";
 import {
   reportNotFound,
   reportWrongProject,
@@ -87,7 +87,7 @@ export async function teamThread(
     ...comments.map((comment) => ({
       id: comment.id,
       source: "ISSUE_COMMENT" as const,
-      body: withoutMarkers(comment.body),
+      body: readableText(comment),
       at: comment.createdAt,
       authorId: comment.authorId,
       issueId: comment.issueId,

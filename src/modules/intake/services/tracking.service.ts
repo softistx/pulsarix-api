@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { withoutMarkers } from "../../comments/public";
+import { readableText } from "../../comments/public";
 import type { PublicState } from "../../projects/public";
 import { fileNotFound, reportNotFound } from "../intake.errors";
 import { TRACKING_FILES_PATH } from "../intake.http";
@@ -132,7 +132,7 @@ export async function trackedStatus(
     createdAt: report.createdAt,
     replies: replies.map((reply) => ({
       at: reply.createdAt,
-      body: withoutMarkers(reply.body),
+      body: readableText(reply),
     })),
     files: files.map((file) => ({
       id: file.id,

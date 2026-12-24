@@ -1,6 +1,6 @@
 import { type AuthApp, memberWith, ownerWithOrganisation } from "~/auth";
 
-export const fields = `id issueId authorId body mentionIds public editedAt`;
+export const fields = `id issueId authorId body format mentionIds public editedAt`;
 export const CreateProject = `mutation($input: CreateProjectInput!) {
   createProject(input: $input) { id }
 }`;
@@ -26,6 +26,7 @@ export interface Comment {
   issueId: string;
   authorId: string;
   body: string;
+  format: "plain" | "markdown";
   mentionIds: string[];
   public: boolean;
   editedAt: string | null;

@@ -1,3 +1,4 @@
+import type { TextFormat } from "../../issues/public";
 import type { ClientReportDocument } from "../models";
 import { publicCommentsFilter } from "../utils/replies.utils";
 import { linksOf } from "./linked-reports.service";
@@ -10,6 +11,8 @@ import type { IntakeMongo } from "./submit.service";
 export interface PublicReply {
   id: string;
   body: string;
+  // A comment may be markdown; a reply written on the request page is plain.
+  format: TextFormat;
   createdAt: Date;
   // The team member who wrote it, and the issue a comment is on (null for a
   // reply written on the request's page).
@@ -35,6 +38,7 @@ export async function publicCommentsOf(
   return comments.map((comment) => ({
     id: comment.id,
     body: comment.body,
+    format: comment.format ?? "plain",
     createdAt: comment.createdAt,
     authorId: comment.authorId,
     issueId: comment.issueId.toHexString(),
@@ -67,6 +71,7 @@ export async function repliesOf(
     ...messages.map((message) => ({
       id: message.id,
       body: message.body,
+      format: "plain" as const,
       createdAt: message.createdAt,
       authorId: message.authorId,
       issueId: null,
