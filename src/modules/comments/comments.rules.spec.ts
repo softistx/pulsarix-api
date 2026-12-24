@@ -70,4 +70,8 @@ describe("readable text of a markdown comment", () => {
       "see @Ada (https://a.test)",
     );
   });
+
+  test("markdown that shows nothing stays as typed", () => {
+    expect(md("---")).toBe("---");
+  });
 });

@@ -52,12 +52,14 @@ function markdownAsText(body: string): string {
 }
 
 // A comment's body as someone who must see neither markdown marks nor the ids
-// of mentions reads it.
+// of mentions reads it. Markdown that shows nothing (a lone rule) is kept as
+// typed, rather than an empty reply.
 export function readableText(comment: {
   body: string;
   format?: TextFormat | undefined;
 }): string {
   return withoutMarkers(
-    comment.format === "markdown" ? markdownAsText(comment.body) : comment.body,
+    (comment.format === "markdown" && markdownAsText(comment.body)) ||
+      comment.body,
   );
 }
