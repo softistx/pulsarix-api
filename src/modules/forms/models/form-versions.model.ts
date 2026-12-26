@@ -16,7 +16,6 @@ export const formVersions = defineCollection({
   schema: z.object({
     _id: id(),
     formId: objectId(),
-    projectId: objectId(),
     number: z.number().int().min(1),
     definition: formDefinition,
     // The texts of the definition that were automatic ones.

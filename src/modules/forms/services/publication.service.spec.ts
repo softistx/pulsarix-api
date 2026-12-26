@@ -5,101 +5,81 @@ import { codeOf, type GraphQLFailure } from "~/http";
 
 const kit = authApp();
 
-const CREATE_FIELD_MUTATION = `mutation($input: CreateCustomFieldInput!) {
-  createCustomField(input: $input) { id }
-}`;
 const FIELDS_QUERY = `query($key: String!) {
-  project(key: $key) { fields(includeArchived: true) { id name kind types } }
+  project(key: $key) { fields(includeArchived: true) { id } }
+}`;
+const LINKS_QUERY = `query($id: ID!) {
+  form(id: $id) { links { project { id key } } }
 }`;
 
-interface Field {
-  id: string;
-  name: string;
-  kind: string;
-  types: string[];
-}
-
-const custom = (id: string, label: string, newField: object) => ({
+const custom = (id: string, label: string, extra: object) => ({
   id,
   source: "custom",
   labels: en(label),
-  newField,
+  ...extra,
 });
 const issuesOf = (result: { errors?: readonly GraphQLFailure[] }) =>
   result.errors?.[0]?.extensions?.fields?.map((f) => f.path);
 
 async function setup() {
   const context = await withForms(kit);
-  const { asOwner, project } = context;
-  const fields = async () =>
-    (
-      await asOwner.call<{ project: { fields: Field[] } }>(FIELDS_QUERY, {
-        key: project.key,
-      })
-    ).project.fields;
-  const addField = async (name: string, kind: string) =>
-    (
-      await asOwner.call<{ createCustomField: { id: string } }>(
-        CREATE_FIELD_MUTATION,
-        { input: { projectId: project.id, name, kind } },
-      )
-    ).createCustomField.id;
   const drafted = async (...extra: object[]) => {
     const form = await context.create("One");
     const saved = await context.save(form, definitionInput(...extra));
     return saved.data?.saveFormDraft as Form;
   };
-  return { ...context, fields, addField, drafted };
+  return { ...context, drafted };
 }
 
 describe("publishing a form", () => {
-  test("creates the missing fields, reuses one, and freezes them", async () => {
-    const { drafted, addField, fields, publish } = await setup();
-    const steps = await addField("Steps", "text");
-    const form = await drafted(custom("steps", "steps", { kind: "text" }), {
-      ...custom("env", "Environment", {
+  test("freezes the questions and creates no project field", async () => {
+    const { drafted, publish, asOwner, project, link } = await setup();
+    const form = await drafted(
+      custom("steps", "steps", { kind: "text" }),
+      custom("env", "Environment", {
         kind: "singleChoice",
         options: [{ id: "latest", label: "Latest" }],
+        optionLabels: [{ id: "latest", labels: en("Newest") }],
       }),
-      optionLabels: [{ id: "latest", labels: en("Newest") }],
-    });
-    const published = (await publish(form)).data?.publishForm as Form;
-    const project = await fields();
-    expect(project.map((f) => [f.name, f.types])).toEqual([
-      ["Steps", []],
-      ["Environment", []],
-    ]);
-    const [, first, second] = fieldsOf(published.draft);
-    expect(first).toMatchObject({ customFieldId: steps, newField: null });
-    expect(second?.customFieldId).toBe(project[1]?.id ?? "");
-    const version = published.published;
-    expect(version?.number).toBe(1);
-    const frozen = fieldsOf(version?.definition ?? published.draft)[2];
-    expect(frozen?.customField).toMatchObject({ name: "Environment" });
-    expect(frozen?.optionLabels[0]?.id).toBe(
-      frozen?.customField?.options[0]?.id ?? "",
     );
+    await link(form.id);
+    const published = (await publish(form)).data?.publishForm as Form;
+    expect(published.published?.number).toBe(1);
+    const frozen = fieldsOf(published.published?.definition ?? form.draft)[2];
+    expect(frozen).toMatchObject({
+      kind: "singleChoice",
+      options: [{ id: "latest", label: "Latest" }],
+    });
     expect(published.unpublishedChanges).toBe(false);
     const again = (await publish(published)).data?.publishForm;
     expect(again?.published?.number).toBe(2);
-    expect(await fields()).toHaveLength(2);
+    const fields = await asOwner.call<{ project: { fields: unknown[] } }>(
+      FIELDS_QUERY,
+      { key: project.key },
+    );
+    expect(fields.project.fields).toEqual([]);
+    // The projects a publication reaches can be named before confirming it.
+    expect(
+      await asOwner.call<object>(LINKS_QUERY, { id: form.id }),
+    ).toMatchObject({
+      form: { links: [{ project: { id: project.id, key: project.key } }] },
+    });
   });
 
-  test("returns every problem and creates nothing", async () => {
-    const { drafted, addField, fields, publish, read } = await setup();
-    await addField("Count", "number");
+  test("returns every problem and publishes nothing", async () => {
+    const { drafted, publish, read } = await setup();
     const form = await drafted(
-      custom("new", "Browser", { kind: "text" }),
-      custom("count", "count", { kind: "text" }),
+      custom("new", "Browser", {}),
+      custom("env", "Environment", { kind: "singleChoice" }),
       { id: "email", source: "email" },
     );
     const refused = await publish(form);
     expect(codeOf(refused)).toBe("validation.errors.invalid-input");
     expect(issuesOf(refused)).toEqual([
       "fields.email.labels",
-      "fields.count.newField.name",
+      "fields.new.kind",
+      "fields.env.options",
     ]);
-    expect(await fields()).toHaveLength(1);
     expect((await read(form.id)).published).toBeNull();
   });
 

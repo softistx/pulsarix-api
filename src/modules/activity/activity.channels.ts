@@ -186,14 +186,13 @@ export const reporterTyping = defineChannel({
 // or stopped at the cap (published by the forms worker). It names the form; the
 // reader refetches it.
 export const formTranslationsChanged = defineChannel({
-  name: "project.forms.translations",
+  name: "forms.translations",
   schema: z.object({
     organisationId: z.string(),
-    projectId: z.string(),
     formId: z.string(),
     at: z.string(),
   }),
-  key: (event) => `${event.organisationId}:${event.projectId}`,
+  key: (event) => event.organisationId,
   fallback: "local",
   onNoLocalReader: "drop",
 });

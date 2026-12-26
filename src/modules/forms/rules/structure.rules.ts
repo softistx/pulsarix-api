@@ -1,5 +1,4 @@
 import type { FieldIssue } from "../../../core/shared/errors";
-import { OBJECT_ID } from "../../../core/shared/ids";
 import type {
   FormDefinition,
   FormField,
@@ -8,7 +7,7 @@ import type {
 } from "../models";
 
 // What every saved draft must respect. A draft may be incomplete: the texts
-// and the custom fields are checked at publication (publication.rules.ts).
+// and the custom questions are checked at publication (publication.rules.ts).
 
 export const MAX_GROUPS = 8;
 export const MAX_FIELDS_PER_FORM = 30;
@@ -67,30 +66,24 @@ function choiceIssues(field: FormField, at: string): FieldIssue[] {
   ];
 }
 
-function newFieldIssues(field: FormField, at: string): FieldIssue[] {
-  const given = field.newField;
+// A custom question's own kind and options; the other sources have none.
+function questionIssues(field: FormField, at: string): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const invalid = (path: string) =>
     issues.push(issue(`${at}.${path}`, "validation.errors.invalid", field.id));
   if (field.source !== "custom") {
-    if (field.customFieldId) invalid("customFieldId");
-    if (given) invalid("newField");
+    if (field.kind) invalid("kind");
+    if (field.options.length > 0) invalid("options");
     if (field.optionLabels.length > 0) invalid("optionLabels");
     return issues;
   }
-  if (field.customFieldId && given) invalid("newField");
-  if (field.customFieldId && !OBJECT_ID.test(field.customFieldId)) {
-    invalid("customFieldId");
+  if (field.kind === "person") invalid("kind");
+  const ids = field.options.map((option) => option.id);
+  if (repeated(ids).size > 0 || ids.some((id) => !ID.test(id))) {
+    invalid("options");
   }
-  if (given?.kind === "person") invalid("newField.kind");
-  if ((given?.name?.length ?? 0) > SHORT) {
-    issues.push(tooLong(`${at}.newField.name`, SHORT, field.id));
-  }
-  if (repeated(given?.options.map((o) => o.id) ?? []).size > 0) {
-    invalid("newField.options");
-  }
-  if (given?.options.some((option) => option.label.length > SHORT)) {
-    issues.push(tooLong(`${at}.newField.options`, SHORT, field.id));
+  if (field.options.some((option) => option.label.length > SHORT)) {
+    issues.push(tooLong(`${at}.options`, SHORT, field.id));
   }
   return issues;
 }
@@ -134,7 +127,7 @@ function fieldIssues(field: FormField, group: FormGroup): FieldIssue[] {
       long(option.labels, SHORT, `${at}.optionLabels.${option.id}`, field.id),
     ),
     ...choiceIssues(field, at),
-    ...newFieldIssues(field, at),
+    ...questionIssues(field, at),
   ];
 }
 
@@ -153,7 +146,7 @@ function groupIssues(group: FormGroup): FieldIssue[] {
   ];
 }
 
-// The fields together: unique ids, sources, keys and project fields.
+// The fields together: unique ids, sources and keys.
 function setIssues(fields: FormField[]): FieldIssue[] {
   const twice = (keyOf: (field: FormField) => string | null, path: string) => {
     const found = repeated(fields.flatMap((field) => keyOf(field) ?? []));
@@ -168,7 +161,6 @@ function setIssues(fields: FormField[]): FieldIssue[] {
     ...twice((f) => f.id, "id"),
     ...twice((f) => (f.source === "custom" ? null : f.source), "source"),
     ...twice((f) => f.hostKey, "hostKey"),
-    ...twice((f) => f.customFieldId, "customFieldId"),
     ...(fields.some((f) => f.source === "title")
       ? []
       : [issue("groups", "forms.errors.title-field")]),

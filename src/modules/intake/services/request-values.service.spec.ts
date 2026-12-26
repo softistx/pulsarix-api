@@ -71,9 +71,12 @@ async function world() {
 
 describe("the values suggested from a request", () => {
   test("are its answers, hidden and host-sent ones too", async () => {
-    const { suggested, fields, red } = await world();
+    const { suggested, fields, fieldRed } = await world();
     expect(await suggested()).toMatchObject([
-      { issueTypes: [], value: { fieldId: fields.team.id, optionIds: [red] } },
+      {
+        issueTypes: [],
+        value: { fieldId: fields.team.id, optionIds: [fieldRed] },
+      },
       { value: { fieldId: fields.seats.id, number: 12 } },
       {
         value: {
@@ -135,16 +138,16 @@ describe("the values suggested from a request", () => {
 
 describe("the field values of the issues made from a request", () => {
   test("are stored on each, and recorded at its creation", async () => {
-    const { kit, create, fields, red } = await world();
+    const { kit, create, fields, fieldRed } = await world();
     const [made] = await create({
       title: "With values",
       fields: [
-        { fieldId: fields.team.id, value: { optionIds: [red] } },
+        { fieldId: fields.team.id, value: { optionIds: [fieldRed] } },
         { fieldId: fields.seats.id, value: { number: 3 } },
       ],
     });
     expect(made?.fields).toMatchObject([
-      { fieldId: fields.team.id, optionIds: [red] },
+      { fieldId: fields.team.id, optionIds: [fieldRed] },
       { fieldId: fields.seats.id, number: 3 },
     ]);
     const { activity } = await kit.asOwner.call<{
@@ -164,13 +167,13 @@ describe("the field values of the issues made from a request", () => {
   });
 
   test("refused at its path, nothing is created", async () => {
-    const { kit, id, fields, red, count } = await world();
+    const { kit, id, fields, fieldRed, count } = await world();
     await kit.asOwner.call(UpdateField, {
       id: fields.seats.id,
       projectId: kit.project.id,
       input: { types: ["bug"] },
     });
-    const team = { fieldId: fields.team.id, value: { optionIds: [red] } };
+    const team = { fieldId: fields.team.id, value: { optionIds: [fieldRed] } };
     const seats = { fieldId: fields.seats.id, value: { number: 3 } };
     const gone = { fieldId: "0".repeat(24), value: { text: "x" } };
     const cases = [

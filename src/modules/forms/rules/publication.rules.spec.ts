@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { group, predefined } from "./preset-fields.rules";
+import { custom, group, predefined } from "./preset-fields.rules";
 import { presetDefinition } from "./presets.rules";
 import { publicationIssues, textIn } from "./publication.rules";
 
@@ -20,6 +20,27 @@ describe("publicationIssues", () => {
     expect(publicationIssues(form, "en").map((i) => i.path)).toEqual([
       "title",
       "fields.title.labels",
+    ]);
+  });
+
+  test("a custom question says what it is answered with", () => {
+    const labels = [{ language: "en" as const, label: "Team" }];
+    const title = predefined("title", { labels });
+    const form = {
+      title: labels,
+      intro: [],
+      thanks: [],
+      groups: [
+        group("main", [
+          title,
+          custom("none", labels, { kind: null }),
+          custom("empty", labels, { kind: "multiChoice" }),
+        ]),
+      ],
+    };
+    expect(publicationIssues(form, "en").map((i) => i.path)).toEqual([
+      "fields.none.kind",
+      "fields.empty.options",
     ]);
   });
 

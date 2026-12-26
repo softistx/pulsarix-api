@@ -38,17 +38,29 @@ export async function createField(
   return createCustomField;
 }
 
+// A custom question, its kind and options its own.
 export const custom = (
   id: string,
-  customFieldId: string,
+  kind: string,
   extra: Record<string, unknown> = {},
 ) => ({
   id,
   source: "custom",
-  customFieldId,
+  kind,
   labels: en(`Your ${id}`),
   ...extra,
 });
+
+export const teamOptions = [
+  { id: "red", label: "Red", colour: "#ff0000" },
+  { id: "blue", label: "Blue", colour: "#0000ff" },
+];
+
+export const SetMappings = `mutation($projectId: ID!, $formId: ID!, $mappings: [FormMappingInput!]!) {
+  setFormMappings(projectId: $projectId, formId: $formId, mappings: $mappings) {
+    id
+  }
+}`;
 
 export const predefined = (
   source: string,
@@ -71,16 +83,35 @@ export async function sendingKit(extra: object[] = []) {
   const forms = formsOf(kit);
   const form = await forms.published(
     "Report",
-    custom("team", team.id, { required: true }),
-    custom("seats", seats.id),
-    custom("since", since.id),
-    custom("plan", plan.id, { hidden: true, hostKey: "plan" }),
+    custom("team", "singleChoice", { required: true, options: teamOptions }),
+    custom("seats", "number"),
+    custom("since", "date"),
+    custom("plan", "text", { hidden: true, hostKey: "plan" }),
     ...extra,
   );
+  const fieldRed = team.options[0]?.id as string;
+  const fieldBlue = team.options[1]?.id as string;
+  await kit.asOwner.call(SetMappings, {
+    projectId: kit.project.id,
+    formId: form.id,
+    mappings: [
+      {
+        questionId: "team",
+        customFieldId: team.id,
+        options: [
+          { optionId: "red", fieldOptionId: fieldRed },
+          { optionId: "blue", fieldOptionId: fieldBlue },
+        ],
+      },
+      { questionId: "seats", customFieldId: seats.id },
+      { questionId: "since", customFieldId: since.id },
+      { questionId: "plan", customFieldId: plan.id },
+    ],
+  });
   await giveForm(kit, form.id);
   const versionId = form.published.id;
-  const red = team.options[0]?.id as string;
-  const blue = team.options[1]?.id as string;
+  const red = "red";
+  const blue = "blue";
   const clearIp = () =>
     (
       kit.limits as unknown as { intakeIpKey: { counts: Map<string, number> } }
@@ -123,6 +154,8 @@ export async function sendingKit(extra: object[] = []) {
     forms,
     form,
     fields: { team, seats, since, plan },
+    fieldRed,
+    fieldBlue,
     versionId,
     red,
     blue,

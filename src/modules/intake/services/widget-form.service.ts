@@ -1,4 +1,4 @@
-import { type FieldsMongo, projectFields } from "../../fields/public";
+import { type FormsMongo, offeredForm } from "../../forms/public";
 import type { Caller, IntakeMongo, WidgetConfig } from "../intake.types";
 import type { WidgetKeyDocument } from "../models";
 import { type PublicFormContent, publicForm } from "../rules/widget-form.rules";
@@ -21,17 +21,18 @@ async function shownForm(
   asked: Caller["language"],
 ): Promise<PublicForm | null> {
   if (!key.formId) return null;
-  const form = await mongo.db.forms.findById(key.formId);
-  if (!form?.publishedVersionId || !form.projectId.equals(key.projectId)) {
-    return null;
-  }
+  const form = await offeredForm(
+    mongo as FormsMongo,
+    key.projectId,
+    key.formId,
+  );
+  if (!form?.publishedVersionId) return null;
   const version = await mongo.db.formVersions.findById(form.publishedVersionId);
   if (!version) return null;
-  const content = publicForm(
-    version.definition,
-    await projectFields(mongo as FieldsMongo, key.projectId),
-    { asked, main: form.mainLanguage },
-  );
+  const content = publicForm(version.definition, {
+    asked,
+    main: form.mainLanguage,
+  });
   return { ...content, formVersionId: version.id };
 }
 

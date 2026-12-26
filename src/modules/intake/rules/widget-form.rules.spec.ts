@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
-import type { CustomFieldDocument } from "../../fields/public";
 import type { FormDefinition, FormField } from "../../forms/public";
 import { publicForm } from "./widget-form.rules";
 
@@ -16,9 +15,8 @@ const field = (
 ): FormField => ({
   id,
   source,
-  customFieldId: null,
-  newField: null,
-  customField: null,
+  kind: null,
+  options: [],
   labels: [],
   helps: [],
   required: false,
@@ -31,23 +29,14 @@ const field = (
   ...extra,
 });
 
-const [red, blue] = [new ObjectId(), new ObjectId()];
+const [red, blue] = [new ObjectId(), new ObjectId()].map((id) =>
+  id.toHexString(),
+) as [string, string];
 
-const projectField = (
-  id: string,
-  extra: Record<string, unknown> = {},
-): CustomFieldDocument =>
-  ({
-    id,
-    name: "Team",
-    kind: "singleChoice",
-    options: [
-      { id: red, label: "Red", colour: "#ff0000" },
-      { id: blue, label: "Blue", colour: "#0000ff" },
-    ],
-    archivedAt: null,
-    ...extra,
-  }) as unknown as CustomFieldDocument;
+const teamOptions = [
+  { id: red, label: "Red", colour: "#ff0000" },
+  { id: blue, label: "Blue", colour: "#0000ff" },
+];
 
 const definition = (...fields: FormField[]): FormDefinition => ({
   title: text("Contact", "Contact"),
@@ -56,15 +45,10 @@ const definition = (...fields: FormField[]): FormDefinition => ({
   groups: [{ id: "g", title: [], help: [], types: [], fields }],
 });
 
-const fieldsOf = (
-  given: FormField[],
-  projectFields: CustomFieldDocument[] = [],
-  asked: "en" | "fr" = "fr",
-) =>
-  publicForm(definition(...given), projectFields, {
-    asked,
-    main: "en",
-  }).groups.flatMap((group) => group.fields);
+const fieldsOf = (given: FormField[], asked: "en" | "fr" = "fr") =>
+  publicForm(definition(...given), { asked, main: "en" }).groups.flatMap(
+    (group) => group.fields,
+  );
 
 describe("the form the widget reads", () => {
   test("texts in the language asked, else the main one", () => {
@@ -76,7 +60,6 @@ describe("the form the widget reads", () => {
           hostKey: "subject",
         }),
       ),
-      [],
       { asked: "fr", main: "en" },
     );
     expect(form).toMatchObject({
@@ -122,40 +105,37 @@ describe("the form the widget reads", () => {
     ]);
   });
 
-  test("a custom field is its project field today, under the form's labels", () => {
-    const [team] = fieldsOf(
-      [
-        field("team", "custom", {
-          customFieldId: "f1",
-          optionLabels: [
-            { id: red.toHexString(), labels: text("Crimson", "Carmin") },
-            { id: new ObjectId().toHexString(), labels: text("Gone") },
-          ],
-        }),
-      ],
-      [projectField("f1")],
-    );
-    expect(team).toMatchObject({ kind: "singleChoice", label: "Team" });
+  test("a custom question gives its own options, under the form's labels", () => {
+    const [team] = fieldsOf([
+      field("team", "custom", {
+        kind: "singleChoice",
+        options: teamOptions,
+        labels: text("Team", "Équipe"),
+        optionLabels: [
+          { id: red, labels: text("Crimson", "Carmin") },
+          { id: new ObjectId().toHexString(), labels: text("Gone") },
+        ],
+      }),
+    ]);
+    expect(team).toMatchObject({ kind: "singleChoice", label: "Équipe" });
     expect(team?.choices).toEqual([
-      { id: red.toHexString(), label: "Carmin", colour: "#ff0000" },
-      { id: blue.toHexString(), label: "Blue", colour: "#0000ff" },
+      { id: red, label: "Carmin", colour: "#ff0000" },
+      { id: blue, label: "Blue", colour: "#0000ff" },
     ]);
   });
 
   test("leaves out what cannot be asked, and the groups emptied by it", () => {
-    const custom = (id: string) =>
-      field(id, "custom", { customFieldId: id, labels: text(id) });
-    const projectFields = [
-      projectField("archived", { archivedAt: new Date() }),
-      projectField("person", { kind: "person" }),
-      projectField("empty", { options: [] }),
-      projectField("kept", { kind: "text", options: [] }),
+    const custom = (id: string, kind: FormField["kind"]) =>
+      field(id, "custom", { kind, labels: text(id) });
+    const gone = [
+      custom("unknown", null),
+      custom("person", "person"),
+      custom("empty", "singleChoice"),
     ];
-    const gone = ["archived", "missing", "person", "empty"].map(custom);
     expect(
-      fieldsOf([...gone, custom("kept")], projectFields).map((f) => f.id),
+      fieldsOf([...gone, custom("kept", "text")]).map((f) => f.id),
     ).toEqual(["kept"]);
-    const emptied = publicForm(definition(...gone), projectFields, {
+    const emptied = publicForm(definition(...gone), {
       asked: "en",
       main: "en",
     });

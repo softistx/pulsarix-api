@@ -18,16 +18,22 @@ export const formPreset = z.enum([
 ]);
 export type FormPreset = z.infer<typeof formPreset>;
 
-// A project's form: the draft being edited, and the version published from it.
-// `nameKey` is the name folded for case and accents, unique in the project.
+// How a request sent with the form is treated: a ticket to work on, or a
+// simple request answered without issues.
+export const formProcessing = z.enum(["ticket", "request"]);
+export type FormProcessing = z.infer<typeof formProcessing>;
+
+// The organisation's form: the draft being edited, and the version published
+// from it. `nameKey` is the name folded for case and accents, unique in the
+// organisation.
 export const forms = defineCollection({
   name: "forms",
   schema: z.object({
     _id: id(),
-    projectId: objectId(),
     name: z.string().trim().min(1).max(100),
     nameKey: z.string(),
     preset: formPreset.nullable().default(null),
+    processing: formProcessing.default("ticket"),
     mainLanguage: formLanguage,
     // The languages the form is read in, the main one included.
     languages: z.array(formLanguage),
@@ -36,15 +42,20 @@ export const forms = defineCollection({
     humanSources: z.array(humanSource).default([]),
     publishedVersionId: objectId().nullable().default(null),
     publishedAt: z.date().nullable().default(null),
+    // Set when the form is archived: kept for its requests, offered nowhere.
+    archivedAt: z.date().nullable().default(null),
   }),
   timestamps: true,
   optimisticLock: true,
   actors,
   indexes: [
     {
-      key: { projectId: 1, nameKey: 1 },
+      key: { nameKey: 1 },
       unique: true,
-      name: "forms_projectIdNameKeyUnique",
+      // The index is synced before the migration renames the forms that
+      // shared a name across projects: those still have no `processing`.
+      partialFilterExpression: { processing: { $exists: true } },
+      name: "forms_nameKeyUnique",
     },
   ],
 });

@@ -1,6 +1,5 @@
 import { GraphQLError } from "graphql";
 import type { GlossaryEntry, GlossaryRequest } from "../../glossary/public";
-import { isProjectArchived } from "../../projects/public";
 import type { FormsMongo } from "../forms.registry";
 import { entriesOf } from "../forms.translation-records";
 import type {
@@ -22,7 +21,6 @@ import { TranslationUsageService } from "./translation-usage.service";
 
 export interface TranslationJob {
   formId: string;
-  projectId: string;
 }
 
 export interface TranslationJobDeps {
@@ -60,16 +58,10 @@ export class TranslationJobService {
     }
   }
 
-  // Null when nothing waits, the form is gone or its project archived.
-  private async next(
-    { formId, projectId }: TranslationJob,
-    asked: Set<string>,
-  ) {
+  // Null when nothing waits, or the form is gone or archived.
+  private async next({ formId }: TranslationJob, asked: Set<string>) {
     const form = await this.mongo.db.forms.findById(formId);
-    if (!form || form.projectId.toHexString() !== projectId) return null;
-    if (await isProjectArchived(this.mongo, form.projectId)) {
-      return null;
-    }
+    if (!form || form.archivedAt) return null;
     const rows = translationsOf(form, await entriesOf(this.mongo, form._id));
     return nextBatch(form.draft, form.mainLanguage, rows, asked);
   }
@@ -124,7 +116,7 @@ export class TranslationJobService {
     }
   }
 
-  // A form deleted or a project archived during the call takes nothing.
+  // A form deleted or archived during the call takes nothing.
   private async store(
     job: TranslationJob,
     outcomes: ReturnType<typeof outcomesOf>,
@@ -138,7 +130,7 @@ export class TranslationJobService {
       const code = error instanceof GraphQLError && error.extensions["code"];
       if (
         code !== "forms.errors.not-found" &&
-        code !== "forms.errors.project-archived"
+        code !== "forms.errors.archived"
       ) {
         throw error;
       }

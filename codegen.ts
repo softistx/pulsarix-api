@@ -46,8 +46,9 @@ const config: CodegenConfig = {
           FormDefinition: "@/modules/forms/models#FormDefinitionDocument",
           FormGroup: "@/modules/forms/models#FormGroupDocument",
           FormField: "@/modules/forms/models#FormFieldDocument",
-          FormNewField: "@/modules/forms/models#NewFieldDocument",
-          FormCustomField: "@/modules/forms/models#CustomSnapshotDocument",
+          FormOption: "@/modules/forms/models#FormOptionDocument",
+          FormMapping: "@/modules/forms/models#FormMappingView",
+          ProjectForm: "@/modules/forms/models#ProjectFormDocument",
           FormChoice: "@/modules/forms/models#FormChoiceDocument",
           LocalizedText: "@/modules/forms/models#LocalizedTextDocument",
           AutomationRule:

@@ -7,50 +7,57 @@ const DEFINITION = `{
   groups {
     id title ${TEXTS} types
     fields {
-      id source customFieldId newField { name kind } labels ${TEXTS} types
-      required hidden hostKey customField { name kind options { id label } }
+      id source kind options { id label colour } labels ${TEXTS} types
+      required hidden hostKey
       choices { id } optionLabels { id labels ${TEXTS} }
     }
   }
 }`;
 const TRANSLATIONS = `languages translationSummary { complete unreviewed }
   translations { path language state text proposal reviewed failure }`;
-const FORM = `id projectId name preset mainLanguage version unpublishedChanges
+const FORM = `id name preset processing archivedAt mainLanguage version
+  unpublishedChanges
   ${TRANSLATIONS}
   draft ${DEFINITION} published { id number definition ${DEFINITION} }`;
 
 export const CREATE_FORM_MUTATION = `mutation($input: CreateFormInput!) {
   createForm(input: $input) { ${FORM} }
 }`;
-export const FORM_QUERY = `query($id: ID!, $projectId: ID!) {
-  form(id: $id, projectId: $projectId) { ${FORM} }
+export const FORM_QUERY = `query($id: ID!) {
+  form(id: $id) { ${FORM} }
 }`;
-export const DUPLICATE_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!, $name: String!) {
-  duplicateForm(id: $id, projectId: $projectId, name: $name) { ${FORM} }
+export const DUPLICATE_FORM_MUTATION = `mutation($id: ID!, $name: String!) {
+  duplicateForm(id: $id, name: $name) { ${FORM} }
 }`;
-export const RENAME_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!, $name: String!) {
-  renameForm(id: $id, projectId: $projectId, name: $name) { ${FORM} }
+export const RENAME_FORM_MUTATION = `mutation($id: ID!, $name: String!) {
+  renameForm(id: $id, name: $name) { ${FORM} }
 }`;
-export const SAVE_FORM_DRAFT_MUTATION = `mutation($id: ID!, $projectId: ID!, $input: SaveFormDraftInput!) {
-  saveFormDraft(id: $id, projectId: $projectId, input: $input) { ${FORM} }
+export const SAVE_FORM_DRAFT_MUTATION = `mutation($id: ID!, $input: SaveFormDraftInput!) {
+  saveFormDraft(id: $id, input: $input) { ${FORM} }
 }`;
-export const PUBLISH_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!, $version: Int) {
-  publishForm(id: $id, projectId: $projectId, version: $version) { ${FORM} }
+export const PUBLISH_FORM_MUTATION = `mutation($id: ID!, $version: Int) {
+  publishForm(id: $id, version: $version) { ${FORM} }
 }`;
-export const DISCARD_FORM_DRAFT_MUTATION = `mutation($id: ID!, $projectId: ID!) {
-  discardFormDraft(id: $id, projectId: $projectId) { ${FORM} }
+export const DISCARD_FORM_DRAFT_MUTATION = `mutation($id: ID!) {
+  discardFormDraft(id: $id) { ${FORM} }
 }`;
-export const SET_FORM_LANGUAGES_MUTATION = `mutation($id: ID!, $projectId: ID!, $languages: [Locale!]!) {
-  setFormLanguages(id: $id, projectId: $projectId, languages: $languages) { ${FORM} }
+export const SET_FORM_LANGUAGES_MUTATION = `mutation($id: ID!, $languages: [Locale!]!) {
+  setFormLanguages(id: $id, languages: $languages) { ${FORM} }
 }`;
-export const TAKE_PROPOSAL_MUTATION = `mutation($id: ID!, $projectId: ID!, $language: Locale!, $path: String!) {
-  takeFormTranslationProposal(id: $id, projectId: $projectId, language: $language, path: $path) { ${FORM} }
+export const TAKE_PROPOSAL_MUTATION = `mutation($id: ID!, $language: Locale!, $path: String!) {
+  takeFormTranslationProposal(id: $id, language: $language, path: $path) { ${FORM} }
 }`;
-export const REVIEW_TRANSLATIONS_MUTATION = `mutation($id: ID!, $projectId: ID!, $language: Locale!) {
-  reviewFormTranslations(id: $id, projectId: $projectId, language: $language) { ${FORM} }
+export const REVIEW_TRANSLATIONS_MUTATION = `mutation($id: ID!, $language: Locale!) {
+  reviewFormTranslations(id: $id, language: $language) { ${FORM} }
 }`;
-export const DELETE_FORM_MUTATION = `mutation($id: ID!, $projectId: ID!) {
-  deleteForm(id: $id, projectId: $projectId)
+export const DELETE_FORM_MUTATION = `mutation($id: ID!) {
+  deleteForm(id: $id)
+}`;
+export const ARCHIVE_FORM_MUTATION = `mutation($id: ID!) {
+  archiveForm(id: $id) { ${FORM} }
+}`;
+export const LINK_FORM_MUTATION = `mutation($projectId: ID!, $formId: ID!) {
+  linkForm(projectId: $projectId, formId: $formId) { id }
 }`;
 
 export interface Text {
@@ -61,13 +68,8 @@ export interface Text {
 export interface Field {
   id: string;
   source: string;
-  customFieldId: string | null;
-  newField: { name: string | null; kind: string } | null;
-  customField: {
-    name: string;
-    kind: string;
-    options: { id: string; label: string }[];
-  } | null;
+  kind: string | null;
+  options: { id: string; label: string; colour: string }[];
   labels: Text[];
   optionLabels: { id: string; labels: Text[] }[];
 }
@@ -94,6 +96,8 @@ export interface Form {
   id: string;
   name: string;
   preset: string;
+  processing: string;
+  archivedAt: string | null;
   mainLanguage: string;
   version: number;
   unpublishedChanges: boolean;
@@ -128,22 +132,22 @@ export async function withForms(kit: AuthApp) {
   const create = async (name: string, preset = "minimal") =>
     (
       await asOwner.call<{ createForm: Form }>(CREATE_FORM_MUTATION, {
-        input: { projectId, name, preset, mainLanguage: "en" },
+        input: { name, preset, mainLanguage: "en" },
       })
     ).createForm;
   const save = (form: Form, definition: object) =>
     asOwner.attempt<{ saveFormDraft: Form }>(SAVE_FORM_DRAFT_MUTATION, {
       id: form.id,
-      projectId,
       input: { version: form.version, definition },
     });
   const publish = (form: Pick<Form, "id">, version?: number) =>
     asOwner.attempt<{ publishForm: Form }>(PUBLISH_FORM_MUTATION, {
       id: form.id,
-      projectId,
       version,
     });
   const read = async (id: string) =>
-    (await asOwner.call<{ form: Form }>(FORM_QUERY, { id, projectId })).form;
-  return { ...context, create, save, publish, read };
+    (await asOwner.call<{ form: Form }>(FORM_QUERY, { id })).form;
+  const link = (formId: string, to = projectId) =>
+    asOwner.attempt(LINK_FORM_MUTATION, { projectId: to, formId });
+  return { ...context, create, save, publish, read, link };
 }

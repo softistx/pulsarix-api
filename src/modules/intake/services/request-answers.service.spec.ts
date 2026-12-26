@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { computeOperationCost } from "@softistx/graxia";
 import { parse } from "graphql";
 import { ObjectId } from "mongodb";
-import { createField, custom } from "~/form-sending";
+import { custom } from "~/form-sending";
 import { goodReport } from "~/intake";
 import { world } from "~/requests";
 import { formsOf, giveForm } from "~/widget-forms";
@@ -20,17 +20,11 @@ type Entry = { fieldId: string; text: string | null; date: string | null };
 async function sent() {
   const w = await world();
   const { kit } = w;
-  const fields = [
-    await createField(kit, "Order", "text"),
-    await createField(kit, "Plan", "text"),
-    await createField(kit, "Due", "date"),
-  ];
-  const [order, plan, due] = fields.map((field) => field.id);
   const form = await formsOf(kit).published(
     "Report",
-    custom("order", order as string),
-    custom("plan", plan as string, { hidden: true, hostKey: "plan" }),
-    custom("due", due as string, { hidden: true, hostKey: "due" }),
+    custom("order", "text"),
+    custom("plan", "text", { hidden: true, hostKey: "plan" }),
+    custom("due", "date", { hidden: true, hostKey: "due" }),
   );
   await giveForm(kit, form.id);
   const form3 = {

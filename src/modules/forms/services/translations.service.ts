@@ -1,6 +1,5 @@
 import { unshipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
-import { wantedProject } from "../../../core/shared/ids";
 import { isShipped } from "../../../i18n/shipped";
 import {
   formLanguageHasTexts,
@@ -9,7 +8,7 @@ import {
   formNoProposal,
 } from "../forms.errors";
 import { writingForms } from "../forms.lock";
-import { ownedForm } from "../forms.reads";
+import { writableForm } from "../forms.reads";
 import type { FormsMongo } from "../forms.registry";
 import {
   entriesOf,
@@ -32,8 +31,8 @@ export class TranslationsService {
   constructor(private readonly mongo: FormsMongo) {}
 
   // A language a person wrote in stays; a removed one's automatic texts go.
-  setLanguages(id: string, projectId: string, given: FormLanguage[]) {
-    return this.writing(id, projectId, async (tx, form) => {
+  setLanguages(id: string, given: FormLanguage[]) {
+    return this.writing(id, async (tx, form) => {
       const languages = [...new Set(given)];
       if (!languages.includes(form.mainLanguage)) throw formMainLanguage();
       const issues = languages
@@ -57,13 +56,8 @@ export class TranslationsService {
 
   // The proposal becomes the person's text: a source change then asks for a
   // review and never overwrites it.
-  takeProposal(
-    id: string,
-    projectId: string,
-    language: FormLanguage,
-    path: string,
-  ) {
-    return this.writing(id, projectId, async (tx, form) => {
+  takeProposal(id: string, language: FormLanguage, path: string) {
+    return this.writing(id, async (tx, form) => {
       const draft = structuredClone(form.draft);
       const slot = textSlots(draft).find((s) => s.path === path);
       const entry = (await entriesOf(tx, form._id)).find(
@@ -88,8 +82,8 @@ export class TranslationsService {
 
   // The form is written, and its `version` changed, only when a person's text
   // was waiting for this review.
-  review(id: string, projectId: string, language: FormLanguage) {
-    return this.writing(id, projectId, async (tx, form) => {
+  review(id: string, language: FormLanguage) {
+    return this.writing(id, async (tx, form) => {
       if (!targetsOf(form).includes(language)) throw formLanguageNotListed();
       const { entries, humanSources } = reviewedIn(
         form,
@@ -104,8 +98,8 @@ export class TranslationsService {
   }
 
   // The failed texts of one language, or of all, wait for the translator again.
-  retry(id: string, projectId: string, language: FormLanguage | null) {
-    return this.writing(id, projectId, async (tx, form) => {
+  retry(id: string, language: FormLanguage | null) {
+    return this.writing(id, async (tx, form) => {
       if (language !== null && !targetsOf(form).includes(language)) {
         throw formLanguageNotListed();
       }
@@ -117,11 +111,10 @@ export class TranslationsService {
 
   private writing(
     id: string,
-    projectId: string,
     work: (tx: FormsMongo, form: FormDocument) => Promise<FormDocument>,
   ) {
-    return writingForms(this.mongo, wantedProject(projectId), async (tx) =>
-      work(tx, await ownedForm(tx, id, projectId)),
+    return writingForms(this.mongo, async (tx) =>
+      work(tx, await writableForm(tx, id)),
     );
   }
 }

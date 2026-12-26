@@ -56,8 +56,8 @@ const bug = (main: FormLanguage): FormGroup[] => [
   group(
     "reproduce",
     [
-      custom("steps", words.label("steps"), {}, { multiline: true }),
-      custom("expected", words.label("expected"), {}, { multiline: true }),
+      custom("steps", words.label("steps"), { multiline: true }),
+      custom("expected", words.label("expected"), { multiline: true }),
       version(main),
       custom("browser", words.label("browser")),
     ],

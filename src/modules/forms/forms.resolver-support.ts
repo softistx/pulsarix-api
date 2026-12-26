@@ -1,5 +1,6 @@
 import { requirePermission, requireViewer } from "../../core/access";
 import type { Context } from "../../http/context";
+import { dataLoaders } from "../data-loaders";
 import {
   formTranslationCapReached,
   formTranslationUnavailable,
@@ -9,9 +10,11 @@ import {
   translationAvailable,
   translationSetup,
 } from "./forms.translation-setup";
-import type { FormDocument, FormLanguage } from "./models";
+import type { FormDocument, FormLanguage, ProjectFormDocument } from "./models";
+import { mappingHolds, questionsOf } from "./rules";
 import {
   FormsService,
+  LinksService,
   PublicationService,
   TranslationsService,
   TranslationUsageService,
@@ -19,7 +22,6 @@ import {
 
 interface RetryArgs {
   id: string;
-  projectId: string;
   language?: FormLanguage | null | undefined;
 }
 
@@ -31,7 +33,7 @@ export async function formsReader(ctx: Context) {
 }
 
 export async function formsManager(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
   return new FormsService(mongo);
 }
 
@@ -40,7 +42,7 @@ export async function thenTranslated(
   ctx: Context,
   write: () => Promise<FormDocument>,
 ) {
-  const { tenant } = await requirePermission(ctx, "project:manage");
+  const { tenant } = await requirePermission(ctx, "organisation:manage");
   const form = await write();
   queueTranslation(tenant._id.toHexString(), form);
   return form;
@@ -48,16 +50,16 @@ export async function thenTranslated(
 
 export async function retriedTranslations(
   ctx: Context,
-  { id, projectId, language }: RetryArgs,
+  { id, language }: RetryArgs,
 ) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
   const setup = translationSetup();
   if (!translationAvailable(setup)) throw formTranslationUnavailable();
   const usage = new TranslationUsageService(mongo);
   const { reached } = await usage.read(setup.now(), setup.monthlyCap);
   if (reached) throw formTranslationCapReached();
   return thenTranslated(ctx, () =>
-    new TranslationsService(mongo).retry(id, projectId, language ?? null),
+    new TranslationsService(mongo).retry(id, language ?? null),
   );
 }
 
@@ -68,7 +70,7 @@ export async function usageOfMonth(ctx: Context) {
 }
 
 export async function publisher(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
   return {
     publication: new PublicationService(mongo),
     by: requireViewer(ctx).id,
@@ -76,6 +78,26 @@ export async function publisher(ctx: Context) {
 }
 
 export async function translator(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
   return new TranslationsService(mongo);
+}
+
+export async function linker(ctx: Context) {
+  const { mongo } = await requirePermission(ctx, "project:manage");
+  return new LinksService(mongo);
+}
+
+// The link's mappings, each saying whether it still prefills anything.
+export async function mappingsRead(ctx: Context, link: ProjectFormDocument) {
+  if (link.mappings.length === 0) return [];
+  const loaders = dataLoaders(ctx).forms;
+  const form = await loaders.form.load(link.formId.toHexString());
+  const versionId = form?.publishedVersionId?.toHexString();
+  const published = versionId ? await loaders.version.load(versionId) : null;
+  const questions = questionsOf(published?.definition, form?.draft);
+  const fields = await loaders.fields.load(link.projectId.toHexString());
+  return link.mappings.map((mapping) => ({
+    ...mapping,
+    broken: !mappingHolds(mapping, questions, fields),
+  }));
 }

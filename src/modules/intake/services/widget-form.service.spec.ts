@@ -1,18 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { computeOperationCost } from "@softistx/graxia";
 import { parse } from "graphql";
+import { custom, teamOptions } from "~/form-sending";
 import { definitionInput, en } from "~/forms";
 import { codeOfBody, intakeKit } from "~/intake";
 import { formsOf, giveForm } from "~/widget-forms";
 import { persistedOperations } from "../graphql/public.operations";
 import { publicSchema } from "../graphql/public.schema";
-
-const CreateField = `mutation($input: CreateCustomFieldInput!) {
-  createCustomField(input: $input) { id options { id } }
-}`;
-const ArchiveField = `mutation($id: ID!, $projectId: ID!) {
-  archiveCustomField(id: $id, projectId: $projectId) { id }
-}`;
 
 interface Answer {
   form: {
@@ -52,25 +46,13 @@ describe("widgetForm", () => {
     ]);
   });
 
-  test("reads the published version, with the project field as it is now", async () => {
+  test("reads the published version, with the question's own options", async () => {
     const kit = await intakeKit();
     const forms = formsOf(kit);
-    const { createCustomField: field } = await kit.asOwner.call<{
-      createCustomField: { id: string; options: { id: string }[] };
-    }>(CreateField, {
-      input: {
-        projectId: kit.project.id,
-        name: "Team",
-        kind: "singleChoice",
-        options: [{ label: "Red", colour: "#ff0000" }],
-      },
-    });
-    const form = await forms.published("Report", {
-      id: "team",
-      source: "custom",
-      customFieldId: field.id,
-      labels: en("Your team"),
-    });
+    const form = await forms.published(
+      "Report",
+      custom("team", "singleChoice", { options: teamOptions }),
+    );
     await giveForm(kit, form.id);
     // A later draft is not shown.
     await forms.save(form, { ...definitionInput(), title: en("Draft title") });
@@ -85,17 +67,8 @@ describe("widgetForm", () => {
       id: "team",
       kind: "singleChoice",
       label: "Your team",
-      choices: [{ id: field.options[0]?.id, label: "Red", colour: "#ff0000" }],
+      choices: teamOptions,
     });
-
-    await kit.asOwner.call(ArchiveField, {
-      id: field.id,
-      projectId: kit.project.id,
-    });
-    const after = (await read(kit)).answer;
-    expect(after.form?.groups[0]?.fields.map((f) => f["id"])).toEqual([
-      "title",
-    ]);
   });
 
   test("refuses as widgetConfig does, and hides the form of a disabled key", async () => {

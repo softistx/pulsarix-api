@@ -4,8 +4,9 @@ import { formsLoaders } from "./forms.data-loader";
 import type { FormsMongo } from "./forms.registry";
 
 describe("formsLoaders", () => {
-  test("reads forms by project and versions by id, at once", async () => {
-    const [one, none, version] = [
+  test("reads forms through the links, and versions by id, at once", async () => {
+    const [one, none, version, form] = [
+      new ObjectId(),
       new ObjectId(),
       new ObjectId(),
       new ObjectId(),
@@ -19,7 +20,8 @@ describe("formsLoaders", () => {
     });
     const mongo = {
       db: {
-        forms: reading([{ name: "a", projectId: one }]),
+        projectForms: reading([{ projectId: one, formId: form }]),
+        forms: reading([{ _id: form, name: "a" }]),
         formVersions: reading([{ id: version.toHexString() }]),
       },
     } as unknown as FormsMongo;
@@ -35,6 +37,6 @@ describe("formsLoaders", () => {
       version.toHexString(),
       null,
     ]);
-    expect(reads).toBe(2);
+    expect(reads).toBe(3);
   });
 });

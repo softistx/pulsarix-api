@@ -1,5 +1,5 @@
 import { textFor } from "../../../i18n/chain";
-import type { CustomFieldDocument } from "../../fields/public";
+import { type FieldKind, isChoice } from "../../fields/public";
 import type {
   FormDefinition,
   FormField,
@@ -10,7 +10,7 @@ import type {
 import { askable, keptChoices } from "./form-askable.rules";
 
 // What the widget draws for a published version: texts in one language, custom
-// fields as their project field is today.
+// questions as the version holds them.
 
 export interface PublicFormChoice {
   id: string;
@@ -23,7 +23,7 @@ export interface PublicFormField
     FormField,
     "id" | "source" | "required" | "hidden" | "multiline" | "types" | "hostKey"
   > {
-  kind: Exclude<CustomFieldDocument["kind"], "person"> | null;
+  kind: Exclude<FieldKind, "person"> | null;
   label: string;
   help: string | null;
   choices: PublicFormChoice[];
@@ -63,40 +63,34 @@ function fixedChoices(
   });
 }
 
-// The options the project field has today, under the form's labels.
+// The question's options, under the form's labels.
 function optionChoices(
   field: FormField,
-  current: CustomFieldDocument,
   languages: Languages,
 ): PublicFormChoice[] {
   const labels = new Map(field.optionLabels.map((o) => [o.id, o.labels]));
-  return current.options.map((option) => {
-    const id = option.id.toHexString();
-    const label = said(labels.get(id) ?? [], languages) ?? option.label;
-    return { id, label, colour: option.colour };
-  });
+  return field.options.map(({ id, label, colour }) => ({
+    id,
+    label: said(labels.get(id) ?? [], languages) ?? label,
+    colour,
+  }));
 }
 
 // The field, or null when the widget cannot ask it (`askable`).
 function publicField(
   field: FormField,
-  projectFields: Map<string, CustomFieldDocument>,
   languages: Languages,
 ): PublicFormField | null {
-  if (!askable(field, projectFields)) return null;
+  if (!askable(field)) return null;
   const { id, source, required, hidden, multiline, types, hostKey } = field;
   const shared = { id, source, required, hidden, multiline, types, hostKey };
   const help = said(field.helps, languages);
   const label = said(field.labels, languages);
   if (source === "custom") {
-    const current = projectFields.get(
-      field.customFieldId ?? "",
-    ) as CustomFieldDocument;
-    const kind = current.kind as PublicFormField["kind"];
-    const choices = current.kind.endsWith("Choice")
-      ? optionChoices(field, current, languages)
-      : [];
-    return { ...shared, kind, help, label: label ?? current.name, choices };
+    const kind = field.kind as PublicFormField["kind"];
+    const choices =
+      kind && isChoice(kind) ? optionChoices(field, languages) : [];
+    return { ...shared, kind, help, label: label ?? source, choices };
   }
   const choices =
     source === "type" || source === "impact"
@@ -107,13 +101,11 @@ function publicField(
 
 export function publicForm(
   definition: FormDefinition,
-  projectFields: readonly CustomFieldDocument[],
   languages: Languages,
 ): PublicFormContent {
-  const byId = new Map(projectFields.map((one) => [one.id, one]));
   const groups = definition.groups.flatMap((group) => {
     const fields = group.fields.flatMap(
-      (field) => publicField(field, byId, languages) ?? [],
+      (field) => publicField(field, languages) ?? [],
     );
     if (fields.length === 0) return [];
     const title = said(group.title, languages);

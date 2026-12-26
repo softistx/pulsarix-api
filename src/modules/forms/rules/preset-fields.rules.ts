@@ -4,7 +4,6 @@ import type {
   FormGroup,
   FormLanguage,
   LocalizedText,
-  NewField,
 } from "../models";
 import * as words from "./preset-texts.rules";
 
@@ -16,9 +15,8 @@ type Predefined = Exclude<FormField["source"], "custom">;
 const blank = (id: string, source: FormField["source"]): FormField => ({
   id,
   source,
-  customFieldId: null,
-  newField: null,
-  customField: null,
+  kind: null,
+  options: [],
   labels: [],
   helps: [],
   required: false,
@@ -55,30 +53,25 @@ export const predefined = (
 export const custom = (
   id: string,
   labels: LocalizedText[],
-  newField: Partial<NewField> = {},
   more: Partial<FormField> = {},
 ): FormField => ({
   ...blank(id, "custom"),
   labels,
-  newField: { name: null, kind: "text", options: [], ...newField },
+  kind: "text",
   ...more,
 });
 
 // The "Version" choice, its options named in the form's main language.
 export const version = (main: FormLanguage): FormField =>
-  custom(
-    "version",
-    words.label("version"),
-    {
-      kind: "singleChoice",
-      options: words.versionOptions().map(({ id, labels }) => ({
-        id,
-        label: textFor(labels, main) ?? id,
-        colour: "#6b7280",
-      })),
-    },
-    { optionLabels: words.versionOptions() },
-  );
+  custom("version", words.label("version"), {
+    kind: "singleChoice",
+    options: words.versionOptions().map(({ id, labels }) => ({
+      id,
+      label: textFor(labels, main) ?? id,
+      colour: "#6b7280",
+    })),
+    optionLabels: words.versionOptions(),
+  });
 
 export const group = (
   id: string,

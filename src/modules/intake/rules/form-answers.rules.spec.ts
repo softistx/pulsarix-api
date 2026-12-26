@@ -7,8 +7,8 @@ const field = (source: string, patch: Partial<FormField> = {}) =>
   ({
     id: source,
     source,
-    customFieldId: null,
-    customField: null,
+    kind: null,
+    options: [],
     labels: [{ language: "en", label: source }],
     types: [],
     choices: [],
@@ -26,7 +26,6 @@ const form = (
   definition: {
     groups: [{ id: "main", title: [], types: [], fields }],
   } as unknown as FormDefinition,
-  projectFields: new Map(),
   asked: "fr",
   main: "en",
   report: { description: "", ...report } as SubmittedReport,
@@ -70,5 +69,38 @@ describe("the predefined fields of a form", () => {
     expect(issues).toMatchObject([
       { path: "type", code: "validation.errors.invalid" },
     ]);
+  });
+});
+
+describe("the custom questions of a form", () => {
+  const colours = field("custom", {
+    id: "colours",
+    kind: "multiChoice",
+    options: [
+      { id: "a", label: "Red", colour: "#ff0000" },
+      { id: "b", label: "Blue", colour: "#0000ff" },
+    ],
+    optionLabels: [{ id: "b", labels: [{ language: "fr", label: "Bleu" }] }],
+  });
+  const answered = (optionIds: string[]) =>
+    answeredForm(
+      form([colours], { answers: [{ fieldId: "colours", optionIds }] }),
+    );
+
+  test("take their own options, in their order, whatever their ids are", () => {
+    const { answers, issues } = answered(["b", "a"]);
+    expect(issues).toEqual([]);
+    expect(answers[0]).toMatchObject({
+      kind: "multiChoice",
+      options: [
+        { id: "a", label: "Red" },
+        { id: "b", label: "Bleu" },
+      ],
+    });
+  });
+
+  test("refuse an option the question does not have", () => {
+    const { issues } = answered(["gone"]);
+    expect(issues.map((issue) => issue.path)).toEqual(["answers.0"]);
   });
 });

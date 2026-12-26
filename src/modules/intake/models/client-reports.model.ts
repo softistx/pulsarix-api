@@ -113,6 +113,8 @@ export const clientReports = defineCollection({
       name: "clientReports_trackingTokenHashUnique",
     },
     { key: { issueId: 1 }, name: "clientReports_issueId" },
+    // Whether a form has requests (forms: a used form is archived, not deleted).
+    { key: { "form.formId": 1 }, name: "clientReports_formId" },
     // A reporter's own requests (the later "My requests" reads).
     {
       key: { widgetKeyId: 1, reporterKey: 1, _id: -1 },

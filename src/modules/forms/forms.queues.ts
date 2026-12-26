@@ -10,7 +10,6 @@ export const formTranslationJobs = defineQueue({
   name: "form-translations",
   schema: z.object({
     organisationId: z.string(),
-    projectId: z.string(),
     formId: z.string(),
   }),
   attempts: 5,

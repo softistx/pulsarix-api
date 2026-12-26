@@ -5,8 +5,8 @@ import { codeOf } from "~/http";
 import { intakeKit } from "~/intake";
 import { CREATE_KEY_MUTATION, formsOf, giveForm } from "~/widget-forms";
 
-const FORM_KEYS = `query($id: ID!, $projectId: ID!) {
-  form(id: $id, projectId: $projectId) { widgetKeys { id label formId } }
+const FORM_KEYS = `query($id: ID!) {
+  form(id: $id) { widgetKeys { id label formId } }
 }`;
 const Revoke = `mutation($id: ID!, $projectId: ID!) {
   revokeWidgetKey(id: $id, projectId: $projectId)
@@ -63,7 +63,7 @@ describe("the form of a widget key", () => {
     const kit = await intakeKit();
     const form = await formsOf(kit).published("Report");
     await giveForm(kit, form.id, { active: false });
-    const vars = { id: form.id, projectId: kit.project.id };
+    const vars = { id: form.id };
     const listed = await kit.asOwner.call<{
       form: { widgetKeys: object[] };
     }>(FORM_KEYS, vars);

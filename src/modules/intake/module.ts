@@ -4,14 +4,14 @@ import {
   registerCommentChange,
   registerCommentSource,
 } from "../comments/public";
-import { registerFormUsage } from "../forms/public";
+import { registerFormRequests, registerFormUsage } from "../forms/public";
 import { registerIssueChange } from "../issues/public";
 import intakeTypeDefs from "./graphql/intake.graphqls" with { type: "text" };
 import requestFormTypeDefs from "./graphql/request-form.graphqls" with {
   type: "text",
 };
 import { clientMessages } from "./intake.comments";
-import { formShownByKey } from "./intake.forms";
+import { formHasRequests, formShownByKey } from "./intake.forms";
 import {
   announceIssueChange,
   announcePublicReply,
@@ -45,8 +45,10 @@ registerCommentChange(announcePublicReply);
 registerIssueChange(announceIssueChange);
 registerCommentChange(mailPublicReply);
 registerIssueChange(mailStateChange);
-// A form a key shows cannot be deleted (intake.forms.ts).
+// A form a key shows cannot be deleted, archived or unlinked from the key's
+// project; one with requests is never deleted (intake.forms.ts).
 registerFormUsage(formShownByKey);
+registerFormRequests(formHasRequests);
 
 // The intake: widget keys with their allowed origins (core database), the
 // client reports they bring in (organisation database), the team's inbox with

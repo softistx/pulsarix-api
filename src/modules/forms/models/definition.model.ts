@@ -34,31 +34,14 @@ const option = z.object({
   label: z.string(),
   colour: z.string(),
 });
-
-// The project field a publication is to create.
-const newField = z.object({
-  name: z.string().nullable().default(null),
-  kind: fieldKind,
-  options: z.array(option).default([]),
-});
-export type NewField = z.infer<typeof newField>;
-
-// The project field as it was when a version was published, so that a request
-// sent with that version stays readable.
-const customSnapshot = z.object({
-  name: z.string(),
-  kind: fieldKind,
-  options: z.array(option).default([]),
-});
-export type CustomSnapshot = z.infer<typeof customSnapshot>;
+export type FormOption = z.infer<typeof option>;
 
 export const formField = z.object({
   id: z.string(),
   source: formSource,
-  customFieldId: z.string().nullable().default(null),
-  newField: newField.nullable().default(null),
-  // Set on a version's `custom` fields only.
-  customField: customSnapshot.nullable().default(null),
+  // A `custom` question's own answer kind and, for a choice, its options.
+  kind: fieldKind.nullable().default(null),
+  options: z.array(option).default([]),
   labels: texts,
   helps: texts,
   required: z.boolean().default(false),
@@ -70,7 +53,7 @@ export const formField = z.object({
   hostKey: z.string().nullable().default(null),
   // The kept choices of `type` and `impact`; empty is all of them.
   choices: z.array(choice).default([]),
-  // The labels of a custom field's options.
+  // The translated labels of a custom question's options.
   optionLabels: z.array(choice).default([]),
 });
 export type FormField = z.infer<typeof formField>;

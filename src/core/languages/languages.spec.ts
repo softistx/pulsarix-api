@@ -3,6 +3,7 @@ import {
   CREATE_FORM_MUTATION,
   FORM_QUERY,
   type Form,
+  LINK_FORM_MUTATION,
   PUBLISH_FORM_MUTATION,
   SAVE_FORM_DRAFT_MUTATION,
   type Text,
@@ -76,12 +77,10 @@ describe("a language added in the database", () => {
   test("a form is created, published and read in it, and a report keeps it", async () => {
     const kit = await intakeKit();
     const { asOwner, project } = kit;
-    const projectId = project.id;
     const { createForm } = await asOwner.call<{ createForm: Form }>(
       CREATE_FORM_MUTATION,
       {
         input: {
-          projectId,
           name: "Informe",
           preset: "minimal",
           mainLanguage: "es",
@@ -96,7 +95,6 @@ describe("a language added in the database", () => {
       SAVE_FORM_DRAFT_MUTATION,
       {
         id: createForm.id,
-        projectId,
         input: {
           version: createForm.version,
           definition: definition("Contacto"),
@@ -105,7 +103,10 @@ describe("a language added in the database", () => {
     );
     await asOwner.call(PUBLISH_FORM_MUTATION, {
       id: saveFormDraft.id,
-      projectId,
+    });
+    await asOwner.call(LINK_FORM_MUTATION, {
+      projectId: project.id,
+      formId: createForm.id,
     });
     await giveForm(kit, createForm.id);
     const { body } = await kit.op(
@@ -137,7 +138,6 @@ describe("a language added in the database", () => {
     await loadLanguages(coreMongo);
     const refused = await asOwner.attempt(CREATE_FORM_MUTATION, {
       input: {
-        projectId,
         name: "Otro",
         preset: "minimal",
         mainLanguage: "es",
@@ -151,12 +151,10 @@ describe("a language added in the database", () => {
     ]);
     const { form } = await asOwner.call<{ form: Form }>(FORM_QUERY, {
       id: createForm.id,
-      projectId,
     });
     expect(form.mainLanguage).toBe("es");
     const again = await asOwner.attempt(SAVE_FORM_DRAFT_MUTATION, {
       id: form.id,
-      projectId,
       input: {
         version: form.version,
         definition: definition("Contacto 2"),

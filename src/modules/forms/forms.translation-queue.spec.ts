@@ -19,14 +19,14 @@ const settings = {
 const kit = authApp({ translation: settings });
 afterAll(() => local.close());
 
-const STATE = `query($id: ID!, $projectId: ID!) {
-  form(id: $id, projectId: $projectId) {
+const STATE = `query($id: ID!) {
+  form(id: $id) {
     automaticTranslation
     translationProgress { language done total failed }
   }
 }`;
-const RETRY = `mutation($id: ID!, $projectId: ID!) {
-  retryFormTranslations(id: $id, projectId: $projectId) { id }
+const RETRY = `mutation($id: ID!) {
+  retryFormTranslations(id: $id) { id }
 }`;
 const USAGE = `{ translationUsage { used cap reached } }`;
 
@@ -44,7 +44,7 @@ async function setup() {
   const before = await waiting();
   const form = (await context.save(created, definitionInput())).data
     ?.saveFormDraft as Form;
-  const at = { id: form.id, projectId: context.project.id };
+  const at = { id: form.id };
   return { ...context, form, at, before };
 }
 
