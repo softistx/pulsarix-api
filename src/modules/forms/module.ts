@@ -6,14 +6,17 @@ import translationsTypeDefs from "./graphql/translations.graphqls" with {
   type: "text",
 };
 import {
+  formLocks,
   forms,
   formTranslations,
   formVersions,
+  projectForms,
   translationUsage,
 } from "./models";
 
-// The request forms a project shows its reporters. It owns no permission:
-// reading follows `project:read`, writing `project:manage`.
+// The organisation's request forms and their links to the projects that show
+// them. It owns no permission: reading follows `project:read`, writing a form
+// `organisation:manage`, and linking one to a project `project:manage`.
 export const formsModule = defineModule({
   name: "forms",
   dependsOn: [
@@ -24,7 +27,14 @@ export const formsModule = defineModule({
     "languages",
     "glossary",
   ],
-  collections: { forms, formTranslations, formVersions, translationUsage },
+  collections: {
+    forms,
+    formTranslations,
+    formVersions,
+    translationUsage,
+    projectForms,
+    formLocks,
+  },
   typeDefs: [formsTypeDefs, translationsTypeDefs],
   resolvers: formsResolvers as never,
   codes: defineCodes("forms", [
@@ -46,5 +56,10 @@ export const formsModule = defineModule({
     "no-proposal",
     "translation-unavailable",
     "translation-cap-reached",
+    "archived",
+    "has-requests",
+    "too-many-links",
+    "not-linked",
+    "invalid-mapping",
   ]),
 });

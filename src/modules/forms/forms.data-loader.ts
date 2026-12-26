@@ -1,22 +1,70 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import { grouped } from "../../core/shared/ids";
+import type { CustomFieldDocument } from "../fields/public";
+import type { ProjectDocument } from "../projects/public";
 import type { FormsMongo } from "./forms.registry";
 import { translationSetup } from "./forms.translation-setup";
 import type {
   AutomaticText,
   FormDocument,
   FormVersionDocument,
+  ProjectFormDocument,
 } from "./models";
 import { capReached } from "./rules/translation-usage.rules";
 
+const idsIn = (ids: readonly string[]) => ({
+  $in: ids.map((id) => toObjectId(id)),
+});
+
 export function formsLoaders(mongo: () => Promise<FormsMongo>) {
+  const linksBy = (key: "projectId" | "formId", current = true) =>
+    new DataLoader<string, ProjectFormDocument[]>(async (ids) => {
+      const rows = await (await mongo()).db.projectForms.findMany({
+        filter: { [key]: idsIn(ids), ...(current && { unlinkedAt: null }) },
+        sort: { _id: 1 },
+      });
+      return grouped(ids, rows, (row) => row[key].toHexString());
+    });
+  const linksByProject = linksBy("projectId");
   return {
-    // A project's forms, by name.
+    linksByProject,
+    // The unlinked ones too: their mappings still read the old requests.
+    everyLinkByProject: linksBy("projectId", false),
+    linksByForm: linksBy("formId"),
+    // The forms a project offers, by name.
     byProject: new DataLoader<string, FormDocument[]>(async (ids) => {
-      const rows = await (await mongo()).db.forms.findMany({
-        filter: { projectId: { $in: ids.map((id) => toObjectId(id)) } },
+      const links = await linksByProject.loadMany(ids);
+      const each = links.map((one) => (one instanceof Error ? [] : one));
+      const forms = await (await mongo()).db.forms.findMany({
+        filter: {
+          _id: { $in: each.flat().map((link) => link.formId) },
+          archivedAt: null,
+        },
         sort: { nameKey: 1 },
+      });
+      return each.map((mine) =>
+        forms.filter((form) => mine.some((l) => l.formId.equals(form._id))),
+      );
+    }),
+    form: new DataLoader<string, FormDocument | null>(async (ids) => {
+      const rows = await (await mongo()).db.forms.findMany({
+        filter: { _id: idsIn(ids) },
+      });
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids.map((id) => byId.get(id) ?? null);
+    }),
+    project: new DataLoader<string, ProjectDocument | null>(async (ids) => {
+      const rows = await (await mongo()).db.projects.findMany({
+        filter: { _id: idsIn(ids) },
+      });
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids.map((id) => byId.get(id) ?? null);
+    }),
+    // A project's issue fields, which a link's mappings name.
+    fields: new DataLoader<string, CustomFieldDocument[]>(async (ids) => {
+      const rows = await (await mongo()).db.customFields.findMany({
+        filter: { projectId: idsIn(ids) },
       });
       return grouped(ids, rows, (row) => row.projectId.toHexString());
     }),

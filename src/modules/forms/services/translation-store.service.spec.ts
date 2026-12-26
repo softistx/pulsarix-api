@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { authApp } from "~/auth";
 import {
+  ARCHIVE_FORM_MUTATION,
   definitionInput,
   type Form,
   TAKE_PROPOSAL_MUTATION,
   withForms,
 } from "~/forms";
 import { codeOf } from "~/http";
-import { Archive } from "~/projects";
 import { tenancy } from "../../../config/db";
 import { sourceHash } from "../rules";
 import { TranslationStoreService } from "./translation-store.service";
@@ -16,14 +16,14 @@ const kit = authApp();
 
 async function setup() {
   const context = await withForms(kit);
-  const { organisation, project, create, save } = context;
+  const { organisation, create, save } = context;
   const store = new TranslationStoreService(
     await tenancy.databaseOf(organisation.id),
   );
   const created = await create("One");
   const saved = await save(created, definitionInput());
   const form = saved.data?.saveFormDraft as Form;
-  const at = { formId: form.id, projectId: project.id };
+  const at = { formId: form.id };
   const row = (source: string) => ({
     path: "title",
     language: "fr",
@@ -61,7 +61,6 @@ describe("storing translations", () => {
     await save(written, input);
     await asOwner.call(TAKE_PROPOSAL_MUTATION, {
       id: form.id,
-      projectId: at.projectId,
       language: "fr",
       path: "title",
     });
@@ -72,7 +71,7 @@ describe("storing translations", () => {
     });
   });
 
-  test("two batches both land, and an archived project takes none", async () => {
+  test("two batches both land, and an archived form takes none", async () => {
     const { store, at, row, read, form, asOwner } = await setup();
     const results = [{ ...row("Contact us"), text: "Contactez-nous" }];
     const title = {
@@ -86,8 +85,8 @@ describe("storing translations", () => {
     ]);
     const texts = (await read(form.id)).translations.map((t) => t.text);
     expect(texts).toEqual(["Contactez-nous", "Titre"]);
-    await asOwner.call(Archive, { id: at.projectId });
+    await asOwner.call(ARCHIVE_FORM_MUTATION, { id: form.id });
     const refused = await store.store({ ...at, results }).catch((e) => e);
-    expect(codeOf({ errors: [refused] })).toBe("forms.errors.project-archived");
+    expect(codeOf({ errors: [refused] })).toBe("forms.errors.archived");
   });
 });

@@ -36,22 +36,22 @@ describe("structureIssues", () => {
     ]);
   });
 
-  test("ids, keys and project fields are given once", () => {
-    const one = custom("a", [], {}, { hostKey: "k" });
+  test("ids and keys are given once", () => {
+    const one = custom("a", [], { hostKey: "k" });
     expect(found(title, one, { ...one })).toEqual([
       ["fields.a.id", "forms.errors.duplicate"],
       ["fields.a.hostKey", "forms.errors.duplicate"],
     ]);
   });
 
-  test("choices are the API's, project fields never a person", () => {
+  test("choices are the API's, a question never asks a person", () => {
     const type = predefined("type", {
       choices: [{ id: "other", labels: [] }],
     });
     const person = custom("who", [], { kind: "person" });
     expect(found(title, type, person)).toEqual([
       ["fields.type.choices", "validation.errors.invalid"],
-      ["fields.who.newField.kind", "validation.errors.invalid"],
+      ["fields.who.kind", "validation.errors.invalid"],
     ]);
   });
 

@@ -61,8 +61,7 @@ export const activityResolvers: Resolvers = {
       resolve: issueEvent as never,
     },
     formTranslationsChanged: {
-      subscribe: (_, { projectId }, ctx) =>
-        openFormTranslations(ctx, projectId),
+      subscribe: (_, __, ctx) => openFormTranslations(ctx),
       resolve: formTranslationsEvent,
     },
     requestsChanged: {

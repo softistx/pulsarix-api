@@ -8,8 +8,8 @@ describe("preset fields", () => {
   });
 
   test("the version options are named in the main language", () => {
-    expect(version("fr").newField?.options[0]?.label).not.toBe(
-      version("en").newField?.options[0]?.label,
+    expect(version("fr").options[0]?.label).not.toBe(
+      version("en").options[0]?.label,
     );
   });
 });

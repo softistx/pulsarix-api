@@ -7,7 +7,6 @@ import type {
   FormField,
   FormGroup,
   LocalizedText,
-  NewField,
   RequestType,
 } from "../models";
 
@@ -29,12 +28,8 @@ export interface ChoiceInput {
 export interface FieldInput {
   id: string;
   source: FormField["source"];
-  customFieldId?: string | null;
-  newField?: {
-    name?: string | null;
-    kind: NewField["kind"];
-    options?: { id: string; label: string; colour?: string | null }[] | null;
-  } | null;
+  kind?: FormField["kind"];
+  options?: { id: string; label: string; colour?: string | null }[] | null;
   labels?: TextInput[] | null;
   helps?: TextInput[] | null;
   required?: boolean | null;
@@ -99,27 +94,20 @@ const choicesOf = (
     labels: textsOf(choice.labels, `${path}.${choice.id}`, read),
   }));
 
-const newFieldOf = (input: FieldInput["newField"]): NewField | null =>
-  input
-    ? {
-        name: input.name?.trim() || null,
-        kind: input.kind,
-        options: (input.options ?? []).map((option) => ({
-          id: option.id,
-          label: option.label.trim(),
-          colour: option.colour ?? DEFAULT_COLOUR,
-        })),
-      }
-    : null;
+const optionsOf = (input: FieldInput["options"]): FormField["options"] =>
+  (input ?? []).map((option) => ({
+    id: option.id,
+    label: option.label.trim(),
+    colour: option.colour ?? DEFAULT_COLOUR,
+  }));
 
 function fieldOf(input: FieldInput, read: Read): FormField {
   const at = `fields.${input.id}`;
   return {
     id: input.id,
     source: input.source,
-    customFieldId: input.customFieldId?.toLowerCase() ?? null,
-    newField: newFieldOf(input.newField),
-    customField: null,
+    kind: input.kind ?? null,
+    options: optionsOf(input.options),
     labels: textsOf(input.labels, `${at}.labels`, read),
     helps: textsOf(input.helps, `${at}.helps`, read),
     required: input.required ?? false,

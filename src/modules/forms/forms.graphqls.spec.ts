@@ -8,11 +8,15 @@ import {
 } from "graphql";
 import { schema } from "@/http/schema";
 
-// Every field of a type, all the way down, as the builder asks for a form.
-function selectionOf(type: GraphQLNamedType): string {
+// Every field of a type, all the way down, as the builder asks for a form. A
+// project and a link's form lead back to forms: their names are what is read.
+function selectionOf(type: GraphQLNamedType, above: string[] = []): string {
   if (!isObjectType(type)) return "";
+  if (type.name === "Project") return "{ id key name }";
+  if (above.includes(type.name)) return "{ id name }";
+  const path = [...above, type.name];
   const fields = Object.values(type.getFields()).map(
-    (field) => `${field.name}${selectionOf(getNamedType(field.type))}`,
+    (field) => `${field.name}${selectionOf(getNamedType(field.type), path)}`,
   );
   return `{ ${fields.join(" ")} }`;
 }
@@ -27,8 +31,17 @@ describe("what reading forms costs", () => {
     const whole = selectionOf(form);
     expect(whole).toContain("optionLabels{ id labels{ language label } }");
 
+    expect(costOf(`{ form(id: "f") ${whole} }`)).toBeLessThanOrEqual(5000);
+  });
+
+  test("the organisation's list, with each form's projects, does too", () => {
     expect(
-      costOf(`{ form(id: "f", projectId: "p") ${whole} }`),
+      costOf(`{ forms(includeArchived: true) {
+        id name processing archivedAt links {
+          projectId project { name key } tab { name order }
+          mappings { questionId customFieldId broken }
+        }
+      } }`),
     ).toBeLessThanOrEqual(5000);
   });
 

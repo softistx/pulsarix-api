@@ -139,13 +139,15 @@ export const intakeResolvers: Resolvers = {
       await requirePermission(ctx, "issue:write");
       if (!report.form) return [];
       const { forms, fields } = dataLoaders(ctx);
-      const [version, own] = await Promise.all([
-        forms.version.load(report.form.versionId),
-        fields.byProject.load(report.projectId.toHexString()),
+      const { formId, answers } = report.form;
+      const projectId = report.projectId.toHexString();
+      const [links, own] = await Promise.all([
+        forms.everyLinkByProject.load(projectId),
+        fields.byProject.load(projectId),
       ]);
-      return version
-        ? suggestionsOf(report.form.answers, version.definition, own)
-        : [];
+      // An unlinked form still prefills from the requests it brought.
+      const link = links.find((one) => one.formId.toHexString() === formId);
+      return link ? suggestionsOf(answers, link.mappings, own) : [];
     },
     pendingFiles: (report, _, ctx) =>
       dataLoaders(ctx).intake.pending.load(report._id.toHexString()),

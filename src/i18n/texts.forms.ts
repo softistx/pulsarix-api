@@ -4,13 +4,20 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "forms.errors.not-found": "This form does not exist.",
     "forms.errors.name-taken":
-      'This project already has a form named "{name}".',
-    "forms.errors.too-many": "A project has at most {max} forms.",
+      'Your organisation already has a form named "{name}".',
+    "forms.errors.too-many": "An organisation has at most {max} forms.",
     "forms.errors.stale-version":
       "Someone else changed this form. Reload it, then try again.",
     "forms.errors.in-use":
       "A widget key shows this form. Give the key another one first.",
     "forms.errors.not-published": "This form has not been published yet.",
+    "forms.errors.archived": "This form is archived. Restore it first.",
+    "forms.errors.has-requests":
+      "Requests were sent with this form. Archive it instead.",
+    "forms.errors.too-many-links": "A project has at most {max} forms.",
+    "forms.errors.not-linked": "This project does not offer this form.",
+    "forms.errors.invalid-mapping":
+      "This question cannot fill that project field.",
     "forms.errors.project-archived":
       "This project is archived. Restore it first.",
     "forms.errors.duplicate": "This is already used elsewhere in the form.",
@@ -35,13 +42,20 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
   fr: {
     "forms.errors.not-found": "Ce formulaire n'existe pas.",
     "forms.errors.name-taken":
-      "Ce projet a déjà un formulaire nommé « {name} ».",
-    "forms.errors.too-many": "Un projet a au plus {max} formulaires.",
+      "Votre organisation a déjà un formulaire nommé « {name} ».",
+    "forms.errors.too-many": "Une organisation a au plus {max} formulaires.",
     "forms.errors.stale-version":
       "Quelqu'un d'autre a modifié ce formulaire. Rechargez-le, puis réessayez.",
     "forms.errors.in-use":
       "Une clé de widget affiche ce formulaire. Donnez-lui-en un autre d'abord.",
     "forms.errors.not-published": "Ce formulaire n'a pas encore été publié.",
+    "forms.errors.archived": "Ce formulaire est archivé. Restaurez-le d'abord.",
+    "forms.errors.has-requests":
+      "Des demandes ont été envoyées avec ce formulaire. Archivez-le plutôt.",
+    "forms.errors.too-many-links": "Un projet a au plus {max} formulaires.",
+    "forms.errors.not-linked": "Ce projet ne propose pas ce formulaire.",
+    "forms.errors.invalid-mapping":
+      "Cette question ne peut pas remplir ce champ du projet.",
     "forms.errors.project-archived":
       "Ce projet est archivé. Restaurez-le d'abord.",
     "forms.errors.duplicate": "Déjà utilisé ailleurs dans le formulaire.",

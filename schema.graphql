@@ -1054,7 +1054,8 @@ input CreateFormInput {
   mainLanguage: Locale
   name: String! @constraint(minLength: 1, maxLength: 100)
   preset: FormPreset!
-  projectId: ID!
+  """Left out, `ticket`."""
+  processing: FormProcessing
 }
 
 """
@@ -1303,18 +1304,22 @@ scalar EmailAddress
 scalar Emoji @specifiedBy(url: "https://www.unicode.org/reports/tr51/")
 
 type Form {
+  """Null unless archived: no project offers an archived form."""
+  archivedAt: DateTime
   automaticTranslation: AutomaticTranslationState!
   createdAt: DateTime!
   draft: FormDefinition!
   id: ID!
   """The languages the form is read in, the main one included."""
   languages: [Locale!]! @listSize(assumedSize: 4)
+  """The projects offering it."""
+  links: [ProjectForm!]! @listSize(assumedSize: 3)
   """The language every text is needed in at publication."""
   mainLanguage: Locale!
-  """Unique in the project, without regard to case or accents."""
+  """Unique in the organisation, without regard to case or accents."""
   name: String!
   preset: FormPreset
-  projectId: ID!
+  processing: FormProcessing!
   """Null until the first publication."""
   published: FormVersion
   publishedAt: DateTime
@@ -1348,13 +1353,6 @@ input FormChoiceInput {
   labels: [LocalizedTextInput!] @constraint(maxItems: 10)
 }
 
-"""A project field as it was when the version was published."""
-type FormCustomField {
-  kind: CustomFieldKind!
-  name: String!
-  options: [CustomFieldOption!]! @listSize(assumedSize: 5)
-}
-
 type FormDefinition {
   groups: [FormGroup!]! @listSize(assumedSize: 8)
   intro: [LocalizedText!]! @listSize(assumedSize: 4)
@@ -1372,20 +1370,19 @@ input FormDefinitionInput {
 type FormField {
   """The choices offered by `type` and `impact`."""
   choices: [FormChoice!]! @listSize(assumedSize: 3)
-  """A version's `custom` fields only."""
-  customField: FormCustomField
-  """A `custom` field's project field; null while `newField` waits."""
-  customFieldId: ID
   helps: [LocalizedText!]! @listSize(assumedSize: 4)
   hidden: Boolean!
   """The key the host page prefills it by."""
   hostKey: String
   """Unique in the form, chosen by the client, kept from draft to version."""
   id: ID!
+  """A `custom` question's answer kind; null on the others."""
+  kind: CustomFieldKind
   labels: [LocalizedText!]! @listSize(assumedSize: 4)
   multiline: Boolean!
-  newField: FormNewField
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
+  """A `custom` choice question's options."""
+  options: [FormOption!]! @listSize(assumedSize: 5)
   required: Boolean!
   source: FormFieldSource!
   """The request types it is shown for; empty is every type."""
@@ -1394,15 +1391,15 @@ type FormField {
 
 input FormFieldInput {
   choices: [FormChoiceInput!] @constraint(maxItems: 10)
-  customFieldId: ID
   helps: [LocalizedTextInput!] @constraint(maxItems: 10)
   hidden: Boolean
   hostKey: String @constraint(maxLength: 50)
   id: ID!
+  kind: CustomFieldKind
   labels: [LocalizedTextInput!] @constraint(maxItems: 10)
   multiline: Boolean
-  newField: FormNewFieldInput
   optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
+  options: [FormOptionInput!] @constraint(maxItems: 50)
   required: Boolean
   source: FormFieldSource!
   types: [ClientReportType!] @constraint(maxItems: 10)
@@ -1435,29 +1432,44 @@ input FormGroupInput {
   types: [ClientReportType!] @constraint(maxItems: 10)
 }
 
-"""
-The project field a publication is to create for a `custom` form field.
-"""
-type FormNewField {
-  kind: CustomFieldKind!
-  """Left out, the field's label in the form's main language."""
-  name: String
-  options: [FormNewFieldOption!]! @listSize(assumedSize: 5)
+"""A question whose answer prefills a project field."""
+type FormMapping {
+  """
+  The question or the field is gone, or their kinds differ: it prefills nothing.
+  """
+  broken: Boolean!
+  customFieldId: ID!
+  options: [FormMappingOption!]! @listSize(assumedSize: 3)
+  questionId: ID!
 }
 
-input FormNewFieldInput {
-  kind: CustomFieldKind!
-  name: String @constraint(maxLength: 100)
-  options: [FormNewFieldOptionInput!] @constraint(maxItems: 50)
+input FormMappingInput {
+  customFieldId: ID!
+  """A choice question's options; one left out prefills nothing."""
+  options: [FormMappingOptionInput!] @constraint(maxItems: 50)
+  questionId: ID!
 }
 
-type FormNewFieldOption {
+type FormMappingOption {
+  """The project field's option it stands for."""
+  fieldOptionId: ID!
+  """The question's option."""
+  optionId: ID!
+}
+
+input FormMappingOptionInput {
+  fieldOptionId: ID!
+  optionId: ID!
+}
+
+"""An option of a `custom` choice question."""
+type FormOption {
   colour: String!
   id: ID!
   label: String!
 }
 
-input FormNewFieldOptionInput {
+input FormOptionInput {
   colour: String @constraint(pattern: "^#[0-9a-fA-F]{6}$")
   id: ID!
   label: String! @constraint(minLength: 1, maxLength: 100)
@@ -1476,6 +1488,23 @@ type FormPresetSummary {
   descriptions: [LocalizedText!]! @listSize(assumedSize: 2)
   id: FormPreset!
   names: [LocalizedText!]! @listSize(assumedSize: 2)
+}
+
+"""Whether a form's requests become tickets or are only answered."""
+enum FormProcessing {
+  request
+  ticket
+}
+
+"""Where a linked form sits among the project's tabs."""
+type FormTab {
+  name: String!
+  order: Int!
+}
+
+input FormTabInput {
+  name: String! @constraint(minLength: 1, maxLength: 40)
+  order: Int! @constraint(min: 0, max: 1000)
 }
 
 """
@@ -2127,9 +2156,10 @@ type Member {
 }
 
 """
-Every write needs `project:manage` and is refused on an archived project (409
-`forms.errors.project-archived`). A form of another project is 409
-`projects.errors.wrong-project`.
+A form belongs to the organisation: its writes need `organisation:manage`, and
+an archived one takes none but `restoreForm` (409 `forms.errors.archived`). A
+project's links need `project:manage` and are refused on an archived project
+(409 `forms.errors.project-archived`).
 """
 type Mutation {
   """
@@ -2188,6 +2218,8 @@ type Mutation {
   `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """409 `forms.errors.in-use` while a widget key shows it."""
+  archiveForm(id: ID!): Form!
   """
   Hides the project from the default list and makes it read-only: changes to
   it, its settings and its issues are refused with 409
@@ -2272,8 +2304,8 @@ type Mutation {
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
   """
-  A form copied from a preset. 404 `projects.errors.not-found`; 409
-  `forms.errors.name-taken`, `forms.errors.too-many` (20 per project).
+  A form copied from a preset. 409 `forms.errors.name-taken`,
+  `forms.errors.too-many` (50 per organisation, archived ones aside).
   """
   createForm(input: CreateFormInput!): Form!
   """
@@ -2375,9 +2407,11 @@ type Mutation {
   """
   deleteComment(id: ID!, projectId: ID!): ID!
   """
-  Its versions are kept. 409 `forms.errors.in-use` while a widget key shows it.
+  Its versions are kept, its links removed. 409 `forms.errors.in-use` while a
+  widget key shows it, `forms.errors.has-requests` once a request was sent with
+  it (archive it instead).
   """
-  deleteForm(id: ID!, projectId: ID!): Boolean!
+  deleteForm(id: ID!): Boolean!
   """
   Needs `organisation:manage`. Answers the deleted id. 404 `glossary.errors.not-found`.
   """
@@ -2416,9 +2450,11 @@ type Mutation {
   """
   Brings the draft back to the published version. 409 `forms.errors.not-published`.
   """
-  discardFormDraft(id: ID!, projectId: ID!): Form!
-  """A copy of a form's draft, not published. Refused as `createForm`."""
-  duplicateForm(id: ID!, name: String!, projectId: ID!): Form!
+  discardFormDraft(id: ID!): Form!
+  """
+  A copy of a form's draft, not published nor linked. Refused as `createForm`.
+  """
+  duplicateForm(id: ID!, name: String!): Form!
   """
   Changes the body or the `public` flag; the body's mentions are checked again.
   Needs `comment:write`, and being the author or an admin: 403
@@ -2479,6 +2515,12 @@ type Mutation {
   """
   linkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
+  Offers the form in the project; a form unlinked before comes back with its tab
+  and mappings. 404 `projects.errors.not-found`, `forms.errors.not-found`; 409
+  `forms.errors.archived`, `forms.errors.too-many-links` (10 per project).
+  """
+  linkForm(formId: ID!, projectId: ID!): ProjectForm!
+  """
   Logs time by hand on the issue. Needs `time:write`. 403
   `time.errors.email-unverified`; 409
   `time.errors.not-linked` or `time.errors.period-locked`; 422
@@ -2520,12 +2562,12 @@ type Mutation {
   """
   planIssues(afterId: ID, beforeId: ID, ids: [ID!]! @constraint(minItems: 1, maxItems: 100), projectId: ID!, sprintId: ID): [Issue!]!
   """
-  Freezes the draft as a new version, creating the project fields its
-  `newField`s ask for, all or nothing. 400 `validation.errors.invalid-input`
-  with every problem, as `saveFormDraft`; 409 `forms.errors.stale-version`
-  when a `version` given is not the form's.
+  Freezes the draft as a new version, which every linked project then offers.
+  Read `Form.links` to name them before asking. 400
+  `validation.errors.invalid-input` with every problem, as `saveFormDraft`;
+  409 `forms.errors.stale-version` when a `version` given is not the form's.
   """
-  publishForm(id: ID!, projectId: ID!, version: Int): Form!
+  publishForm(id: ID!, version: Int): Form!
   """
   Opens the session with a recovery code instead of the app's code; the code is
   spent. Same refusals as `confirmSecondFactor`.
@@ -2544,7 +2586,7 @@ type Mutation {
   """
   removeMember(id: ID!): ID!
   """404 `forms.errors.not-found`; 409 `forms.errors.name-taken`."""
-  renameForm(id: ID!, name: String!, projectId: ID!): Form!
+  renameForm(id: ID!, name: String!): Form!
   """
   Sets the order of the active fields: `ids` are ALL of them, each once (400
   `validation.errors.invalid-input` on `ids` otherwise; 409
@@ -2613,21 +2655,23 @@ type Mutation {
   Removes the workflow of a type (or the project's own); false when there was none. Needs `project:manage`.
   """
   resetWorkflow(projectId: ID!, type: IssueType): Boolean!
+  """409 `forms.errors.too-many`."""
+  restoreForm(id: ID!): Form!
   """
   Asks again for the failed texts, of one language or of all; needs
-  `project:manage`. 503 `forms.errors.translation-unavailable`, 409
+  `organisation:manage`. 503 `forms.errors.translation-unavailable`, 409
   `forms.errors.translation-cap-reached` or `forms.errors.language-not-listed`.
   
   Saving a draft, or changing the form's languages, queues its missing and
   outdated texts for the translator when one is configured. Those texts, their two languages and
   the glossary terms that occur in them are sent to it.
   """
-  retryFormTranslations(id: ID!, language: Locale, projectId: ID!): Form!
+  retryFormTranslations(id: ID!, language: Locale): Form!
   """
   Accepts every text of a language against today's main-language text. 409
   `forms.errors.language-not-listed`.
   """
-  reviewFormTranslations(id: ID!, language: Locale!, projectId: ID!): Form!
+  reviewFormTranslations(id: ID!, language: Locale!): Form!
   """
   Revokes a pending invitation: its link no longer works. Needs `member:manage`.
   404 `invitations.errors.not-found`; 409 `invitations.errors.not-pending`.
@@ -2653,14 +2697,24 @@ type Mutation {
   `forms.errors.stale-version`; 400 `validation.errors.invalid-input`, each
   issue's `params.id` naming the group or field it is about.
   """
-  saveFormDraft(id: ID!, input: SaveFormDraftInput!, projectId: ID!): Form!
+  saveFormDraft(id: ID!, input: SaveFormDraftInput!): Form!
   """
   Sets the languages the form is read in, the main one among them (409
   `forms.errors.main-language`). 409 `forms.errors.language-has-texts` while the
   draft holds a person's text in a removed one; its automatic texts are dropped.
   400 for more than 10, or one the API does not ship.
   """
-  setFormLanguages(id: ID!, languages: [Locale!]!, projectId: ID!): Form!
+  setFormLanguages(id: ID!, languages: [Locale!]!): Form!
+  """
+  Replaces the link's mappings. 404 `forms.errors.not-linked`; 400
+  `validation.errors.invalid-input`, `forms.errors.invalid-mapping` on each
+  wrong path.
+  """
+  setFormMappings(formId: ID!, mappings: [FormMappingInput!]! @constraint(maxItems: 30), projectId: ID!): ProjectForm!
+  """How its requests are handled."""
+  setFormProcessing(id: ID!, processing: FormProcessing!): Form!
+  """`tab` left out or null removes it. 404 `forms.errors.not-linked`."""
+  setFormTab(formId: ID!, projectId: ID!, tab: FormTabInput): ProjectForm!
   """
   Sets or clears custom field values, all or nothing; a field left out stays
   as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
@@ -2759,7 +2813,7 @@ type Mutation {
   The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
   there is none, or it was made from an older main-language text.
   """
-  takeFormTranslationProposal(id: ID!, language: Locale!, path: String!, projectId: ID!): Form!
+  takeFormTranslationProposal(id: ID!, language: Locale!, path: String!): Form!
   """
   Tells the reporter of a request, on their open widget, that the caller is
   writing to them ("Ada is writing…", worth 3 seconds). Needs `issue:write`.
@@ -2789,6 +2843,12 @@ type Mutation {
   one is refused with 409 `intake.errors.wrong-project`.
   """
   unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
+  """
+  The project offers the form no more; its requests stay. 404
+  `forms.errors.not-linked`; 409 `forms.errors.in-use` while one of its widget
+  keys shows it.
+  """
+  unlinkForm(formId: ID!, projectId: ID!): Boolean!
   """
   Removes a device of the viewer's, for every organisation; false when they had none there. Needs organisation membership.
   """
@@ -3173,7 +3233,9 @@ type Project {
   `includeArchived`, the archived ones follow, by name. Needs `project:read`.
   """
   fields(includeArchived: Boolean = false): [CustomField!]!
-  """The project's forms, by name. Needs `project:read`."""
+  """The project's links to forms. Needs `project:read`."""
+  formLinks: [ProjectForm!]! @listSize(assumedSize: 5)
+  """The forms the project offers, by name. Needs `project:read`."""
   forms: [Form!]! @listSize(assumedSize: 20)
   """
   A stored icon value, `family/style/name` (`classic/duotone/house`); null when the project has none.
@@ -3222,6 +3284,20 @@ type ProjectFigures {
   open: Int!
   project: Project!
   urgent: Int!
+}
+
+"""A form linked to a project."""
+type ProjectForm {
+  form: Form!
+  formId: ID!
+  id: ID!
+  mappings: [FormMapping!]! @listSize(assumedSize: 5)
+  project: Project!
+  projectId: ID!
+  """Null is no tab of its own."""
+  tab: FormTab
+  """Null while linked."""
+  unlinkedAt: DateTime
 }
 
 """
@@ -3342,12 +3418,12 @@ type Query {
   membership; each section needs its own permission.
   """
   dashboard: Dashboard!
-  """
-  Needs `project:read`. 404 `forms.errors.not-found`; 409 `projects.errors.wrong-project`.
-  """
-  form(id: ID!, projectId: ID!): Form!
+  """Needs `project:read`. 404 `forms.errors.not-found`."""
+  form(id: ID!): Form!
   """Needs `project:read`."""
   formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
+  """The organisation's forms, by name. Needs `project:read`."""
+  forms(includeArchived: Boolean = false): [Form!]! @listSize(assumedSize: 20)
   """The organisation's glossary, by term (200 at most). Any member."""
   glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
@@ -3833,9 +3909,9 @@ type Subscription {
   """
   clientReportReceived(projectId: ID!): ClientReportEvent!
   """
-  Automatic translations of a form of the project were stored, or stopped at the monthly cap. Needs `project:read`; 404 `projects.errors.not-found`.
+  Automatic translations of a form of the organisation were stored, or stopped at the monthly cap. Needs `project:read`.
   """
-  formTranslationsChanged(projectId: ID!): FormTranslationsEvent!
+  formTranslationsChanged: FormTranslationsEvent!
   """
   Field changes and comments of one issue. Needs `issue:read`; 404 `issues.errors.not-found`.
   """

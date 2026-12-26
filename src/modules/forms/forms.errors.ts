@@ -22,7 +22,20 @@ export const formInUse = () => fail("forms.errors.in-use", { status: 409 });
 export const formNotPublished = (field?: string) =>
   fail("forms.errors.not-published", { status: 409, ...(field && { field }) });
 
-// A form of another project than the one that wants to show it.
+export const formArchived = (field?: string) =>
+  fail("forms.errors.archived", { status: 409, ...(field && { field }) });
+
+// Kept for the requests sent with it: it is archived instead.
+export const formHasRequests = () =>
+  fail("forms.errors.has-requests", { status: 409 });
+
+export const tooManyLinks = (max: number) =>
+  fail("forms.errors.too-many-links", { params: { max }, status: 409 });
+
+export const formNotLinked = () =>
+  fail("forms.errors.not-linked", { status: 404, field: "formId" });
+
+// A form the project does not offer, where the project wants to show it.
 export const formOfAnotherProject = (field: string) =>
   fail("projects.errors.wrong-project", { status: 409, field });
 

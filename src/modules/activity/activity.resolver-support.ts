@@ -167,16 +167,11 @@ export const openRequests = async (ctx: Context) => {
 };
 
 // The automatic translations of a project's forms, for who reads the project.
-export const openFormTranslations = async (ctx: Context, projectId: string) => {
-  const { mongo, organisationId, holds } = await open(ctx, "project:read");
-  const project = idOrInvalid(projectId, "projectId");
-  if (!(await mongo.db.projects.exists({ _id: project }))) {
-    throw projectNotFound();
-  }
+// Forms are the organisation's, so their events are too.
+export const openFormTranslations = async (ctx: Context) => {
+  const { organisationId, holds } = await open(ctx, "project:read");
   return bounded(
-    realtime.channels.formTranslationsChanged.stream(
-      `${organisationId}:${project.toHexString()}`,
-    ),
+    realtime.channels.formTranslationsChanged.stream(organisationId),
     holds,
   );
 };

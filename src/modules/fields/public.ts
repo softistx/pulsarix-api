@@ -1,12 +1,8 @@
 // What other modules may import from fields.
 
 export type { FieldsMongo } from "./fields.create";
-// For a module that creates fields inside its own transaction (forms).
-export {
-  createFieldIn,
-  type NewFieldRow,
-  projectFields,
-} from "./fields.create";
+// For a module that reads a project's fields inside its own transaction.
+export { projectFields } from "./fields.create";
 export {
   fieldArchived,
   fieldNotFound,

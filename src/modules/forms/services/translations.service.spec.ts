@@ -37,15 +37,15 @@ const titled = (label: string, french?: string) => ({
 
 async function setup() {
   const context = await withForms(kit);
-  const { asOwner, project, organisation, create, save, read } = context;
+  const { asOwner, organisation, create, save, read } = context;
   const mongo = await tenancy.databaseOf(organisation.id);
   const store = new TranslationStoreService(mongo);
   const created = await create("One");
   const saved = await save(created, titled("Contact us"));
   const form = saved.data?.saveFormDraft as Form;
-  const at = { id: form.id, projectId: project.id };
+  const at = { id: form.id };
   const put = (...results: ReturnType<typeof answer>[]) =>
-    store.store({ formId: form.id, projectId: project.id, results });
+    store.store({ formId: form.id, results });
   const call = async (query: string, variables: object = {}) =>
     asOwner.attempt<Record<string, Form>>(query, { ...at, ...variables });
   const saveTitle = async (label: string, french?: string) =>
@@ -192,18 +192,16 @@ describe("translations of a form", () => {
     );
   });
 
-  test("option labels follow the project's option ids at publication", async () => {
+  test("a question's options keep their ids and translated labels", async () => {
     const context = await setup();
-    const { call, create, save, project, store } = context;
+    const { call, create, save, store } = context;
     const created = await create("Options");
     const field = {
       id: "env",
       source: "custom",
       labels: en("Environment"),
-      newField: {
-        kind: "singleChoice",
-        options: [{ id: "latest", label: "Latest" }],
-      },
+      kind: "singleChoice",
+      options: [{ id: "latest", label: "Latest" }],
       optionLabels: [{ id: "latest", labels: en("Newest") }],
     };
     const drafted = (await save(created, definitionInput(field))).data
@@ -211,7 +209,6 @@ describe("translations of a form", () => {
     const path = "groups[#main].fields[#env].optionLabels[#latest].labels";
     await store.store({
       formId: drafted.id,
-      projectId: project.id,
       results: [answer(path, "Newest", "Dernière")],
     });
     await call(REVIEW_TRANSLATIONS_MUTATION, {
@@ -224,7 +221,7 @@ describe("translations of a form", () => {
       published.published?.definition ?? drafted.draft,
     );
     const [option] = frozen?.optionLabels ?? [];
-    expect(option?.id).not.toBe("latest");
+    expect(option?.id).toBe("latest");
     expect(option?.labels).toContainEqual({
       language: "fr",
       label: "Dernière",
@@ -232,7 +229,7 @@ describe("translations of a form", () => {
     expect(
       rowOf(
         published,
-        `groups[#main].fields[#env].optionLabels[#${option?.id}].labels`,
+        "groups[#main].fields[#env].optionLabels[#latest].labels",
       ),
     ).toMatchObject({ text: "Dernière", reviewed: true });
     expect(published.unpublishedChanges).toBe(false);

@@ -23,7 +23,6 @@ import type { FormAnswer, SubmittedReport } from "./submit-input.rules";
 
 export interface AnsweredForm {
   definition: FormDefinition;
-  projectFields: ReadonlyMap<string, CustomFieldDocument>;
   // The language asked, else the form's main one, else English.
   asked: FormLanguage;
   main: FormLanguage;
@@ -66,14 +65,12 @@ function entryOf(
   { group, field, given }: Asked,
   value: Value = EMPTY,
 ): RequestAnswer {
-  const current = form.projectFields.get(field.customFieldId ?? "");
-  const own = current?.name ?? field.customField?.name ?? field.source;
   return {
     fieldId: field.id,
     source: field.source,
     group: said(group.title, form),
-    label: said(field.labels, form) ?? own,
-    kind: field.customField?.kind ?? null,
+    label: said(field.labels, form) ?? field.source,
+    kind: field.kind,
     hidden: field.hidden,
     // A hidden field is the host's unless the widget says the reporter typed it.
     fromHost: given?.fromHost ?? field.hidden,
@@ -122,60 +119,65 @@ function predefined(form: AnsweredForm, asked: Asked): Outcome {
   return { entry: entryOf(form, asked) };
 }
 
-// The options the version froze and those the project field has today.
-function knownOptions(form: AnsweredForm, field: FormField) {
-  const current = form.projectFields.get(field.customFieldId ?? "");
-  const all = [
-    ...(field.customField?.options ?? []),
-    ...(current?.options ?? []).map((o) => ({ ...o, id: o.id.toHexString() })),
-  ];
-  return new Map(all.map((option) => [option.id, option]));
-}
-
 function optionsOf(form: AnsweredForm, field: FormField, ids: string[]) {
-  const known = knownOptions(form, field);
-  const current = form.projectFields.get(field.customFieldId ?? "");
   return ids.map((id) => {
-    const today = current?.options.find((o) => o.id.toHexString() === id);
     const listed = field.optionLabels.find((o) => o.id === id);
-    const label = said(listed?.labels ?? [], form) ?? today?.label;
-    return { id, label: label ?? known.get(id)?.label ?? id };
+    const own = field.options.find((o) => o.id === id);
+    return { id, label: said(listed?.labels ?? [], form) ?? own?.label ?? id };
   });
 }
 
-// The answer's value, read as a value of the project field would be.
-function parsedAnswer(form: AnsweredForm, field: FormField, given: FormAnswer) {
-  const kind = field.customField?.kind ?? "text";
-  const options = [...knownOptions(form, field).values()].map((option) => ({
+// The answer's value, read as a value of a project field of the question's kind
+// would be. The options go by stand-in ids: theirs need not be ObjectIds.
+function parsedAnswer(field: FormField, given: FormAnswer) {
+  const kind = field.kind ?? "text";
+  const standIns = new Map(
+    field.options.map((option) => [option.id, new ObjectId()]),
+  );
+  const options = field.options.map((option) => ({
     ...option,
-    id: new ObjectId(option.id),
+    id: standIns.get(option.id) as ObjectId,
   }));
   const date = given.date;
-  return parsedValue({ kind, options } as unknown as CustomFieldDocument, {
-    text: given.text ?? null,
-    number: given.number ?? null,
-    date:
-      date === null || date === undefined
-        ? null
-        : new Date(ISO_DATE.test(date) ? date : Number.NaN),
-    optionIds: given.optionIds ?? null,
-  });
+  const parsed = parsedValue(
+    { kind, options } as unknown as CustomFieldDocument,
+    {
+      text: given.text ?? null,
+      number: given.number ?? null,
+      date:
+        date === null || date === undefined
+          ? null
+          : new Date(ISO_DATE.test(date) ? date : Number.NaN),
+      optionIds:
+        given.optionIds?.map((id) => standIns.get(id)?.toHexString() ?? id) ??
+        null,
+    },
+  );
+  if (!isChoice(kind) || "problem" in parsed || !parsed.value) return parsed;
+  const chosen = new Set(parsed.value as string[]);
+  return {
+    value: options.flatMap((option, at) =>
+      chosen.has(option.id.toHexString())
+        ? [field.options[at]?.id as string]
+        : [],
+    ),
+  };
 }
 
 function custom(form: AnsweredForm, asked: Asked): Outcome {
   const { field, given, path } = asked;
   // An empty answer (a host may prefill one) counts as none.
   const none =
-    field.required && askable(field, form.projectFields)
+    field.required && askable(field)
       ? refusal(path, "validation.errors.required")
       : null;
   if (!given || !hasValue(given)) return none;
-  const parsed = parsedAnswer(form, field, given);
+  const parsed = parsedAnswer(field, given);
   if ("problem" in parsed) {
     return refusal(path, `fields.errors.${parsed.problem}`);
   }
   if (parsed.value === null) return none;
-  const kind = field.customField?.kind ?? "text";
+  const kind = field.kind ?? "text";
   const value: Value = isChoice(kind)
     ? { ...EMPTY, options: optionsOf(form, field, parsed.value as string[]) }
     : {
