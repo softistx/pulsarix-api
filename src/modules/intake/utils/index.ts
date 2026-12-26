@@ -3,6 +3,7 @@ export * from "./counts.utils";
 export * from "./file-objects.utils";
 export * from "./file-tickets.utils";
 export * from "./file-urls.utils";
+export * from "./form-scope.utils";
 export * from "./handler.utils";
 export * from "./identity-secrets.utils";
 export * from "./identity-token.utils";

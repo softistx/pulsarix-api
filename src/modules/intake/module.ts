@@ -10,6 +10,9 @@ import intakeTypeDefs from "./graphql/intake.graphqls" with { type: "text" };
 import requestFormTypeDefs from "./graphql/request-form.graphqls" with {
   type: "text",
 };
+import requestsTeamTypeDefs from "./graphql/requests-team.graphqls" with {
+  type: "text",
+};
 import { clientMessages } from "./intake.comments";
 import { formHasRequests, formShownByKey } from "./intake.forms";
 import {
@@ -76,7 +79,7 @@ export const intakeModule = defineModule({
     clientReportMessages,
     clientReports,
   },
-  typeDefs: [intakeTypeDefs, requestFormTypeDefs],
+  typeDefs: [intakeTypeDefs, requestFormTypeDefs, requestsTeamTypeDefs],
   resolvers: intakeResolvers as never,
   // Keys are managed by admins; the inbox is worked with `issue:write`.
   permissions: ["intake:manage"],
@@ -115,5 +118,7 @@ export const intakeModule = defineModule({
     "identity-invalid",
     "request-declined",
     "reopen-expired",
+    "not-simple-request",
+    "request-has-issues",
   ]),
 });

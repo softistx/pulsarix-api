@@ -11,6 +11,7 @@ import {
   releasedFilesOfIssue,
   replyToClientRequest,
   requestById,
+  requestTabs,
   teamThread,
   typingSignals,
 } from "../services";
@@ -28,8 +29,10 @@ export const intakeResolvers: Resolvers = {
       (await keysOf(ctx)).list(projectId),
     clientReports: async (_, args, ctx) =>
       listRequests((await triageOf(ctx)).mongo, args),
-    clientReportCounts: async (_, { projectId }, ctx) =>
-      countRequests((await triageOf(ctx)).mongo, projectId),
+    clientReportCounts: async (_, { projectId, ...scope }, ctx) =>
+      countRequests((await triageOf(ctx)).mongo, projectId, scope),
+    clientReportTabs: async (_, { projectId }, ctx) =>
+      requestTabs((await triageOf(ctx)).mongo, projectId),
     clientReport: async (_, { id }, ctx) =>
       requestById((await triageOf(ctx)).mongo, id),
     issueClientReportFiles: async (_, { issueId }, ctx) => {
@@ -48,6 +51,10 @@ export const intakeResolvers: Resolvers = {
       (await keysOf(ctx, true)).generateIdentitySecret(keyId, projectId),
     revokeWidgetKey: async (_, { id, projectId }, ctx) =>
       (await keysOf(ctx)).revoke(id, projectId),
+    acceptClientReportWithoutIssue: async (_, { id, projectId }, ctx) =>
+      (await reportsOf(ctx)).acceptWithoutIssue(id, projectId),
+    completeClientReport: async (_, { id, projectId }, ctx) =>
+      (await reportsOf(ctx)).complete(id, projectId),
     acceptClientReport: async (_, { id, projectId }, ctx) =>
       (await reportsOf(ctx)).accept(id, projectId),
     declineClientReport: async (_, { id, reason, projectId }, ctx) =>
@@ -155,6 +162,11 @@ export const intakeResolvers: Resolvers = {
     },
     pendingFiles: (report, _, ctx) =>
       dataLoaders(ctx).intake.pending.load(report._id.toHexString()),
+  },
+  ClientReportForm: {
+    processing: async (form, _, ctx) =>
+      (await dataLoaders(ctx).forms.form.load(form.formId))?.processing ??
+      "ticket",
   },
   ClientReportFile: {
     reportId: (file) => file.reportId.toHexString(),
