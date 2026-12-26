@@ -15,12 +15,9 @@ describe("toDefinition", () => {
             {
               id: "env",
               source: "custom",
-              customFieldId: "ABCDEF",
               hostKey: "  ",
-              newField: {
-                kind: "singleChoice",
-                options: [{ id: "a", label: " A " }],
-              },
+              kind: "singleChoice",
+              options: [{ id: "a", label: " A " }],
             },
           ],
         },
@@ -29,13 +26,10 @@ describe("toDefinition", () => {
     expect(issues).toEqual([]);
     expect(definition.title).toEqual([{ language: "en", label: "Hello" }]);
     expect(definition.groups[0]?.fields[0]).toMatchObject({
-      customFieldId: "abcdef",
       hostKey: null,
       required: false,
-      newField: {
-        name: null,
-        options: [{ id: "a", label: "A", colour: "#6b7280" }],
-      },
+      kind: "singleChoice",
+      options: [{ id: "a", label: "A", colour: "#6b7280" }],
     });
   });
 

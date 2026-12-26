@@ -164,6 +164,14 @@ export const reopenExpired = () =>
 export const requestDeclined = () =>
   fail("intake.errors.request-declined", { status: 409 });
 
+// 409: the request has no form, or a `ticket` one: it is handled with issues.
+export const notSimpleRequest = () =>
+  fail("intake.errors.not-simple-request", { status: 409 });
+
+// 409: the request is linked to issues, which decide its state.
+export const requestHasIssues = () =>
+  fail("intake.errors.request-has-issues", { status: 409 });
+
 // A report sent with a `projectId` that is not its project's.
 export const reportWrongProject = () =>
   fail("intake.errors.wrong-project", { status: 409, field: "projectId" });

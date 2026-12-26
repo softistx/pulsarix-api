@@ -1,4 +1,4 @@
-import { type FieldsMongo, projectFields } from "../../fields/public";
+import { type FormsMongo, listedForms } from "../../forms/public";
 import type { Caller, IntakeMongo, WidgetConfig } from "../intake.types";
 import type { WidgetKeyDocument } from "../models";
 import { type PublicFormContent, publicForm } from "../rules/widget-form.rules";
@@ -6,44 +6,50 @@ import type { PublicIntake } from "./submit.service";
 
 // `formVersionId` is what an answer to the form is checked against.
 export interface PublicForm extends PublicFormContent {
+  id: string;
   formVersionId: string;
 }
 
 export interface WidgetFormConfig extends WidgetConfig {
+  // The first of `forms`, what a widget showing one form reads.
   form: PublicForm | null;
+  forms: PublicForm[];
 }
 
-// The published version of the key's form, never the draft; null when the key
-// has none.
-async function shownForm(
+// The published versions of the key's usable forms, never a draft, in the key's
+// order.
+async function offeredForms(
   mongo: IntakeMongo,
   key: WidgetKeyDocument,
   asked: Caller["language"],
-): Promise<PublicForm | null> {
-  if (!key.formId) return null;
-  const form = await mongo.db.forms.findById(key.formId);
-  if (!form?.publishedVersionId || !form.projectId.equals(key.projectId)) {
-    return null;
-  }
-  const version = await mongo.db.formVersions.findById(form.publishedVersionId);
-  if (!version) return null;
-  const content = publicForm(
-    version.definition,
-    await projectFields(mongo as FieldsMongo, key.projectId),
-    { asked, main: form.mainLanguage },
-  );
-  return { ...content, formVersionId: version.id };
+): Promise<PublicForm[]> {
+  const list = { projectId: key.projectId, formIds: key.formIds ?? [] };
+  const [listed = []] = await listedForms(mongo as FormsMongo, [list]);
+  const usable = listed.filter((one) => one.usable);
+  if (usable.length === 0) return [];
+  const ids = usable.flatMap(({ form }) => form.publishedVersionId ?? []);
+  const versions = await mongo.db.formVersions.findMany({
+    filter: { _id: { $in: ids } },
+  });
+  const byId = new Map(versions.map((version) => [version.id, version]));
+  return usable.flatMap(({ form }) => {
+    const version = byId.get(String(form.publishedVersionId));
+    if (!version) return [];
+    const language = { asked, main: form.mainLanguage };
+    const content = publicForm(version.definition, language);
+    return [{ ...content, id: form.id, formVersionId: version.id }];
+  });
 }
 
-// What `widgetConfig` answers, under the same checks, and the key's form.
+// What `widgetConfig` answers, under the same checks, and the key's forms.
 export async function widgetForm(
   intake: PublicIntake,
   publicKey: string,
   caller: Caller,
 ): Promise<WidgetFormConfig> {
   const { key, mongo, config } = await intake.opened(publicKey, caller);
-  const form = config.enabled
-    ? await shownForm(mongo, key, caller.language)
-    : null;
-  return { ...config, form };
+  const forms = config.enabled
+    ? await offeredForms(mongo, key, caller.language)
+    : [];
+  return { ...config, form: forms[0] ?? null, forms };
 }

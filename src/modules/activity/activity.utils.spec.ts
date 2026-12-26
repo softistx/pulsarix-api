@@ -65,7 +65,7 @@ describe("issueEvent", () => {
 
 describe("formTranslationsEvent", () => {
   test("tells the form only", () => {
-    const event = { formId: "f", projectId: "p", organisationId: "o" };
+    const event = { formId: "f", organisationId: "o" };
     expect(formTranslationsEvent(event)).toEqual({ formId: "f" });
   });
 });

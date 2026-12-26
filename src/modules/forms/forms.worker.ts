@@ -6,14 +6,13 @@ import { type TranslationAttempt, TranslationJobService } from "./services";
 
 export interface QueuedTranslation {
   organisationId: string;
-  projectId: string;
   formId: string;
 }
 
 // One queued job, in its organisation's database.
 export async function runTranslation(
   setup: TranslationSetup,
-  { organisationId, projectId, formId }: QueuedTranslation,
+  { organisationId, formId }: QueuedTranslation,
   attempt: TranslationAttempt,
 ) {
   const { translator, monthlyCap, now } = setup;
@@ -22,7 +21,6 @@ export async function runTranslation(
   const changed = async () => {
     await realtime.channels.formTranslationsChanged.publish({
       organisationId,
-      projectId,
       formId,
       at: now().toISOString(),
     });
@@ -33,7 +31,7 @@ export async function runTranslation(
     monthlyCap,
     now,
     changed,
-  }).run({ formId, projectId }, attempt);
+  }).run({ formId }, attempt);
 }
 
 // Starts the worker of the form translations (the server calls it once; it is

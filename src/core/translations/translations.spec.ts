@@ -95,12 +95,11 @@ describe("a third language from the database", () => {
   });
 
   test("words a form made from a preset", async () => {
-    const { asOwner, project } = await intakeKit();
+    const { asOwner } = await intakeKit();
     const { createForm } = await asOwner.call<{ createForm: Form }>(
       CREATE_FORM_MUTATION,
       {
         input: {
-          projectId: project.id,
           name: "Contato",
           preset: "minimal",
           mainLanguage: "pt-BR",

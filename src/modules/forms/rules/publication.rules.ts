@@ -1,4 +1,5 @@
 import type { FieldIssue } from "../../../core/shared/errors";
+import { optionIssues } from "../../fields/public";
 import type {
   FormDefinition,
   FormField,
@@ -7,9 +8,9 @@ import type {
   LocalizedText,
 } from "../models";
 
-// What a draft must respect to be published, beside the structural rules and
-// the custom fields (custom.rules.ts): the main language is complete, and the
-// limits by type have a type field to read.
+// What a draft must respect to be published, beside the structural rules: the
+// main language is complete, every custom question says what it is answered
+// with, and the limits by type have a type field to read.
 
 export const textIn = (texts: LocalizedText[], language: FormLanguage) =>
   texts.find((text) => text.language === language)?.label;
@@ -45,6 +46,23 @@ function groupProblems(group: FormGroup, main: FormLanguage, missing: Missing) {
     }
   }
   for (const field of group.fields) fieldProblems(field, main, missing);
+}
+
+// A custom question has a kind, and a choice has its options.
+function questionProblems(definition: FormDefinition): FieldIssue[] {
+  return definition.groups
+    .flatMap((group) => group.fields)
+    .filter((field) => field.source === "custom")
+    .flatMap((field) => {
+      const problems: FieldIssue[] = field.kind
+        ? optionIssues(field.kind, field.options)
+        : [{ path: "kind", code: "validation.errors.required" }];
+      return problems.map((problem) => ({
+        ...problem,
+        path: `fields.${field.id}.${problem.path}`,
+        params: { ...problem.params, id: field.id },
+      }));
+    });
 }
 
 // A limit by request type needs a type field the reporter sees.
@@ -85,5 +103,9 @@ export function publicationIssues(
     }
   }
   for (const group of definition.groups) groupProblems(group, main, missing);
-  return [...issues, ...limitProblems(definition)];
+  return [
+    ...issues,
+    ...questionProblems(definition),
+    ...limitProblems(definition),
+  ];
 }

@@ -56,13 +56,6 @@ export const emptyEntry = (
   failure: null,
 });
 
-// The rows under the paths a publication renamed.
-export const renamed = <T extends { path: string }>(
-  rows: T[],
-  renames: ReadonlyMap<string, string>,
-): T[] =>
-  rows.map((row) => ({ ...row, path: renames.get(row.path) ?? row.path }));
-
 const holdsSomething = (entry: AutomaticText) =>
   entry.text !== null ||
   entry.proposal !== null ||

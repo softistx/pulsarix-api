@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { authApp } from "~/auth";
 import {
+  ARCHIVE_FORM_MUTATION,
   DELETE_FORM_MUTATION,
   definitionInput,
   en,
@@ -10,7 +11,6 @@ import {
   withForms,
 } from "~/forms";
 import { ALWAYS_TRANSLATE_MUTATION, correction } from "~/glossary";
-import { Archive } from "~/projects";
 import { fakeTranslator } from "~/translator";
 import { tenancy } from "../../../config/db";
 import type { TranslationSetup } from "../forms.translation-setup";
@@ -21,7 +21,7 @@ const kit = authApp();
 
 async function setup(monthlyCap = 1_000_000) {
   const context = await withForms(kit);
-  const { organisation, project, create, save, read } = context;
+  const { organisation, create, save, read } = context;
   const created = await create("One");
   const saved = await save(created, definitionInput());
   const form = saved.data?.saveFormDraft as Form;
@@ -38,7 +38,6 @@ async function setup(monthlyCap = 1_000_000) {
       settings,
       {
         organisationId: organisation.id,
-        projectId: project.id,
         formId: form.id,
       },
       { lastAttempt },
@@ -152,7 +151,7 @@ describe("a translation job", () => {
   });
 
   test("asks once for a text the translator agrees with the person on", async () => {
-    const { run, translator, french, form, save, read, asOwner, project } =
+    const { run, translator, french, form, save, read, asOwner } =
       await setup();
     const mine = (title: string) => ({
       ...definitionInput(),
@@ -170,7 +169,7 @@ describe("a translation job", () => {
     expect(translator.calls).toHaveLength(1);
     const confirmed = { state: "current", reviewed: true, proposal: null };
     expect((await french())[0]).toMatchObject(confirmed);
-    const at = { id: form.id, projectId: project.id };
+    const at = { id: form.id };
     await asOwner.call(REVIEW_TRANSLATIONS_MUTATION, {
       ...at,
       language: "fr",
@@ -181,8 +180,7 @@ describe("a translation job", () => {
   });
 
   test("asks again for a failed text once it is retried", async () => {
-    const { run, translator, french, form, project, organisation } =
-      await setup();
+    const { run, translator, french, form, organisation } = await setup();
     translator.refused.add("Title");
     await run();
     await run();
@@ -190,7 +188,7 @@ describe("a translation job", () => {
     expect((await french())[1]?.failure).toBe("too-long");
     translator.refused.clear();
     const mongo = await tenancy.databaseOf(organisation.id);
-    await new TranslationsService(mongo).retry(form.id, project.id, "fr");
+    await new TranslationsService(mongo).retry(form.id, "fr");
     await run();
     expect((await french())[1]).toMatchObject({
       text: "fr:Title",
@@ -214,19 +212,17 @@ describe("a translation job", () => {
   });
 
   test("ends quietly when the form is deleted during the call", async () => {
-    const { run, translator, asOwner, form, project } = await setup();
+    const { run, translator, asOwner, form } = await setup();
     translator.during = () =>
-      asOwner.call(DELETE_FORM_MUTATION, {
-        id: form.id,
-        projectId: project.id,
-      });
+      asOwner.call(DELETE_FORM_MUTATION, { id: form.id });
     await run();
     expect(translator.calls).toHaveLength(1);
   });
 
-  test("stores nothing in a project archived during the call", async () => {
-    const { run, translator, asOwner, project, french } = await setup();
-    translator.during = () => asOwner.call(Archive, { id: project.id });
+  test("stores nothing in a form archived during the call", async () => {
+    const { run, translator, asOwner, form, french } = await setup();
+    translator.during = () =>
+      asOwner.call(ARCHIVE_FORM_MUTATION, { id: form.id });
     await run();
     expect(translator.calls).toHaveLength(1);
     expect((await french()).map((row) => row.text)).toEqual([null, null]);

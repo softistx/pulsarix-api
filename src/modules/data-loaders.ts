@@ -52,8 +52,11 @@ function build(ctx: Context) {
       async () => (await requirePermission(ctx, "issue:read")).mongo,
       async () => {
         if (!(await can(ctx, "intake:manage"))) return null;
-        const { tenant, core } = await requirePermission(ctx, "intake:manage");
-        return { core, organisationId: tenant._id };
+        const { tenant, core, mongo } = await requirePermission(
+          ctx,
+          "intake:manage",
+        );
+        return { core, mongo, organisationId: tenant._id };
       },
     ),
     time: timeLoaders({

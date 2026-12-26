@@ -3,7 +3,7 @@ import type { ObjectId } from "mongodb";
 import type { CoreMongo, ModuleMongo } from "../../../config/db";
 import { exhausted, invalid } from "../../../core/shared/errors";
 import { assertInProject, idOrInvalid } from "../../../core/shared/ids";
-import { holdingPublishedForm } from "../../forms/public";
+import { holdingPublishedForms } from "../../forms/public";
 import {
   isProjectArchived,
   projectArchived,
@@ -11,6 +11,7 @@ import {
 } from "../../projects/public";
 import { keyNotFound, keyWrongProject } from "../intake.errors";
 import type { WidgetKeyDocument } from "../models";
+import { distinctFormIds } from "../rules/key-forms.rules";
 import { allowListOf } from "../rules/origins.rules";
 import {
   newIdentitySecret,
@@ -28,8 +29,8 @@ export interface CreateWidgetKeyInput {
   label: string;
   allowedOrigins: string[];
   attachmentsEnabled?: boolean | null;
-  // A published form of the project; left out or null is the built-in form.
-  formId?: string | null;
+  // Published forms of the project; left out, null or empty is the built-in form.
+  formIds?: string[] | null;
 }
 
 export interface UpdateWidgetKeyInput {
@@ -37,8 +38,8 @@ export interface UpdateWidgetKeyInput {
   allowedOrigins?: string[] | null;
   active?: boolean | null;
   attachmentsEnabled?: boolean | null;
-  // Left out keeps the form; null goes back to the built-in one.
-  formId?: string | null;
+  // The whole list; left out keeps it, empty goes back to the built-in form.
+  formIds?: string[] | null;
 }
 
 // The widget keys of one organisation. Every lookup names the organisation, so
@@ -107,14 +108,14 @@ export class WidgetKeysService {
       throw invalid([{ path: "label", code: "validation.errors.required" }]);
     }
     const allowedOrigins = allowListOf(input.allowedOrigins);
-    return this.holdingForm(project, input.formId, (formId) =>
+    return this.holdingForms(project, input.formIds ?? [], (formIds) =>
       this.core.db.widgetKeys.create({
         organisationId: this.organisation,
         projectId: project,
         publicKey: newPublicKey(),
         label,
         allowedOrigins,
-        formId: formId ?? null,
+        formIds: formIds ?? [],
         active: true,
         attachmentsEnabled: input.attachmentsEnabled ?? true,
         revokedAt: null,
@@ -123,18 +124,18 @@ export class WidgetKeysService {
     );
   }
 
-  // `write` with the form a key is to show: `undefined` (left as it is), null
-  // (the built-in form) or a form's id, held published while the key is written.
-  private holdingForm<T>(
+  // `write` with the forms a key is to list, held published while the key is
+  // written; `undefined` leaves them as they are.
+  private holdingForms<T>(
     projectId: ObjectId,
-    formId: string | null | undefined,
-    write: (formId: ObjectId | null | undefined) => Promise<T>,
+    given: string[] | undefined,
+    write: (formIds: ObjectId[] | undefined) => Promise<T>,
   ): Promise<T> {
-    if (!formId) return write(formId === null ? null : undefined);
-    const form = idOrInvalid(formId, "formId");
-    return holdingPublishedForm(this.mongo as never, projectId, form, () =>
-      write(form),
-    );
+    const formIds = given && distinctFormIds(given);
+    if (!formIds?.length) return write(formIds);
+    const held = () => write(formIds);
+    const mongo = this.mongo as never;
+    return holdingPublishedForms(mongo, projectId, formIds, held);
   }
 
   async update(
@@ -147,6 +148,7 @@ export class WidgetKeysService {
       "allowedOrigins",
       "active",
       "attachmentsEnabled",
+      "formIds",
     ] as const) {
       if (input[field] === null) {
         throw invalid([{ path: field, code: "validation.errors.required" }]);
@@ -170,10 +172,11 @@ export class WidgetKeysService {
         }),
     };
     try {
-      return await this.holdingForm(current.projectId, input.formId, (formId) =>
+      const given = input.formIds ?? undefined;
+      return await this.holdingForms(current.projectId, given, (formIds) =>
         this.core.db.widgetKeys.update(current._id, {
           ...changes,
-          ...(formId !== undefined && { formId }),
+          ...(formIds && { formIds }),
           version: current.version,
         }),
       );

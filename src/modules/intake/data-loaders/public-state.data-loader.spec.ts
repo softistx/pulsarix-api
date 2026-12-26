@@ -41,11 +41,11 @@ function fake() {
       },
     },
   } as unknown as IntakeMongo;
-  const report = (issue?: { _id: ObjectId }) =>
+  const report = (issue?: { _id: ObjectId }, state = "accepted") =>
     ({
       _id: new ObjectId(),
       id: new ObjectId().toHexString(),
-      state: "accepted",
+      state,
       issueId: issue?._id ?? null,
     }) as unknown as ClientReportDocument;
   return { mongoOf: () => Promise.resolve(mongo), reads, report, open, done };
@@ -58,10 +58,17 @@ describe("publicStateLoader", () => {
     const states = await Promise.all([
       loader.load(report(open)),
       loader.load(report(done)),
+      loader.load(report(undefined, "new")),
+      // A simple request: accepted, never an issue.
       loader.load(report()),
     ]);
     expect(reads).toEqual({ issues: 1, statuses: 1 });
-    expect(states).toEqual(["inProgress", "resolved", "received"]);
+    expect(states).toEqual([
+      "inProgress",
+      "resolved",
+      "received",
+      "inProgress",
+    ]);
   });
 
   test("a later load of the same report reads again, never the memoised state", async () => {

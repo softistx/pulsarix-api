@@ -1,24 +1,32 @@
-import type { ObjectId } from "mongodb";
 import { requireShipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
-import { wantedProject } from "../../../core/shared/ids";
 import { isShipped, shippedLanguages } from "../../../i18n/shipped";
 import { foldedName } from "../../fields/public";
 import {
+  formHasRequests,
   formInUse,
   formNameTaken,
   formNotPublished,
   tooManyForms,
 } from "../forms.errors";
 import { writingForms } from "../forms.lock";
-import { ownedForm } from "../forms.reads";
-import { type FormsMongo, formIsUsed } from "../forms.registry";
+import { storedForm, writableForm } from "../forms.reads";
+import {
+  type FormsMongo,
+  formHasRequestsSent,
+  formIsUsed,
+} from "../forms.registry";
 import {
   entriesOf,
   keepEntries,
   writeDraft,
 } from "../forms.translation-records";
-import type { FormDocument, FormLanguage, FormPreset } from "../models";
+import type {
+  FormDocument,
+  FormLanguage,
+  FormPreset,
+  FormProcessing,
+} from "../models";
 import {
   type DefinitionInput,
   emptyEntry,
@@ -28,45 +36,57 @@ import {
   structureIssues,
   textIn,
   textSlots,
-  thawed,
   toDefinition,
   without,
 } from "../rules";
 
-export const MAX_FORMS = 20;
+export const MAX_FORMS = 50;
 
 export interface CreateFormRow {
-  projectId: string;
   name: string;
   preset: FormPreset;
   mainLanguage: FormLanguage;
+  processing: FormProcessing;
 }
 
 type NewForm = Pick<
   FormDocument,
-  "name" | "preset" | "mainLanguage" | "languages" | "draft" | "humanSources"
+  | "name"
+  | "preset"
+  | "processing"
+  | "mainLanguage"
+  | "languages"
+  | "draft"
+  | "humanSources"
 >;
 
-// The forms of the organisation's projects, but for their publication.
+// The organisation's forms, but for their publication and their links.
 export class FormsService {
   constructor(private readonly mongo: FormsMongo) {}
 
-  get(id: string, projectId: string): Promise<FormDocument> {
-    return ownedForm(this.mongo, id, projectId);
+  get(id: string): Promise<FormDocument> {
+    return storedForm(this.mongo, id);
+  }
+
+  list(includeArchived: boolean) {
+    return this.mongo.db.forms.findMany({
+      filter: includeArchived ? {} : { archivedAt: null },
+      sort: { nameKey: 1 },
+    });
   }
 
   create(row: CreateFormRow): Promise<FormDocument> {
-    const projectId = wantedProject(row.projectId);
-    const { preset, mainLanguage } = row;
+    const { preset, mainLanguage, processing } = row;
     const name = this.named(row.name);
     requireShipped("mainLanguage", mainLanguage);
     const draft = presetDefinition(preset, mainLanguage);
     const shipped = shippedLanguages().map(({ code }) => code);
     const listed = new Set([mainLanguage, ...shipped]);
-    return writingForms(this.mongo, projectId, (tx) =>
-      this.insert(tx, projectId, {
+    return writingForms(this.mongo, (tx) =>
+      this.insert(tx, {
         name,
         preset,
+        processing,
         mainLanguage,
         languages: [...listed].slice(0, MAX_LANGUAGES),
         draft,
@@ -76,15 +96,15 @@ export class FormsService {
   }
 
   // A copy of the draft, under another name, never published.
-  duplicate(id: string, projectId: string, given: string) {
-    const project = wantedProject(projectId);
+  duplicate(id: string, given: string) {
     const name = this.named(given);
-    return writingForms(this.mongo, project, async (tx) => {
-      const source = await ownedForm(tx, id, projectId);
+    return writingForms(this.mongo, async (tx) => {
+      const source = await storedForm(tx, id);
       const { preset, mainLanguage, languages, draft, humanSources } = source;
-      const copy = await this.insert(tx, project, {
+      const copy = await this.insert(tx, {
         name,
         preset,
+        processing: source.processing,
         mainLanguage,
         languages,
         draft,
@@ -95,12 +115,11 @@ export class FormsService {
     });
   }
 
-  rename(id: string, projectId: string, given: string) {
-    const project = wantedProject(projectId);
+  rename(id: string, given: string) {
     const name = this.named(given);
-    return writingForms(this.mongo, project, async (tx) => {
-      const form = await ownedForm(tx, id, projectId);
-      await this.freeName(tx, project, name, form.id);
+    return writingForms(this.mongo, async (tx) => {
+      const form = await writableForm(tx, id);
+      await this.freeName(tx, name, form.id);
       return tx.db.forms.update(form._id, {
         name,
         nameKey: foldedName(name),
@@ -111,12 +130,11 @@ export class FormsService {
   // The definition is saved whole. `version` is the form's as read.
   saveDraft(
     id: string,
-    projectId: string,
     version: number,
     input: DefinitionInput,
   ): Promise<FormDocument> {
-    return writingForms(this.mongo, wantedProject(projectId), async (tx) => {
-      const form = await ownedForm(tx, id, projectId, version);
+    return writingForms(this.mongo, async (tx) => {
+      const form = await writableForm(tx, id, version);
       // A language retired since the draft was written may stay on it.
       const kept = languagesNamed(form.draft).add(form.mainLanguage);
       const { definition, issues } = toDefinition(
@@ -130,9 +148,9 @@ export class FormsService {
   }
 
   // The draft becomes the published version again.
-  discard(id: string, projectId: string): Promise<FormDocument> {
-    return writingForms(this.mongo, wantedProject(projectId), async (tx) => {
-      const form = await ownedForm(tx, id, projectId);
+  discard(id: string): Promise<FormDocument> {
+    return writingForms(this.mongo, async (tx) => {
+      const form = await writableForm(tx, id);
       const published = form.publishedVersionId
         ? await tx.db.formVersions.findById(form.publishedVersionId)
         : null;
@@ -149,18 +167,46 @@ export class FormsService {
           reviewed: true,
         };
       });
-      return writeDraft(tx, form, thawed(draft), restored);
+      return writeDraft(tx, form, draft, restored);
     });
   }
 
-  // The versions stay: requests refer to them.
-  delete(id: string, projectId: string): Promise<boolean> {
-    return writingForms(this.mongo, wantedProject(projectId), async (tx) => {
-      const form = await ownedForm(tx, id, projectId);
+  // Only a form no request was sent with: its versions stay, its links go.
+  delete(id: string): Promise<boolean> {
+    return writingForms(this.mongo, async (tx) => {
+      const form = await storedForm(tx, id);
       if (await formIsUsed(tx, form.id)) throw formInUse();
+      if (await formHasRequestsSent(tx, form.id)) throw formHasRequests();
       await tx.db.formTranslations.deleteMany({ formId: form._id });
+      await tx.db.projectForms.deleteMany({ formId: form._id });
       await tx.db.forms.hardDelete(form._id);
       return true;
+    });
+  }
+
+  // What offers it offers it no more, its requests stay. Archiving twice changes
+  // nothing.
+  archive(id: string): Promise<FormDocument> {
+    return writingForms(this.mongo, async (tx) => {
+      const form = await storedForm(tx, id);
+      if (form.archivedAt) return form;
+      return tx.db.forms.update(form._id, { archivedAt: new Date() });
+    });
+  }
+
+  restore(id: string): Promise<FormDocument> {
+    return writingForms(this.mongo, async (tx) => {
+      const form = await storedForm(tx, id);
+      if (!form.archivedAt) return form;
+      await this.roomForOne(tx);
+      return tx.db.forms.update(form._id, { archivedAt: null });
+    });
+  }
+
+  setProcessing(id: string, processing: FormProcessing) {
+    return writingForms(this.mongo, async (tx) => {
+      const form = await writableForm(tx, id);
+      return tx.db.forms.update(form._id, { processing });
     });
   }
 
@@ -172,27 +218,24 @@ export class FormsService {
     return name;
   }
 
-  private async freeName(
-    tx: FormsMongo,
-    projectId: ObjectId,
-    name: string,
-    except?: string,
-  ) {
-    const taken = await tx.db.forms.findFirst({
-      projectId,
-      nameKey: foldedName(name),
-    });
+  private async freeName(tx: FormsMongo, name: string, except?: string) {
+    const taken = await tx.db.forms.findFirst({ nameKey: foldedName(name) });
     if (taken && taken.id !== except) throw formNameTaken(name);
   }
 
-  private async insert(tx: FormsMongo, projectId: ObjectId, row: NewForm) {
-    const forms = await tx.db.forms.findMany({ filter: { projectId } });
+  // Archived forms do not count against the limit.
+  private async roomForOne(tx: FormsMongo) {
+    const forms = await tx.db.forms.findMany({ filter: { archivedAt: null } });
     if (forms.length >= MAX_FORMS) throw tooManyForms(MAX_FORMS);
-    await this.freeName(tx, projectId, row.name);
+  }
+
+  private async insert(tx: FormsMongo, row: NewForm) {
+    await this.roomForOne(tx);
+    await this.freeName(tx, row.name);
     return tx.db.forms.create({
       ...row,
-      projectId,
       nameKey: foldedName(row.name),
+      archivedAt: null,
     });
   }
 }

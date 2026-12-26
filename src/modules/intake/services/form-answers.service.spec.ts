@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   ArchiveField,
-  createField,
   custom,
   FormAnswers,
   predefined,
   sendingKit,
-  UpdateField,
 } from "~/form-sending";
 import { definitionInput, en } from "~/forms";
 import { codeOfBody, goodReport, intakeKit } from "~/intake";
@@ -106,42 +104,47 @@ describe("a request sent with a form", () => {
     }
   });
 
-  test("accepts an older version and another form of the project", async () => {
+  test("accepts an older version and another form of the key", async () => {
     const { kit, forms, form, send, read } = await sendingKit();
     const next = await forms.publish(await forms.save(form, definitionInput()));
     expect(next.published.id).not.toBe(form.published.id);
     const older = await send([], {}, form.published.id);
     expect(older.issues).toMatchObject([{ path: "answers.team" }]);
     const second = await formsOf(kit).published("Second");
+    await giveForm(kit, [form.id, second.id]);
     const { id } = await send([], {}, second.published.id);
     expect((await read(id as string))?.name).toBe("Second");
   });
 
-  test("accepts an option the version has or the field has today", async () => {
-    const { kit, send, read, fields, red, blue } = await sendingKit();
-    await kit.asOwner.call(UpdateField, {
-      id: fields.team.id,
-      projectId: kit.project.id,
-      input: {
-        options: [
-          { id: red, label: "Red", colour: "#ff0000" },
-          { label: "Green", colour: "#00ff00" },
-        ],
-      },
-    });
-    const { id } = await send([{ fieldId: "team", optionIds: [blue] }]);
+  test("reads an option as the version the reporter had open has it", async () => {
+    const { forms, form, send, read, blue } = await sendingKit();
+    const next = await forms.publish(
+      await forms.save(
+        form,
+        definitionInput(
+          custom("team", "singleChoice", {
+            options: [{ id: "red", label: "Crimson", colour: "#ff0000" }],
+          }),
+        ),
+      ),
+    );
+    const answers = [{ fieldId: "team", optionIds: [blue] }];
+    const { id } = await send(answers);
     expect((await read(id as string))?.answers[1]).toMatchObject({
       options: [{ id: blue, label: "Blue" }],
     });
+    expect((await send(answers, {}, next.published.id)).issues).toMatchObject([
+      { path: "answers.0", code: "fields.errors.option-not-found" },
+    ]);
   });
 
-  test("no longer requires an archived field, but keeps an answer to it", async () => {
+  test("still requires a question whose mapped field is archived", async () => {
     const { kit, send, read, fields, red } = await sendingKit();
     await kit.asOwner.call(ArchiveField, {
       id: fields.team.id,
       projectId: kit.project.id,
     });
-    expect((await send([])).id).toBeDefined();
+    expect((await send([])).issues).toMatchObject([{ path: "answers.team" }]);
     const { id } = await send([{ fieldId: "team", optionIds: [red] }]);
     expect((await read(id as string))?.answers[1]).toMatchObject({
       fieldId: "team",
@@ -151,7 +154,6 @@ describe("a request sent with a form", () => {
 
   test("asks and keeps a field only for the request's type", async () => {
     const kit = await intakeKit();
-    const why = await createField(kit, "Why", "text");
     const form = await formsOf(kit).published(
       "Report",
       predefined("type", {
@@ -160,7 +162,7 @@ describe("a request sent with a form", () => {
           { id: "suggestion", labels: en("Idea") },
         ],
       }),
-      custom("why", why.id, { required: true, types: ["bug"] }),
+      custom("why", "text", { required: true, types: ["bug"] }),
     );
     await giveForm(kit, form.id);
     const sent = async (type: string, answers: object[]) => {

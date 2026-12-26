@@ -17,10 +17,9 @@ export function queueTranslation(organisationId: string, form: FormDocument) {
     return;
   }
   const formId = form.id;
-  const projectId = form.projectId.toHexString();
   tasks.run("queueing a form translation", () =>
     queue.add(
-      { organisationId, projectId, formId },
+      { organisationId, formId },
       { debounce: { key: `${organisationId}:${formId}`, wait: "5s" } },
     ),
   );

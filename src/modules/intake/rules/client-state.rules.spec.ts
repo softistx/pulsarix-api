@@ -80,3 +80,25 @@ describe("derivePublicState", () => {
     expect(derivePublicState(resolved, "declined")).toBe("declined");
   });
 });
+
+describe("derivePublicState without an issue", () => {
+  const at = (n: number) => new Date(2026, 0, n);
+
+  test("an accepted request is in progress, a closed one resolved", () => {
+    expect(derivePublicState({ state: "accepted" }, null)).toBe("inProgress");
+    expect(derivePublicState({ state: "closed" }, null)).toBe("resolved");
+  });
+
+  test("a reopened one is in progress until the team closes it again", () => {
+    const reopened = {
+      state: "accepted" as const,
+      resolvedByReporterAt: at(1),
+      reopenedAt: at(2),
+      reopenedFrom: null,
+    };
+    expect(derivePublicState(reopened, null)).toBe("inProgress");
+    expect(derivePublicState({ ...reopened, state: "closed" }, null)).toBe(
+      "resolved",
+    );
+  });
+});

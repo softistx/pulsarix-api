@@ -1,9 +1,13 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requirePermission } from "../../core/access";
 import { dataLoaders } from "../data-loaders";
+import { projectNotFound } from "../projects/public";
+import { formNotFound } from "./forms.errors";
 import {
   formsManager,
   formsReader,
+  linker,
+  mappingsRead,
   publisher,
   retriedTranslations,
   thenTranslated,
@@ -30,8 +34,9 @@ import {
 export const formsResolvers: Resolvers = {
   Query: {
     translationUsage: (_, __, ctx) => usageOfMonth(ctx),
-    form: async (_, { id, projectId }, ctx) =>
-      (await formsReader(ctx)).get(id, projectId),
+    form: async (_, { id }, ctx) => (await formsReader(ctx)).get(id),
+    forms: async (_, { includeArchived }, ctx) =>
+      (await formsReader(ctx)).list(includeArchived ?? false),
     formPresets: async (_, __, ctx) => {
       await requirePermission(ctx, "project:read");
       return PRESETS.map((id) => ({
@@ -46,59 +51,93 @@ export const formsResolvers: Resolvers = {
       const forms = await formsManager(ctx);
       return thenTranslated(ctx, () =>
         forms.create({
-          projectId: input.projectId,
           name: input.name,
           preset: input.preset,
+          processing: input.processing ?? "ticket",
           mainLanguage: input.mainLanguage ?? ctx.language,
         }),
       );
     },
-    duplicateForm: async (_, { id, projectId, name }, ctx) => {
+    duplicateForm: async (_, { id, name }, ctx) => {
       const forms = await formsManager(ctx);
-      return thenTranslated(ctx, () => forms.duplicate(id, projectId, name));
+      return thenTranslated(ctx, () => forms.duplicate(id, name));
     },
-    renameForm: async (_, { id, projectId, name }, ctx) =>
-      (await formsManager(ctx)).rename(id, projectId, name),
-    saveFormDraft: async (_, { id, projectId, input }, ctx) => {
+    renameForm: async (_, { id, name }, ctx) =>
+      (await formsManager(ctx)).rename(id, name),
+    setFormProcessing: async (_, { id, processing }, ctx) =>
+      (await formsManager(ctx)).setProcessing(id, processing),
+    saveFormDraft: async (_, { id, input }, ctx) => {
       const forms = await formsManager(ctx);
       return thenTranslated(ctx, () =>
-        forms.saveDraft(id, projectId, input.version, input.definition),
+        forms.saveDraft(id, input.version, input.definition),
       );
     },
-    publishForm: async (_, { id, projectId, version }, ctx) => {
+    publishForm: async (_, { id, version }, ctx) => {
       const { publication, by } = await publisher(ctx);
-      return publication.publish(id, projectId, by, version);
+      return publication.publish(id, by, version);
     },
-    discardFormDraft: async (_, { id, projectId }, ctx) => {
+    discardFormDraft: async (_, { id }, ctx) => {
       const forms = await formsManager(ctx);
-      return thenTranslated(ctx, () => forms.discard(id, projectId));
+      return thenTranslated(ctx, () => forms.discard(id));
     },
-    deleteForm: async (_, { id, projectId }, ctx) =>
-      (await formsManager(ctx)).delete(id, projectId),
-    setFormLanguages: async (_, { id, projectId, languages }, ctx) => {
+    deleteForm: async (_, { id }, ctx) => (await formsManager(ctx)).delete(id),
+    archiveForm: async (_, { id }, ctx) =>
+      (await formsManager(ctx)).archive(id),
+    restoreForm: async (_, { id }, ctx) =>
+      (await formsManager(ctx)).restore(id),
+    linkForm: async (_, { projectId, formId }, ctx) =>
+      (await linker(ctx)).link(projectId, formId),
+    unlinkForm: async (_, { projectId, formId }, ctx) =>
+      (await linker(ctx)).unlink(projectId, formId),
+    setFormTab: async (_, { projectId, formId, tab }, ctx) =>
+      (await linker(ctx)).setTab(projectId, formId, tab ?? null),
+    setFormMappings: async (_, { projectId, formId, mappings }, ctx) =>
+      (await linker(ctx)).setMappings(projectId, formId, mappings),
+    setFormLanguages: async (_, { id, languages }, ctx) => {
       const translations = await translator(ctx);
       return thenTranslated(ctx, () =>
-        translations.setLanguages(id, projectId, languages),
+        translations.setLanguages(id, languages),
       );
     },
     retryFormTranslations: (_, args, ctx) => retriedTranslations(ctx, args),
     takeFormTranslationProposal: async (_, args, ctx) =>
-      (await translator(ctx)).takeProposal(
-        args.id,
-        args.projectId,
-        args.language,
-        args.path,
-      ),
-    reviewFormTranslations: async (_, { id, projectId, language }, ctx) =>
-      (await translator(ctx)).review(id, projectId, language),
+      (await translator(ctx)).takeProposal(args.id, args.language, args.path),
+    reviewFormTranslations: async (_, { id, language }, ctx) =>
+      (await translator(ctx)).review(id, language),
   },
   Project: {
     forms: async (project, _, ctx) =>
       dataLoaders(ctx).forms.byProject.load(project.id),
+    formLinks: async (project, _, ctx) =>
+      dataLoaders(ctx).forms.linksByProject.load(project.id),
+  },
+  ProjectForm: {
+    id: (link) => link.id,
+    projectId: (link) => link.projectId.toHexString(),
+    formId: (link) => link.formId.toHexString(),
+    form: async (link, _, ctx) => {
+      const id = link.formId.toHexString();
+      const form = await dataLoaders(ctx).forms.form.load(id);
+      if (!form) throw formNotFound();
+      return form;
+    },
+    project: async (link, _, ctx) => {
+      const id = link.projectId.toHexString();
+      const project = await dataLoaders(ctx).forms.project.load(id);
+      if (!project) throw projectNotFound();
+      return project;
+    },
+    mappings: (link, _, ctx) => mappingsRead(ctx, link),
+  },
+  FormMapping: {
+    customFieldId: (mapping) => mapping.customFieldId.toHexString(),
+  },
+  FormMappingOption: {
+    fieldOptionId: (pair) => String(pair.fieldOptionId),
   },
   Form: {
     id: (form) => form.id,
-    projectId: (form) => form.projectId.toHexString(),
+    links: (form, _, ctx) => dataLoaders(ctx).forms.linksByForm.load(form.id),
     published: (form, _, ctx) =>
       form.publishedVersionId
         ? dataLoaders(ctx).forms.version.load(

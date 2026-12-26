@@ -10,7 +10,12 @@ import { prefillOf } from "../rules/prefill.rules";
 import { releaseFiles } from "./files-team.service";
 import { scheduleReporterMails } from "./notify.service";
 import { type ClaimExtra, claimReport } from "./report-claim.service";
-import { type NewIssueInput, ReportLinks } from "./reports-links.service";
+import {
+  type LinksHost,
+  type NewIssueInput,
+  ReportLinks,
+} from "./reports-links.service";
+import { SimpleRequests } from "./requests-simple.service";
 
 export const MAX_PAGE = 100;
 
@@ -18,6 +23,7 @@ export const MAX_PAGE = 100;
 // `issues` makes the issue an acceptance asks for, as the viewer.
 export class ReportsService {
   private readonly links: ReportLinks;
+  private readonly simple: SimpleRequests;
 
   constructor(
     private readonly mongo: IntakeMongo,
@@ -31,12 +37,14 @@ export class ReportsService {
       organisationId?: string;
     } = {},
   ) {
-    this.links = new ReportLinks(mongo, issues, viewerId, {
+    const host: LinksHost = {
       byId: (id, projectId) => this.byId(id, projectId),
       reload: (id) => this.reload(id),
       told: (report) => this.told(report),
       release: (report, what) => this.release(report, what),
-    });
+    };
+    this.links = new ReportLinks(mongo, issues, viewerId, host);
+    this.simple = new SimpleRequests(mongo, viewerId, host);
   }
 
   // The reporter's stream hears that their request was decided.
@@ -169,6 +177,16 @@ export class ReportsService {
 
   unlink(id: string, issueId: string, projectId: string) {
     return this.links.unlink(id, issueId, projectId);
+  }
+
+  // A `request` form's requests, handled without an issue
+  // (services/requests-simple.service.ts).
+  acceptWithoutIssue(id: string, projectId: string) {
+    return this.simple.accept(id, projectId);
+  }
+
+  complete(id: string, projectId: string) {
+    return this.simple.complete(id, projectId);
   }
 
   // The report's files go to its issue; a release that fails is logged, never

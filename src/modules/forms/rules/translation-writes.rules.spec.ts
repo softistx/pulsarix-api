@@ -4,7 +4,6 @@ import { sourceHash } from "./translation-state.rules";
 import {
   humanSourcesAfter,
   prunedEntries,
-  renamed,
   reviewedIn,
 } from "./translation-writes.rules";
 
@@ -56,14 +55,6 @@ describe("what a write leaves beside the draft", () => {
       humanSources: recorded("Old"),
     });
     expect(reviewedIn(human, [], "fr").humanSources).toEqual(recorded("Hi"));
-  });
-
-  test("follows a renamed path", () => {
-    const renames = new Map([["a", "b"]]);
-    expect(renamed([{ path: "a" }, { path: "c" }], renames)).toEqual([
-      { path: "b" },
-      { path: "c" },
-    ]);
   });
 });
 

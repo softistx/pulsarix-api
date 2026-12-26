@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import type { CustomFieldDocument } from "../../fields/public";
-import type { FormDefinition } from "../../forms/public";
 import type { RequestAnswer } from "../models";
 import { suggestionsOf } from "./suggestions.rules";
 
@@ -18,8 +17,18 @@ const field = (id: string, patch: object = {}) =>
     ...patch,
   }) as unknown as CustomFieldDocument;
 
-const choice = (id: string, ...options: ObjectId[]) =>
-  field(id, {
+const ids = new Map<string, ObjectId>();
+// The same field id for the same name.
+const fieldId = (name: string) => {
+  const found = ids.get(name) ?? new ObjectId();
+  ids.set(name, found);
+  return found;
+};
+const named = (name: string, patch: object = {}) =>
+  field(fieldId(name).toHexString(), patch);
+
+const choice = (name: string, ...options: ObjectId[]) =>
+  named(name, {
     kind: "multiChoice",
     options: options.map((one) => ({ id: one, label: "x" })),
   });
@@ -35,18 +44,17 @@ const answer = (fieldId: string, patch: object = {}) =>
     ...patch,
   }) as unknown as RequestAnswer;
 
-// One form field, asked into one project field each.
-const definition = (links: Record<string, string>) =>
-  ({
-    groups: [
-      {
-        fields: Object.entries(links).map(([id, customFieldId]) => ({
-          id,
-          customFieldId,
-        })),
-      },
-    ],
-  }) as unknown as FormDefinition;
+// One question each, mapped to one project field; a choice's options stand for
+// the field's options of the same id.
+const mapping = (links: Record<string, string>, ...options: ObjectId[]) =>
+  Object.entries(links).map(([questionId, name]) => ({
+    questionId,
+    customFieldId: fieldId(name),
+    options: options.map((one) => ({
+      optionId: one.toHexString(),
+      fieldOptionId: one,
+    })),
+  }));
 
 const picked = (...ids: ObjectId[]) => ({
   kind: "multiChoice",
@@ -56,53 +64,58 @@ const picked = (...ids: ObjectId[]) => ({
 
 describe("suggestionsOf", () => {
   test("gives each answer as a value of its field, with the field's types", () => {
-    const found = suggestionsOf([answer("a")], definition({ a: "notes" }), [
-      field("notes", { types: ["bug"] }),
+    const found = suggestionsOf([answer("a")], mapping({ a: "notes" }), [
+      named("notes", { types: ["bug"] }),
     ]);
     expect(found).toEqual([
       {
-        value: { fieldId: "notes", kind: "text", text: "hello" },
+        value: {
+          fieldId: fieldId("notes").toHexString(),
+          kind: "text",
+          text: "hello",
+        },
         issueTypes: ["bug"],
       },
     ]);
   });
 
   test("leaves out what the project no longer takes", () => {
-    const answers = ["gone", "archived", "person", "kind", "unasked"].map(
+    const answers = ["gone", "archived", "person", "kind", "unmapped"].map(
       (id) => answer(id),
     );
-    const links = definition({
+    const mappings = mapping({
       gone: "elsewhere",
       archived: "archived",
       person: "person",
       kind: "number",
     });
     const fields = [
-      field("archived", { archivedAt: new Date() }),
-      field("person", { kind: "person" }),
-      field("number", { kind: "number" }),
+      named("archived", { archivedAt: new Date() }),
+      named("person", { kind: "person" }),
+      named("number", { kind: "number" }),
     ];
-    expect(suggestionsOf(answers, links, fields)).toEqual([]);
+    expect(suggestionsOf(answers, mappings, fields)).toEqual([]);
   });
 
-  test("keeps the options still there, in the field's order", () => {
-    const links = definition({ a: "colours" });
+  test("gives the paired options still there, in the field's order", () => {
+    const green = new ObjectId();
+    const mappings = mapping({ a: "colours" }, red, blue, green);
     const fields = [choice("colours", red, blue)];
-    const all = answer("a", picked(blue, new ObjectId(), red));
-    expect(suggestionsOf([all], links, fields)[0]?.value).toMatchObject({
+    const all = answer("a", picked(blue, green, red));
+    expect(suggestionsOf([all], mappings, fields)[0]?.value).toMatchObject({
       optionIds: [red.toHexString(), blue.toHexString()],
     });
-    const removed = answer("a", picked(new ObjectId()));
-    expect(suggestionsOf([removed], links, fields)).toEqual([]);
+    const unpaired = answer("a", picked(red));
+    expect(
+      suggestionsOf([unpaired], mapping({ a: "colours" }), fields),
+    ).toEqual([]);
   });
 
   test("suggests a field once, from the first answer that fits", () => {
     const answers = [answer("a"), answer("b", { text: "again" })];
-    const found = suggestionsOf(
-      answers,
-      definition({ a: "notes", b: "notes" }),
-      [field("notes")],
-    );
+    const found = suggestionsOf(answers, mapping({ a: "notes", b: "notes" }), [
+      named("notes"),
+    ]);
     expect(found.map((one) => one.value.text)).toEqual(["hello"]);
   });
 });

@@ -92,30 +92,25 @@ extend type Mutation {
   draft holds a person's text in a removed one; its automatic texts are dropped.
   400 for more than 10, or one the API does not ship.
   """
-  setFormLanguages(id: ID!, projectId: ID!, languages: [Locale!]!): Form!
+  setFormLanguages(id: ID!, languages: [Locale!]!): Form!
   """
   The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
   there is none, or it was made from an older main-language text.
   """
-  takeFormTranslationProposal(
-    id: ID!
-    projectId: ID!
-    language: Locale!
-    path: String!
-  ): Form!
+  takeFormTranslationProposal(id: ID!, language: Locale!, path: String!): Form!
   """
   Accepts every text of a language against today's main-language text. 409
   `forms.errors.language-not-listed`.
   """
-  reviewFormTranslations(id: ID!, projectId: ID!, language: Locale!): Form!
+  reviewFormTranslations(id: ID!, language: Locale!): Form!
   """
   Asks again for the failed texts, of one language or of all; needs
-  `project:manage`. 503 `forms.errors.translation-unavailable`, 409
+  `organisation:manage`. 503 `forms.errors.translation-unavailable`, 409
   `forms.errors.translation-cap-reached` or `forms.errors.language-not-listed`.
 
   Saving a draft, or changing the form's languages, queues its missing and
   outdated texts for the translator when one is configured. Those texts, their two languages and
   the glossary terms that occur in them are sent to it.
   """
-  retryFormTranslations(id: ID!, projectId: ID!, language: Locale): Form!
+  retryFormTranslations(id: ID!, language: Locale): Form!
 }
