@@ -7,6 +7,9 @@ import {
 import { registerFormRequests, registerFormUsage } from "../forms/public";
 import { registerIssueChange } from "../issues/public";
 import intakeTypeDefs from "./graphql/intake.graphqls" with { type: "text" };
+import publicLinkTypeDefs from "./graphql/public-link.graphqls" with {
+  type: "text",
+};
 import requestFormTypeDefs from "./graphql/request-form.graphqls" with {
   type: "text",
 };
@@ -79,7 +82,12 @@ export const intakeModule = defineModule({
     clientReportMessages,
     clientReports,
   },
-  typeDefs: [intakeTypeDefs, requestFormTypeDefs, requestsTeamTypeDefs],
+  typeDefs: [
+    intakeTypeDefs,
+    requestFormTypeDefs,
+    requestsTeamTypeDefs,
+    publicLinkTypeDefs,
+  ],
   resolvers: intakeResolvers as never,
   // Keys are managed by admins; the inbox is worked with `issue:write`.
   permissions: ["intake:manage"],
@@ -120,5 +128,6 @@ export const intakeModule = defineModule({
     "reopen-expired",
     "not-simple-request",
     "request-has-issues",
+    "captcha-refused",
   ]),
 });

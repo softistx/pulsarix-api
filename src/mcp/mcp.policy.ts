@@ -9,6 +9,7 @@ export const mcpExclusions: readonly string[] = [
   "Query.invitations",
   "Query.widgetKeys",
   "Form.widgetKeys",
+  "ProjectForm.publicLink",
   ...[
     "acceptInvitation",
     "subscribePush",
@@ -28,6 +29,8 @@ export const mcpExclusions: readonly string[] = [
     "disableSecondFactor",
     "enrollSecondFactor",
     "generateWidgetIdentitySecret",
+    "renewFormPublicLink",
+    "setFormPublicLink",
     "inviteMember",
     "linkChronix",
     "recoverSecondFactor",

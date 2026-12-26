@@ -31,7 +31,8 @@ export async function trackingReply(
   given: { body: string; files?: readonly DeclaredFile[] | null },
 ): Promise<Reply> {
   const { scope, report } = await open(intake, token, ip);
-  if (!scope.key.active) throw keyDisabled();
+  // A public link turned off takes no new request; those filed go on.
+  if (!scope.key.active && scope.key.kind !== "link") throw keyDisabled();
   return replyToReport(intake, scope, report, given, { tracking: true });
 }
 

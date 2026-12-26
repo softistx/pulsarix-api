@@ -110,6 +110,7 @@ export class PublicIntake {
     await this.guardAddress(ip);
     return this.deps.core.db.widgetKeys.exists({
       allowedOrigins: origin,
+      kind: { $ne: "link" },
       revokedAt: null,
     });
   }
@@ -118,6 +119,7 @@ export class PublicIntake {
     if (!PUBLIC_KEY.test(publicKey)) throw unknownKey();
     const key = await this.deps.core.db.widgetKeys.findFirst({
       publicKey,
+      kind: { $ne: "link" },
       revokedAt: null,
     });
     if (!key) throw unknownKey();

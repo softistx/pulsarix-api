@@ -17,8 +17,8 @@ export interface WidgetFormConfig extends WidgetConfig {
 }
 
 // The published versions of the key's usable forms, never a draft, in the key's
-// order.
-async function offeredForms(
+// order. Also a public link's one form (services/public-link.service.ts).
+export async function offeredForms(
   mongo: IntakeMongo,
   key: WidgetKeyDocument,
   asked: Caller["language"],

@@ -28,7 +28,12 @@ describe("formKeysLoader", () => {
     const found = await loader.loadMany([one, none].map(String));
     expect(found).toMatchObject([[{ label: "Site" }], []]);
     expect(filters).toEqual([
-      { organisationId, formIds: { $in: [one, none] }, revokedAt: null },
+      {
+        organisationId,
+        formIds: { $in: [one, none] },
+        kind: { $ne: "link" },
+        revokedAt: null,
+      },
     ]);
   });
 

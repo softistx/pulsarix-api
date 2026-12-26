@@ -1,0 +1,12 @@
+mutation submitPublicForm($key: String!, $input: SubmitClientReportInput!, $captcha: PublicCaptchaSolution!) {
+  submitPublicForm(key: $key, input: $input, captcha: $captcha) {
+    reportId
+    tracking
+    files {
+      slot
+      role
+      ticket
+      expiresAt
+    }
+  }
+}

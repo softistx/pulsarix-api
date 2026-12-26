@@ -58,6 +58,11 @@ function build(ctx: Context) {
         );
         return { core, mongo, organisationId: tenant._id };
       },
+      async () => {
+        if (!(await can(ctx, "project:manage"))) return null;
+        const { tenant, core } = await requirePermission(ctx, "project:manage");
+        return { core, organisationId: tenant._id };
+      },
     ),
     time: timeLoaders({
       totals: async () =>

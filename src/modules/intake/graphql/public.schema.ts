@@ -3,6 +3,10 @@ import { createSchema } from "@softistx/graxia";
 import type { GraphQLSchema } from "graphql";
 import type { PublicContext } from "../resolvers/intake.resolver-support";
 import {
+  publicLinkMutation,
+  publicLinkQuery,
+} from "../resolvers/public-link.resolver";
+import {
   reporterMutation,
   reporterQuery,
 } from "../resolvers/public-reporter.resolver";
@@ -14,6 +18,7 @@ import { publicSDL } from "./public-form.typedefs";
 
 export type { PublicContext } from "../resolvers/intake.resolver-support";
 export {
+  linkOperations,
   type PersistedId,
   persistedOperations,
   trackingOperations,
@@ -39,8 +44,12 @@ export function publicSchema(): GraphQLSchema {
         __resolveType: (item: object) =>
           "kind" in item ? "RequestEvent" : "RequestMessage",
       },
-      Query: { ...reporterQuery, ...trackingQuery },
-      Mutation: { ...reporterMutation, ...trackingMutation },
+      Query: { ...reporterQuery, ...trackingQuery, ...publicLinkQuery },
+      Mutation: {
+        ...reporterMutation,
+        ...trackingMutation,
+        ...publicLinkMutation,
+      },
     },
   });
 }

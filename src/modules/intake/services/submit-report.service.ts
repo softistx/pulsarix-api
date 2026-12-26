@@ -27,8 +27,9 @@ import { reserveSlots } from "./slots.service";
 import { storeReport } from "./store-report.service";
 import type { PublicIntake } from "./submit.service";
 
-// The report, its tickets and what follows it (the live event, the e-mail).
-async function fileReport(
+// The report, its tickets and what follows it (the live event, the e-mail): the
+// widget's and a public link's (services/public-link.service.ts).
+export async function fileReport(
   intake: PublicIntake,
   key: WidgetKeyDocument,
   input: {
@@ -37,9 +38,12 @@ async function fileReport(
     files: CheckedFile[];
     caller: Caller;
     identity: Awaited<ReturnType<typeof identifyCaller>>;
+    // A public link: tickets the UI server PUTs, and the last check before
+    // anything is stored (its captcha, so that a refused input does not spend it).
+    link?: { beforeStore: () => Promise<void> };
   },
 ): Promise<Submitted> {
-  const { report, email, files, caller, identity } = input;
+  const { report, email, files, caller, identity, link } = input;
   const metadata = report.metadata ?? [];
   checkMetadata(metadata);
   const mongo = await intake.databaseOf(key);
@@ -53,6 +57,7 @@ async function fileReport(
   });
   const organisationId = key.organisationId.toHexString();
   const tracking = email ? newTrackingToken(organisationId) : null;
+  await link?.beforeStore();
   // The team hears of it: the notices are written with the report.
   const created = await storeReport(mongo, {
     organisationId,
@@ -81,6 +86,7 @@ async function fileReport(
     created,
     files,
     ticketExpiry(intake.now()),
+    { tracking: !!link },
   );
   intake.background(async () => {
     await intake.deps.publish({

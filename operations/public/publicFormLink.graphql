@@ -1,0 +1,36 @@
+query publicFormLink($key: String!) {
+  publicFormLink(key: $key) {
+    organisationName
+    projectName
+    open
+    form {
+      formVersionId
+      title
+      intro
+      thanks
+      groups {
+        id
+        title
+        help
+        types
+        fields {
+          id
+          source
+          kind
+          required
+          hidden
+          multiline
+          types
+          hostKey
+          label
+          help
+          choices {
+            id
+            label
+            colour
+          }
+        }
+      }
+    }
+  }
+}

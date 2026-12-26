@@ -5,6 +5,7 @@ import { fail } from "../../../core/shared/errors";
 import { clientHeader } from "../../../http/csrf";
 import { localeOfRequest } from "../../../i18n/locale";
 import {
+  linkOperations,
   type PersistedId,
   persistedOperations,
   publicSchema,
@@ -42,7 +43,8 @@ const isPersisted = (id: unknown): id is PersistedId =>
 // - CORS for the origins some live key allows, and the key's own list is
 //   checked on every call; the answer to a foreign origin carries no CORS header;
 // - the tracking page's operations (`clientReportStatus`, `tracking*`) are for the UI server: refused when the request has an
-//   `Origin` (a browser) or lacks the client header.
+//   `Origin` (a browser) or lacks the client header, as are those of a form's
+//   public link (`publicFormLink`, `publicFormChallenge`, `submitPublicForm`).
 export function publicRoutes(intake: PublicIntake, log = console.warn) {
   const schema = publicSchema();
   return alxia().all(
@@ -64,7 +66,9 @@ export function publicRoutes(intake: PublicIntake, log = console.warn) {
           );
         }
         const { id, variables } = await persistedCall(request);
-        if (trackingOperations.has(id)) guardTracking(request, origin);
+        if (trackingOperations.has(id) || linkOperations.has(id)) {
+          guardTracking(request, origin);
+        }
         const result = await graphql({
           schema,
           source: persistedOperations[id],

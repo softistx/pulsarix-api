@@ -2,6 +2,7 @@ import { createMemoryMailer } from "@softistx/mail";
 import { coreMongo, tenancy } from "../src/config/db";
 import type { LiveProfiles } from "../src/core/auth/live-profile";
 import type { Media } from "../src/modules/attachments/public";
+import type { PublicCaptcha } from "../src/modules/intake/intake.captcha";
 import { serverIntake } from "../src/modules/intake/intake.server";
 import {
   type IntakeLimits,
@@ -11,6 +12,7 @@ import {
 import { authApp, ownerWithOrganisation, uiOrigin } from "./auth";
 import { countingLimits } from "./intake-limits";
 import { goodReport, publicRequests } from "./intake-requests";
+import { testCaptcha } from "./public-captcha";
 
 export { countingLimits, goodReport };
 
@@ -67,6 +69,8 @@ export async function intakeKit(
     media?: Media;
     // The live Clavix profiles the handler of a request is named from.
     profiles?: LiveProfiles;
+    // The public forms' captcha; a memory replay store and no work by default.
+    captcha?: PublicCaptcha;
   } = {},
 ) {
   const site = nextSite();
@@ -74,7 +78,12 @@ export async function intakeKit(
   const published: ReportReceived[] = [];
   const limits = "limits" in options ? options.limits : countingLimits();
   const intake = options.server
-    ? serverIntake(tenancy, { limits, mailer, log: () => {} })
+    ? serverIntake(tenancy, {
+        limits,
+        mailer,
+        log: () => {},
+        captcha: options.captcha ?? testCaptcha(),
+      })
     : new PublicIntake({
         core: coreMongo,
         tenancy,
@@ -84,6 +93,7 @@ export async function intakeKit(
         uiOrigin,
         ...(options.profiles && { profiles: options.profiles }),
         ticketSecret: TICKET_SECRET,
+        captcha: options.captcha ?? testCaptcha(),
         log: () => {},
         publish: async (event) => {
           published.push(event);

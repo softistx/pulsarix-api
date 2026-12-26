@@ -6,7 +6,8 @@ import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
 import { unlessRefused } from "../../mail/refusal";
 import type { Media } from "../attachments/public";
-import { serverTicketSecret } from "./intake.secret";
+import { publicCaptcha, sharedReplayStore } from "./intake.captcha";
+import { serverCaptchaSecret, serverTicketSecret } from "./intake.secret";
 import {
   eraseAll,
   type IntakeDeps,
@@ -26,7 +27,7 @@ export { serverTicketSecret };
 export function serverIntake(
   tenancy: Pick<AppTenancy, "resolve" | "databaseOf">,
   overrides: Partial<
-    Pick<IntakeDeps, "limits" | "mailer" | "log" | "profiles">
+    Pick<IntakeDeps, "limits" | "mailer" | "log" | "profiles" | "captcha">
   > = {},
 ) {
   return new PublicIntake({
@@ -39,6 +40,10 @@ export function serverIntake(
     from: { name: "pulsarix", address: env.MAIL_FROM },
     uiOrigin: env.UI_ORIGIN,
     ticketSecret: serverTicketSecret(),
+    captcha: publicCaptcha({
+      secret: serverCaptchaSecret(),
+      store: sharedReplayStore(realtime.client),
+    }),
     publish: async (event) => {
       await realtime.channels.clientReportReceived.publish(event);
     },

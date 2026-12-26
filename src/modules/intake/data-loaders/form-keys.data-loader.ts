@@ -23,6 +23,7 @@ export const formKeysLoader = (reading: () => Promise<KeysReading | null>) =>
       filter: {
         organisationId: allowed.organisationId,
         formIds: { $in: formIds.map((id) => idOrInvalid(id, "formId")) },
+        kind: { $ne: "link" },
         revokedAt: null,
       },
       sort: { _id: 1 },

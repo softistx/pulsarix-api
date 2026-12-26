@@ -3,6 +3,7 @@ import type { ObjectId } from "mongodb";
 import type { AppTenancy, CoreMongo, ModuleMongo } from "../../config/db";
 import type { LiveProfiles } from "../../core/auth/live-profile";
 import type { Locale } from "../../i18n/locale";
+import type { PublicCaptcha } from "./intake.captcha";
 import type { IntakeLimits, Limiter } from "./intake.limits.types";
 import type { ClientReportDocument, ReportFileRole } from "./models";
 import type { FileTicket } from "./services";
@@ -44,6 +45,8 @@ export interface IntakeDeps {
   uiOrigin: string;
   // The secret the upload tickets are signed with (see utils/tickets.utils.ts).
   ticketSecret: string;
+  // The captcha of the public forms (intake.captcha.ts).
+  captcha: PublicCaptcha;
   // The live event of the team's inbox (`clientReportReceived`).
   publish: (event: ReportReceived) => Promise<void>;
   // The live event of a file that was stored (`clientReportFileReceived`).
