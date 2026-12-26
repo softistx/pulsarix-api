@@ -39,6 +39,7 @@ export const persistedOperations = {
             id
             title
             help
+            condition { match rules { question operator values } }
             types
             fields {
               id
@@ -48,11 +49,13 @@ export const persistedOperations = {
               hidden
               multiline
               width
+              code
+              condition { match rules { question operator values } }
               types
               hostKey
               label
               help
-              choices { id label colour }
+              choices { id code label colour }
             }
           }
         }
@@ -76,6 +79,7 @@ export const persistedOperations = {
             id
             title
             help
+            condition { match rules { question operator values } }
             types
             fields {
               id
@@ -85,11 +89,13 @@ export const persistedOperations = {
               hidden
               multiline
               width
+              code
+              condition { match rules { question operator values } }
               types
               hostKey
               label
               help
-              choices { id label colour }
+              choices { id code label colour }
             }
           }
         }

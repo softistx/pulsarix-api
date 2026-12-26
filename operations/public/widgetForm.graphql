@@ -13,6 +13,14 @@ query widgetForm($publicKey: String!) {
         id
         title
         help
+        condition {
+          match
+          rules {
+            question
+            operator
+            values
+          }
+        }
         types
         fields {
           id
@@ -22,12 +30,22 @@ query widgetForm($publicKey: String!) {
           hidden
           multiline
           width
+          code
+          condition {
+            match
+            rules {
+              question
+              operator
+              values
+            }
+          }
           types
           hostKey
           label
           help
           choices {
             id
+            code
             label
             colour
           }

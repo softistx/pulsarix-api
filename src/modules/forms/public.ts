@@ -17,6 +17,7 @@ export {
   registerFormUsage,
 } from "./forms.registry";
 export type {
+  FormCondition,
   FormDefinition,
   FormDocument,
   FormField,
@@ -29,8 +30,13 @@ export type {
   ProjectFormDocument,
   RequestType,
 } from "./models";
+export {
+  type Answer,
+  shownQuestions,
+} from "./rules/conditions.rules";
 export { impactChoices, typeChoices } from "./rules/preset-texts.rules";
 export { textIn } from "./rules/publication.rules";
+export { typesOf } from "./rules/type-limit.rules";
 
 import type { TranslationSetup } from "./forms.translation-setup";
 

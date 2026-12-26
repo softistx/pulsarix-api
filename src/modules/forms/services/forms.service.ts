@@ -140,6 +140,7 @@ export class FormsService {
       const { definition, issues } = toDefinition(
         input,
         (language) => isShipped(language) || kept.has(language),
+        { stored: form.draft, main: form.mainLanguage },
       );
       issues.push(...structureIssues(definition));
       if (issues.length > 0) throw invalid(issues);

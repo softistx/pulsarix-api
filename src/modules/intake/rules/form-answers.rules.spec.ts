@@ -6,11 +6,12 @@ import type { SubmittedReport } from "./submit-input.rules";
 const field = (source: string, patch: Partial<FormField> = {}) =>
   ({
     id: source,
+    code: patch.id ?? source,
     source,
     kind: null,
     options: [],
     labels: [{ language: "en", label: source }],
-    types: [],
+    condition: null,
     choices: [],
     optionLabels: [],
     required: true,
@@ -24,7 +25,7 @@ const form = (
   patch: Partial<AnsweredForm> = {},
 ): AnsweredForm => ({
   definition: {
-    groups: [{ id: "main", title: [], types: [], fields }],
+    groups: [{ id: "main", title: [], condition: null, fields }],
   } as unknown as FormDefinition,
   asked: "fr",
   main: "en",
@@ -77,8 +78,8 @@ describe("the custom questions of a form", () => {
     id: "colours",
     kind: "multiChoice",
     options: [
-      { id: "a", label: "Red", colour: "#ff0000" },
-      { id: "b", label: "Blue", colour: "#0000ff" },
+      { id: "a", code: "red", label: "Red", colour: "#ff0000" },
+      { id: "b", code: "blue", label: "Blue", colour: "#0000ff" },
     ],
     optionLabels: [{ id: "b", labels: [{ language: "fr", label: "Bleu" }] }],
   });
@@ -102,5 +103,44 @@ describe("the custom questions of a form", () => {
   test("refuse an option the question does not have", () => {
     const { issues } = answered(["gone"]);
     expect(issues.map((issue) => issue.path)).toEqual(["answers.0"]);
+  });
+});
+
+describe("the questions a condition hides", () => {
+  const when = (question: string, values: string[]) => ({
+    match: "all" as const,
+    rules: [{ question, operator: "in" as const, values }],
+  });
+  const team = field("custom", {
+    id: "team",
+    kind: "singleChoice",
+    options: [{ id: "a", code: "red", label: "Red", colour: "#ff0000" }],
+  });
+  const why = field("custom", {
+    id: "why",
+    kind: "text",
+    condition: when("team", ["red"]),
+  });
+  const description = field("description", {
+    condition: when("why", ["x"]),
+  });
+
+  test("are not required, and what is sent for them is dropped", () => {
+    const answers = [{ fieldId: "why", text: "stale" }];
+    const fields = [{ ...team, required: false }, why, description];
+    const sent = { answers, description: "old widget" };
+    expect(answeredForm(form(fields, sent))).toEqual({
+      answers: [],
+      issues: [],
+      unasked: ["description"],
+    });
+  });
+
+  test("are required once shown, by the chosen option's code", () => {
+    const sent = { answers: [{ fieldId: "team", optionIds: ["a"] }] };
+    const { issues } = answeredForm(form([team, why], sent));
+    expect(issues).toMatchObject([
+      { path: "answers.why", code: "validation.errors.required" },
+    ]);
   });
 });

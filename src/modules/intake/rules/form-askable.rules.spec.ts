@@ -21,7 +21,7 @@ describe("what the widget can ask", () => {
     expect(custom({})).toBe(false);
     expect(custom({ kind: "person" })).toBe(false);
     expect(custom({ kind: "multiChoice" })).toBe(false);
-    const options = [{ id: "a", label: "A", colour: "#000000" }];
+    const options = [{ id: "a", code: "a", label: "A", colour: "#000000" }];
     expect(custom({ kind: "multiChoice", options })).toBe(true);
   });
 });

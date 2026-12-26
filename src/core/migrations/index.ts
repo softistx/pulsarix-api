@@ -6,6 +6,7 @@ import { defaultTemplates } from "./2026-12-21-default-templates.migration";
 import { formLanguages } from "./2026-12-23-form-languages.migration";
 import { noticeHistory } from "./2026-12-23-notice-history.migration";
 import { organisationForms } from "./2026-12-25-organisation-forms.migration";
+import { formCodesConditions } from "./2026-12-26-form-codes-conditions.migration";
 import { formFieldWidths } from "./2026-12-26-form-field-widths.migration";
 
 // The data migrations, in EXECUTION order: the only list `provision` and `migrateAtBoot`
@@ -24,4 +25,5 @@ export const migrations = [
   noticeHistory,
   organisationForms,
   formFieldWidths,
+  formCodesConditions,
 ];

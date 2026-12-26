@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { FormDefinition, FormField, FormGroup } from "../models";
 import { custom, group, predefined } from "./preset-fields.rules";
 import { structureIssues } from "./structure.rules";
+import { onlyTypes } from "./type-limit.rules";
 
 const definition = (...groups: FormGroup[]): FormDefinition => ({
   title: [],
@@ -24,9 +25,14 @@ describe("structureIssues", () => {
   test("the title is there once, shown, required and never limited", () => {
     expect(found()).toEqual([["groups", "forms.errors.title-field"]]);
     expect(
-      found({ ...title, hidden: true, required: false, types: ["bug"] }),
+      found({
+        ...title,
+        hidden: true,
+        required: false,
+        condition: onlyTypes(["bug"]),
+      }),
     ).toEqual([
-      ["fields.title.types", "forms.errors.not-limitable"],
+      ["fields.title.condition", "forms.errors.not-limitable"],
       ["fields.title.hidden", "validation.errors.invalid"],
       ["fields.title.required", "validation.errors.required"],
       ["fields.title.hostKey", "forms.errors.host-key-required"],
@@ -37,10 +43,11 @@ describe("structureIssues", () => {
   });
 
   test("ids and keys are given once", () => {
-    const one = custom("a", [], { hostKey: "k" });
+    const one = custom("a", [], { code: "a", hostKey: "k" });
     expect(found(title, one, { ...one })).toEqual([
       ["fields.a.id", "forms.errors.duplicate"],
       ["fields.a.hostKey", "forms.errors.duplicate"],
+      ["fields.a.code", "forms.errors.duplicate"],
     ]);
   });
 
@@ -48,7 +55,7 @@ describe("structureIssues", () => {
     const type = predefined("type", {
       choices: [{ id: "other", labels: [] }],
     });
-    const person = custom("who", [], { kind: "person" });
+    const person = custom("who", [], { kind: "person", code: "who" });
     expect(found(title, type, person)).toEqual([
       ["fields.type.choices", "validation.errors.invalid"],
       ["fields.who.kind", "validation.errors.invalid"],
@@ -56,7 +63,9 @@ describe("structureIssues", () => {
   });
 
   test("caps the groups and fields", () => {
-    const many = Array.from({ length: 30 }, (_, i) => custom(`f${i}`, []));
+    const many = Array.from({ length: 30 }, (_, i) =>
+      custom(`f${i}`, [], { code: `f${i}` }),
+    );
     expect(found(title, ...many)).toEqual([
       ["fields", "validation.errors.out-of-range"],
     ]);

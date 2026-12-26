@@ -61,3 +61,44 @@ describe("toDefinition", () => {
     expect(issues).toEqual([{ path: "title", code: "forms.errors.duplicate" }]);
   });
 });
+
+describe("codes and conditions of a saved draft", () => {
+  const input = (question: Record<string, unknown>) => ({
+    title: [],
+    groups: [
+      {
+        id: "main",
+        fields: [{ id: "a", source: "custom" as const, ...question }],
+      },
+    ],
+  });
+  const stored = toDefinition(
+    input({
+      kind: "text",
+      code: "kept",
+      condition: {
+        match: "all",
+        rules: [{ question: "type", operator: "in", values: ["bug"] }],
+      },
+    }),
+  ).definition;
+  const saved = (question: Record<string, unknown>) =>
+    toDefinition(input({ kind: "text", ...question }), undefined, { stored })
+      .definition.groups[0]?.fields[0];
+
+  test("what an older client leaves out is kept", () => {
+    expect(saved({})).toMatchObject({
+      code: "kept",
+      condition: stored.groups[0]?.fields[0]?.condition,
+    });
+    expect(saved({ types: ["bug"] })?.condition?.rules).toHaveLength(1);
+  });
+
+  test("null or changed types replace the condition", () => {
+    expect(saved({ condition: null })?.condition).toBeNull();
+    expect(saved({ types: [] })?.condition).toBeNull();
+    expect(saved({ types: ["question"] })?.condition?.rules[0]?.values).toEqual(
+      ["question"],
+    );
+  });
+});

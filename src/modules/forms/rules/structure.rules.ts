@@ -5,6 +5,7 @@ import type {
   FormGroup,
   LocalizedText,
 } from "../models";
+import { codeIssues } from "./codes.rules";
 
 // What every saved draft must respect. A draft may be incomplete: the texts
 // and the custom questions are checked at publication (publication.rules.ts).
@@ -94,8 +95,8 @@ function placeIssues(field: FormField, group: FormGroup): FieldIssue[] {
   const add = (path: string, code: Code) =>
     issues.push(issue(`${at}.${path}`, code, field.id));
   if (field.source === "title" || field.source === "type") {
-    if (field.types.length > 0 || group.types.length > 0) {
-      add("types", "forms.errors.not-limitable");
+    if (field.condition || group.condition) {
+      add("condition", "forms.errors.not-limitable");
     }
   }
   if (field.source === "title") {
@@ -107,9 +108,6 @@ function placeIssues(field: FormField, group: FormGroup): FieldIssue[] {
   }
   if (field.hostKey && !HOST_KEY.test(field.hostKey)) {
     add("hostKey", "validation.errors.invalid");
-  }
-  if (repeated(field.types).size > 0) {
-    add("types", "forms.errors.duplicate");
   }
   return issues;
 }
@@ -139,9 +137,6 @@ function groupIssues(group: FormGroup): FieldIssue[] {
       : [issue(`${at}.id`, "validation.errors.invalid", group.id)]),
     ...long(group.title, LABEL, `${at}.title`, group.id),
     ...long(group.help, LONG, `${at}.help`, group.id),
-    ...(repeated(group.types).size > 0
-      ? [issue(`${at}.types`, "forms.errors.duplicate", group.id)]
-      : []),
     ...group.fields.flatMap((field) => fieldIssues(field, group)),
   ];
 }
@@ -193,5 +188,6 @@ export function structureIssues(definition: FormDefinition): FieldIssue[] {
     ),
     ...groups.flatMap(groupIssues),
     ...setIssues(fields),
+    ...codeIssues(definition),
   ];
 }

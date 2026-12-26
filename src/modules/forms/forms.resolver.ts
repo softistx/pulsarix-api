@@ -19,6 +19,7 @@ import {
   translationSetup,
 } from "./forms.translation-setup";
 import {
+  conditionProblems,
   differs,
   monthOf,
   PRESETS,
@@ -28,6 +29,7 @@ import {
   targetsOf,
   translationSummary,
   translationsOf,
+  typesOf,
   withAutomatic,
 } from "./rules";
 
@@ -183,6 +185,15 @@ export const formsResolvers: Resolvers = {
   },
   FormTranslation: {
     state: ({ state }) => (state === "to-review" ? "to_review" : state),
+  },
+  FormDefinition: {
+    conditionProblems: (definition) => conditionProblems(definition),
+  },
+  FormGroup: {
+    types: (group) => typesOf(group.condition),
+  },
+  FormField: {
+    types: (field) => typesOf(field.condition),
   },
   FormVersion: {
     id: (version) => version.id,

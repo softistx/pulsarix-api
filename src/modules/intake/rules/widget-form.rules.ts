@@ -1,11 +1,13 @@
 import { textFor } from "../../../i18n/chain";
 import { type FieldKind, isChoice } from "../../fields/public";
-import type {
-  FormDefinition,
-  FormField,
-  FormGroup,
-  FormLanguage,
-  LocalizedText,
+import {
+  type FormDefinition,
+  type FormField,
+  type FormGroup,
+  type FormLanguage,
+  type LocalizedText,
+  type RequestType,
+  typesOf,
 } from "../../forms/public";
 import { askable, keptChoices } from "./form-askable.rules";
 
@@ -14,6 +16,7 @@ import { askable, keptChoices } from "./form-askable.rules";
 
 export interface PublicFormChoice {
   id: string;
+  code: string;
   label: string;
   colour: string | null;
 }
@@ -22,21 +25,24 @@ export interface PublicFormField
   extends Pick<
     FormField,
     | "id"
+    | "code"
+    | "condition"
     | "source"
     | "required"
     | "hidden"
     | "multiline"
     | "width"
-    | "types"
     | "hostKey"
   > {
+  types: RequestType[];
   kind: Exclude<FieldKind, "person"> | null;
   label: string;
   help: string | null;
   choices: PublicFormChoice[];
 }
 
-export interface PublicFormGroup extends Pick<FormGroup, "id" | "types"> {
+export interface PublicFormGroup extends Pick<FormGroup, "id" | "condition"> {
+  types: RequestType[];
   title: string | null;
   help: string | null;
   fields: PublicFormField[];
@@ -66,7 +72,7 @@ function fixedChoices(
 ): PublicFormChoice[] {
   return keptChoices(field, source).map(({ id, labels, preset }) => {
     const label = said(labels, languages) ?? said(preset, languages);
-    return { id, label: label ?? id, colour: null };
+    return { id, code: id, label: label ?? id, colour: null };
   });
 }
 
@@ -76,8 +82,9 @@ function optionChoices(
   languages: Languages,
 ): PublicFormChoice[] {
   const labels = new Map(field.optionLabels.map((o) => [o.id, o.labels]));
-  return field.options.map(({ id, label, colour }) => ({
+  return field.options.map(({ id, code, label, colour }) => ({
     id,
+    code: code || id,
     label: said(labels.get(id) ?? [], languages) ?? label,
     colour,
   }));
@@ -89,17 +96,20 @@ function publicField(
   languages: Languages,
 ): PublicFormField | null {
   if (!askable(field)) return null;
-  const { id, source, required, hidden, multiline, types, hostKey } = field;
+  const { id, source, required, hidden, multiline, hostKey } = field;
+  const condition = field.condition ?? null;
   // A version published before widths existed holds none.
   const width = field.width ?? "auto";
   const shared = {
     id,
+    code: field.code || id,
+    condition,
     source,
     required,
     hidden,
     multiline,
     width,
-    types,
+    types: typesOf(condition),
     hostKey,
   };
   const help = said(field.helps, languages);
@@ -128,7 +138,9 @@ export function publicForm(
     if (fields.length === 0) return [];
     const title = said(group.title, languages);
     const help = said(group.help, languages);
-    return [{ id: group.id, types: group.types, title, help, fields }];
+    const condition = group.condition ?? null;
+    const types = typesOf(condition);
+    return [{ id: group.id, condition, types, title, help, fields }];
   });
   return {
     title: said(definition.title, languages) ?? "",

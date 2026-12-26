@@ -3,7 +3,8 @@
 # real cost than assumed; six would refuse the builder's read), two of a preset's
 # (they ship in English and French); eight groups of four fields (about a form's
 # 30-field limit); three choices or request types; five options. The default, 10
-# a level, would refuse every read of a definition.
+# a level, would refuse every read of a definition. A condition counts three rules
+# of three values, a draft five condition problems.
 
 "A text in one language."
 type LocalizedText {
@@ -54,9 +55,81 @@ enum FormFieldWidth {
   full
 }
 
+"Whether every rule of a condition must hold, or one of them."
+enum FormConditionMatch {
+  all
+  any
+}
+
+"""
+`in` and `notIn` for choice questions, `type` and `impact`; `greaterThan` and
+`lessThan` for numbers and dates; `filled` and `empty` for text and files.
+"""
+enum FormConditionOperator {
+  in
+  notIn
+  greaterThan
+  lessThan
+  filled
+  empty
+}
+
+"A test of one question's answer."
+type FormConditionRule {
+  "The code of a question above; `type` is the request's type."
+  question: String!
+  operator: FormConditionOperator!
+  "Option codes, a number or a `YYYY-MM-DD` date; empty for `filled` and `empty`."
+  values: [String!]! @listSize(assumedSize: 3)
+}
+
+"When a question or a group is shown. No condition is always."
+type FormCondition {
+  match: FormConditionMatch!
+  rules: [FormConditionRule!]! @listSize(assumedSize: 3)
+}
+
+input FormConditionRuleInput {
+  question: String! @constraint(minLength: 1, maxLength: 50)
+  operator: FormConditionOperator!
+  values: [String!] @constraint(maxItems: 50)
+}
+
+input FormConditionInput {
+  match: FormConditionMatch!
+  "An empty list removes the condition."
+  rules: [FormConditionRuleInput!]! @constraint(maxItems: 50)
+}
+
+enum FormConditionProblemReason {
+  "It names no question of the form."
+  missingQuestion
+  "It names a question that is not above."
+  lowerQuestion
+  "It names an option the question does not offer."
+  missingOption
+  "Its operator does not fit the question's kind."
+  wrongOperator
+  "It reads the request's type, which the form does not ask."
+  noTypeQuestion
+}
+
+"A rule that cannot be evaluated. It blocks `publishForm`."
+type FormConditionProblem {
+  "The group whose condition it is, or null."
+  groupId: ID
+  "The question whose condition it is, or null."
+  fieldId: ID
+  "The rule's index in the condition."
+  rule: Int!
+  reason: FormConditionProblemReason!
+}
+
 "An option of a `custom` choice question."
 type FormOption {
   id: ID!
+  "Stable, unique in its question: what a condition and an export name it by."
+  code: String!
   label: String!
   colour: String!
 }
@@ -73,6 +146,11 @@ type FormChoice {
 type FormField {
   "Unique in the form, chosen by the client, kept from draft to version."
   id: ID!
+  """
+  Stable machine name, unique in the form: the source's name for a predefined
+  question. A later label change does not change it.
+  """
+  code: String!
   source: FormFieldSource!
   "A `custom` question's answer kind; null on the others."
   kind: CustomFieldKind
@@ -84,7 +162,12 @@ type FormField {
   hidden: Boolean!
   multiline: Boolean!
   width: FormFieldWidth!
-  "The request types it is shown for; empty is every type."
+  "Null is always shown."
+  condition: FormCondition
+  """
+  The request types its `condition` limits it to, when that is all the condition
+  says; empty otherwise. For clients that do not read `condition`.
+  """
   types: [ClientReportType!]! @listSize(assumedSize: 3)
   "The key the host page prefills it by."
   hostKey: String
@@ -98,6 +181,9 @@ type FormGroup {
   "Empty for an untitled group."
   title: [LocalizedText!]! @listSize(assumedSize: 4)
   help: [LocalizedText!]! @listSize(assumedSize: 4)
+  "Null is always shown; a hidden group hides its questions."
+  condition: FormCondition
+  "As `FormField.types`."
   types: [ClientReportType!]! @listSize(assumedSize: 3)
   fields: [FormField!]! @listSize(assumedSize: 4)
 }
@@ -107,6 +193,8 @@ type FormDefinition {
   intro: [LocalizedText!]! @listSize(assumedSize: 4)
   thanks: [LocalizedText!]! @listSize(assumedSize: 4)
   groups: [FormGroup!]! @listSize(assumedSize: 8)
+  "The conditions' rules that cannot be evaluated."
+  conditionProblems: [FormConditionProblem!]! @listSize(assumedSize: 5)
 }
 
 "A published state of a form. It never changes."
@@ -196,6 +284,8 @@ input CreateFormInput {
 
 input FormOptionInput {
   id: ID!
+  "Left out, the saved one is kept, else one is made from the English label."
+  code: String @constraint(maxLength: 50)
   label: String! @constraint(minLength: 1, maxLength: 100)
   colour: String @constraint(pattern: "^#[0-9a-fA-F]{6}$")
 }
@@ -224,6 +314,8 @@ input FormChoiceInput {
 
 input FormFieldInput {
   id: ID!
+  "Left out, the saved one is kept, else one is made from the English label."
+  code: String @constraint(maxLength: 50)
   source: FormFieldSource!
   kind: CustomFieldKind
   options: [FormOptionInput!] @constraint(maxItems: 50)
@@ -234,6 +326,11 @@ input FormFieldInput {
   multiline: Boolean
   "`auto` when left out."
   width: FormFieldWidth
+  """
+  Left out, the saved one is kept; null removes it. It wins over `types`.
+  """
+  condition: FormConditionInput
+  "A limit on the request's type, for clients that send no `condition`."
   types: [ClientReportType!] @constraint(maxItems: 10)
   hostKey: String @constraint(maxLength: 50)
   choices: [FormChoiceInput!] @constraint(maxItems: 10)
@@ -244,6 +341,9 @@ input FormGroupInput {
   id: ID!
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
   help: [LocalizedTextInput!] @constraint(maxItems: 10)
+  "As `FormFieldInput.condition`."
+  condition: FormConditionInput
+  "As `FormFieldInput.types`."
   types: [ClientReportType!] @constraint(maxItems: 10)
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
 }

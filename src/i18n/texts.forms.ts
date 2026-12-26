@@ -28,6 +28,11 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "A hidden field needs a key for the host page to fill it.",
     "forms.errors.type-field-required":
       "Limiting by request type needs a visible request type field.",
+    "forms.errors.condition-broken":
+      "This condition names a question or option it cannot use. Fix it first.",
+    "forms.errors.condition-operator":
+      "This comparison does not fit that question.",
+    "forms.errors.code-reserved": "This code is reserved.",
     "forms.errors.main-language": "The form's main language cannot be removed.",
     "forms.errors.language-has-texts":
       "The form has texts written in {language}. Remove them first.",
@@ -66,6 +71,11 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "Un champ caché a besoin d'une clé pour que la page hôte le remplisse.",
     "forms.errors.type-field-required":
       "Limiter par type de demande exige un champ « type de demande » visible.",
+    "forms.errors.condition-broken":
+      "Cette condition vise une question ou une option inutilisable. Corrigez-la d'abord.",
+    "forms.errors.condition-operator":
+      "Cette comparaison ne convient pas à cette question.",
+    "forms.errors.code-reserved": "Ce code est réservé.",
     "forms.errors.main-language":
       "La langue principale du formulaire ne peut pas être retirée.",
     "forms.errors.language-has-texts":

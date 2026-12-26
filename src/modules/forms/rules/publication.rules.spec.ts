@@ -51,8 +51,8 @@ describe("publicationIssues", () => {
       if (field.source === "type") field.hidden = true;
     }
     expect(publicationIssues(form, "en").map((i) => i.path)).toEqual([
-      "fields.impact.types",
-      "groups.reproduce.types",
+      "fields.impact.condition",
+      "groups.reproduce.condition",
     ]);
   });
 });

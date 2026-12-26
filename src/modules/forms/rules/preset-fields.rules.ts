@@ -6,6 +6,7 @@ import type {
   LocalizedText,
 } from "../models";
 import * as words from "./preset-texts.rules";
+import { onlyTypes } from "./type-limit.rules";
 
 // The building blocks of the presets (presets.rules.ts). A field's id is its
 // source, or for a custom field the name given here.
@@ -14,6 +15,7 @@ type Predefined = Exclude<FormField["source"], "custom">;
 
 const blank = (id: string, source: FormField["source"]): FormField => ({
   id,
+  code: "",
   source,
   kind: null,
   options: [],
@@ -23,7 +25,7 @@ const blank = (id: string, source: FormField["source"]): FormField => ({
   hidden: false,
   multiline: false,
   width: "auto",
-  types: [],
+  condition: null,
   hostKey: null,
   choices: [],
   optionLabels: [],
@@ -37,11 +39,12 @@ export const predefined = (
   more: Partial<FormField> = {},
 ): FormField => ({
   ...blank(source, source),
+  code: source,
   labels: words.label(source),
   helps: HELPED.has(source) ? words.help(source) : [],
   required: source === "title",
   multiline: source === "description",
-  types: source === "impact" ? ["bug"] : [],
+  condition: source === "impact" ? onlyTypes(["bug"]) : null,
   choices:
     source === "type"
       ? words.typeChoices()
@@ -68,6 +71,7 @@ export const version = (main: FormLanguage): FormField =>
     kind: "singleChoice",
     options: words.versionOptions().map(({ id, labels }) => ({
       id,
+      code: "",
       label: textFor(labels, main) ?? id,
       colour: "#6b7280",
     })),
@@ -78,4 +82,11 @@ export const group = (
   id: string,
   fields: FormField[],
   more: Partial<FormGroup> = {},
-): FormGroup => ({ id, title: [], help: [], types: [], fields, ...more });
+): FormGroup => ({
+  id,
+  title: [],
+  help: [],
+  condition: null,
+  fields,
+  ...more,
+});

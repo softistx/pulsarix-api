@@ -79,6 +79,34 @@ input PublicCaptchaSolution {
   token: String!
 }
 
+"""Whether every rule of a condition must hold, or one of them."""
+enum PublicConditionMatch {
+  all
+  any
+}
+
+enum PublicConditionOperator {
+  empty
+  filled
+  greaterThan
+  in
+  lessThan
+  notIn
+}
+
+"""
+A test of the answer of a question above; `type` is the request's type.
+"""
+type PublicConditionRule {
+  operator: PublicConditionOperator!
+
+  """The question's `code`."""
+  question: String!
+
+  """Option codes, a number or a `YYYY-MM-DD` date."""
+  values: [String!]!
+}
+
 """What a `custom` field takes."""
 enum PublicFieldKind {
   date
@@ -117,6 +145,9 @@ type PublicFormChallenge {
 }
 
 type PublicFormChoice {
+  """What a condition's values name the choice by."""
+  code: String!
+
   """A custom field's option colour; null otherwise."""
   colour: String
 
@@ -125,11 +156,23 @@ type PublicFormChoice {
   label: String!
 }
 
+"""When a group or a question is shown. A hidden one has no answer."""
+type PublicFormCondition {
+  match: PublicConditionMatch!
+  rules: [PublicConditionRule!]!
+}
+
 type PublicFormField {
   """
   What a choice field offers (`type`, `impact`, a custom choice); empty otherwise.
   """
   choices: [PublicFormChoice!]!
+
+  """What conditions name the question by."""
+  code: String!
+
+  """Null is always shown."""
+  condition: PublicFormCondition
   help: String
 
   """Not drawn: the host page fills it by `hostKey`."""
@@ -146,18 +189,20 @@ type PublicFormField {
   required: Boolean!
   source: PublicFormSource!
 
-  """The request types it is shown for; empty is every type."""
+  """The request types `condition` limits it to, when it says nothing else."""
   types: [ReportType!]!
   width: PublicFieldWidth!
 }
 
 type PublicFormGroup {
+  """Null is always shown; a hidden group hides its questions."""
+  condition: PublicFormCondition
   fields: [PublicFormField!]!
   help: String
   id: ID!
   title: String
 
-  """The request types it is shown for; empty is every type."""
+  """As `PublicFormField.types`."""
   types: [ReportType!]!
 }
 

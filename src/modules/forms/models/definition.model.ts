@@ -42,13 +42,42 @@ export type FormChoice = z.infer<typeof choice>;
 
 const option = z.object({
   id: z.string(),
+  // The machine code conditions name it by, unique in its question.
+  code: z.string().default(""),
   label: z.string(),
   colour: z.string(),
 });
 export type FormOption = z.infer<typeof option>;
 
+export const conditionMatch = z.enum(["all", "any"]);
+export const conditionOperator = z.enum([
+  "in",
+  "notIn",
+  "greaterThan",
+  "lessThan",
+  "filled",
+  "empty",
+]);
+
+// When a group or a question is shown: what questions above it were answered.
+const formCondition = z.object({
+  match: conditionMatch,
+  rules: z
+    .array(
+      z.object({
+        question: z.string(),
+        operator: conditionOperator,
+        values: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
+});
+export type FormCondition = z.infer<typeof formCondition>;
+
 export const formField = z.object({
   id: z.string(),
+  // The machine code conditions name it by, unique in the form.
+  code: z.string().default(""),
   source: formSource,
   // A `custom` question's own answer kind and, for a choice, its options.
   kind: fieldKind.nullable().default(null),
@@ -59,8 +88,8 @@ export const formField = z.object({
   hidden: z.boolean().default(false),
   multiline: z.boolean().default(false),
   width: fieldWidth.default("auto"),
-  // The request types it is shown for; empty is every type.
-  types: z.array(requestType).default([]),
+  // When it is shown; null is always. A limit by request type is one.
+  condition: formCondition.nullable().default(null),
   // The key the host page prefills it by.
   hostKey: z.string().nullable().default(null),
   // The kept choices of `type` and `impact`; empty is all of them.
@@ -74,7 +103,7 @@ export const formGroup = z.object({
   id: z.string(),
   title: texts,
   help: texts,
-  types: z.array(requestType).default([]),
+  condition: formCondition.nullable().default(null),
   fields: z.array(formField).default([]),
 });
 export type FormGroup = z.infer<typeof formGroup>;
