@@ -82,6 +82,7 @@ type PublicForm {
   """The published version answers are sent with."""
   formVersionId: ID!
   groups: [PublicFormGroup!]!
+  id: ID!
   intro: String
   thanks: String
   title: String!
@@ -183,7 +184,7 @@ type Query {
   trackingAnswers(token: String): [RequestAnswer!]!
   widgetConfig(publicKey: String!): WidgetConfig!
 
-  """What `widgetConfig` answers, and the published form of the key."""
+  """What `widgetConfig` answers, and the published forms of the key."""
   widgetForm(publicKey: String!): WidgetFormConfig!
 
   """The widget's texts the database holds in one language."""
@@ -471,10 +472,13 @@ type WidgetFormConfig {
   attachments: Boolean!
   enabled: Boolean!
 
-  """
-  Null: show the built-in form (no form on the key, or the key is not enabled).
-  """
+  """The first of `forms`. Null: show the built-in form."""
   form: PublicForm
+
+  """
+  The forms the key offers, in order; empty: no usable form, or a key that is off.
+  """
+  forms: [PublicForm!]!
   locale: String!
   projectName: String
 }

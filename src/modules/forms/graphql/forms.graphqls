@@ -296,11 +296,11 @@ type Mutation {
   discardFormDraft(id: ID!): Form!
   """
   Its versions are kept, its links removed. 409 `forms.errors.in-use` while a
-  widget key shows it, `forms.errors.has-requests` once a request was sent with
+  widget key lists it, `forms.errors.has-requests` once a request was sent with
   it (archive it instead).
   """
   deleteForm(id: ID!): Boolean!
-  "409 `forms.errors.in-use` while a widget key shows it."
+  "No project and no widget offers it any more; its requests stay."
   archiveForm(id: ID!): Form!
   "409 `forms.errors.too-many`."
   restoreForm(id: ID!): Form!
@@ -311,9 +311,8 @@ type Mutation {
   """
   linkForm(projectId: ID!, formId: ID!): ProjectForm!
   """
-  The project offers the form no more; its requests stay. 404
-  `forms.errors.not-linked`; 409 `forms.errors.in-use` while one of its widget
-  keys shows it.
+  The project and its widget keys offer the form no more; its requests stay.
+  404 `forms.errors.not-linked`.
   """
   unlinkForm(projectId: ID!, formId: ID!): Boolean!
   "`tab` left out or null removes it. 404 `forms.errors.not-linked`."

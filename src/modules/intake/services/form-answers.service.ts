@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { invalid } from "../../../core/shared/errors";
-import { type FormsMongo, offeredForm } from "../../forms/public";
+import { type FormsMongo, listedForms } from "../../forms/public";
 import type { Caller, IntakeMongo } from "../intake.types";
 import type { RequestForm, WidgetKeyDocument } from "../models";
 import { answeredForm } from "../rules/form-answers.rules";
@@ -14,8 +14,8 @@ export interface Sending {
   language: Caller["language"];
 }
 
-// The version a submission names, of a form the key's project offers: any of
-// them, the reporter may have had an older one open.
+// The version a submission names, of a form the key offers: any version of it,
+// the reporter may have had an older one open.
 async function versionOf(
   mongo: IntakeMongo,
   key: WidgetKeyDocument,
@@ -24,14 +24,16 @@ async function versionOf(
   const version = /^[0-9a-f]{24}$/.test(id)
     ? await mongo.db.formVersions.findById(new ObjectId(id))
     : null;
-  const form =
-    version &&
-    (await offeredForm(mongo as FormsMongo, key.projectId, version.formId));
-  if (!version || !form) {
+  const formIds = (key.formIds ?? []).filter((one) =>
+    version?.formId.equals(one),
+  );
+  const list = { projectId: key.projectId, formIds };
+  const [[listed] = []] = await listedForms(mongo as FormsMongo, [list]);
+  if (!version || !listed?.usable) {
     const code = "forms.errors.not-found";
     throw invalid([{ path: "formVersionId", code }]);
   }
-  return { version, form };
+  return { version, form: listed.form };
 }
 
 // What the request keeps of its form: null for a submission naming none.

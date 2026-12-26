@@ -1145,11 +1145,13 @@ input CreateWidgetKeyInput {
   """Default true."""
   attachmentsEnabled: Boolean
   """
-  A published form of the project; left out or null is the built-in form.
-  Another is refused at `formId`: 404 `forms.errors.not-found`, 409
-  `forms.errors.not-published` or `projects.errors.wrong-project`.
+  Published forms of the project, in order, 10 at most; left out, null or empty
+  is the built-in form. Refused at `formIds.<index>`: 404
+  `forms.errors.not-found`; 409 `forms.errors.archived`,
+  `forms.errors.not-published` or `projects.errors.wrong-project` (not linked to
+  the project); 400 `validation.errors.invalid` for one given twice.
   """
-  formId: ID
+  formIds: [ID!] @constraint(maxItems: 10)
   label: String! @constraint(minLength: 1, maxLength: 100)
   projectId: ID!
 }
@@ -1334,7 +1336,7 @@ type Form {
   """Pass it back to `saveFormDraft`."""
   version: Int!
   """
-  The widget keys showing this form, revoked ones left out. Null without `intake:manage`, which reads keys.
+  The widget keys listing this form, revoked ones left out. Null without `intake:manage`, which reads keys.
   """
   widgetKeys: [WidgetKey!] @listSize(assumedSize: 5)
 }
@@ -2218,7 +2220,7 @@ type Mutation {
   `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
-  """409 `forms.errors.in-use` while a widget key shows it."""
+  """No project and no widget offers it any more; its requests stay."""
   archiveForm(id: ID!): Form!
   """
   Hides the project from the default list and makes it read-only: changes to
@@ -2408,7 +2410,7 @@ type Mutation {
   deleteComment(id: ID!, projectId: ID!): ID!
   """
   Its versions are kept, its links removed. 409 `forms.errors.in-use` while a
-  widget key shows it, `forms.errors.has-requests` once a request was sent with
+  widget key lists it, `forms.errors.has-requests` once a request was sent with
   it (archive it instead).
   """
   deleteForm(id: ID!): Boolean!
@@ -2844,9 +2846,8 @@ type Mutation {
   """
   unlinkClientReport(id: ID!, issueId: ID!, projectId: ID!): ClientReport!
   """
-  The project offers the form no more; its requests stay. 404
-  `forms.errors.not-linked`; 409 `forms.errors.in-use` while one of its widget
-  keys shows it.
+  The project and its widget keys offer the form no more; its requests stay.
+  404 `forms.errors.not-linked`.
   """
   unlinkForm(formId: ID!, projectId: ID!): Boolean!
   """
@@ -4177,15 +4178,15 @@ input UpdateViewerInput {
   language: Locale
 }
 
-"""A field left out stays as it is; null is refused, but for `formId`."""
+"""A field left out stays as it is; null is refused."""
 input UpdateWidgetKeyInput {
   active: Boolean
   allowedOrigins: [String!] @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   attachmentsEnabled: Boolean
   """
-  A published form of the project (refused as on creation); null goes back to the built-in form.
+  The whole list, replaced (refused as on creation); empty goes back to the built-in form.
   """
-  formId: ID
+  formIds: [ID!] @constraint(maxItems: 10)
   label: String @constraint(minLength: 1, maxLength: 100)
 }
 
@@ -4295,9 +4296,13 @@ type WidgetKey {
   attachmentsEnabled: Boolean!
   createdAt: DateTime!
   """
-  The published form the widget shows with this key; null is the built-in form.
+  The forms the widget offers with this key, in order; empty is the built-in form.
   """
-  formId: ID
+  formIds: [ID!]!
+  """
+  The same forms, each with its name and whether the widget still offers it.
+  """
+  forms: [WidgetKeyForm!]! @listSize(assumedSize: 10)
   id: ID!
   """
   When the identity secret was last generated; null if the key has none (reports then cannot be identified). The secret itself is never readable.
@@ -4316,6 +4321,16 @@ type WidgetKey {
   Files stored through this key (the quarantined or released ones the widget sent), ever.
   """
   uploads: Int!
+}
+
+"""
+A form a widget key lists. `usable` is false once it is unlinked from the key's
+project or archived: the widget leaves it out until it is linked or restored.
+"""
+type WidgetKeyForm {
+  id: ID!
+  name: String!
+  usable: Boolean!
 }
 
 """

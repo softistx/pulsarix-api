@@ -85,13 +85,19 @@ describe("widgetForm", () => {
       enabled: false,
       form: null,
     });
+    const { body } = await kit.op("widgetForms", {
+      publicKey: kit.key.publicKey,
+    });
+    expect(body?.data?.["widgetForm"]).toMatchObject({ forms: [] });
   });
 
   test("its full selection stays within the cost limit", () => {
-    const total = computeOperationCost({
-      schema: publicSchema(),
-      document: parse(persistedOperations.widgetForm),
-    });
-    expect(total).toBeLessThanOrEqual(5_000);
+    for (const operation of ["widgetForm", "widgetForms"] as const) {
+      const total = computeOperationCost({
+        schema: publicSchema(),
+        document: parse(persistedOperations[operation]),
+      });
+      expect(total).toBeLessThanOrEqual(5_000);
+    }
   });
 });

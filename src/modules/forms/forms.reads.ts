@@ -2,6 +2,7 @@ import type { ObjectId } from "mongodb";
 import { idOrInvalid } from "../../core/shared/ids";
 import { formArchived, formNotFound, formStale } from "./forms.errors";
 import type { FormsMongo } from "./forms.registry";
+import type { FormDocument } from "./models";
 
 // The organisation's form; `version` given, it must be the one stored.
 export async function storedForm(
@@ -35,13 +36,49 @@ export const activeLink = (
   formId: ObjectId,
 ) => mongo.db.projectForms.findFirst({ projectId, formId, unlinkedAt: null });
 
-// The form a project offers: linked to it and not archived.
-export async function offeredForm(
+// The forms something of a project lists, in its order.
+export interface ProjectFormList {
+  projectId: ObjectId;
+  formIds: readonly ObjectId[];
+}
+
+// `usable`: what the project offers, linked to it, published and not archived.
+export interface ListedForm {
+  form: FormDocument;
+  usable: boolean;
+}
+
+// Each list's forms, in its order, those the organisation has no more left out.
+// Two reads whatever the number of lists.
+export async function listedForms(
   mongo: FormsMongo,
-  projectId: ObjectId,
-  formId: ObjectId,
-) {
-  if (!(await activeLink(mongo, projectId, formId))) return null;
-  const form = await mongo.db.forms.findById(formId);
-  return form && !form.archivedAt ? form : null;
+  lists: readonly ProjectFormList[],
+): Promise<ListedForm[][]> {
+  const wanted = lists.flatMap((list) => [...list.formIds]);
+  if (wanted.length === 0) return lists.map(() => []);
+  const [forms, links] = await Promise.all([
+    mongo.db.forms.findMany({ filter: { _id: { $in: wanted } } }),
+    mongo.db.projectForms.findMany({
+      filter: {
+        projectId: { $in: lists.map((list) => list.projectId) },
+        formId: { $in: wanted },
+        unlinkedAt: null,
+      },
+    }),
+  ]);
+  const byId = new Map(forms.map((form) => [form.id, form]));
+  const linked = new Set(
+    links.map((link) => `${link.projectId}:${link.formId}`),
+  );
+  return lists.map(({ projectId, formIds }) =>
+    formIds.flatMap((formId) => {
+      const form = byId.get(formId.toHexString());
+      if (!form) return [];
+      const usable =
+        linked.has(`${projectId}:${formId}`) &&
+        !form.archivedAt &&
+        Boolean(form.publishedVersionId);
+      return [{ form, usable }];
+    }),
+  );
 }

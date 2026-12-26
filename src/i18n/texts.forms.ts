@@ -9,7 +9,7 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
     "forms.errors.stale-version":
       "Someone else changed this form. Reload it, then try again.",
     "forms.errors.in-use":
-      "A widget key shows this form. Give the key another one first.",
+      "A widget key lists this form. Take it off the key first.",
     "forms.errors.not-published": "This form has not been published yet.",
     "forms.errors.archived": "This form is archived. Restore it first.",
     "forms.errors.has-requests":
@@ -47,7 +47,7 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
     "forms.errors.stale-version":
       "Quelqu'un d'autre a modifié ce formulaire. Rechargez-le, puis réessayez.",
     "forms.errors.in-use":
-      "Une clé de widget affiche ce formulaire. Donnez-lui-en un autre d'abord.",
+      "Une clé de widget liste ce formulaire. Retirez-le d'abord de la clé.",
     "forms.errors.not-published": "Ce formulaire n'a pas encore été publié.",
     "forms.errors.archived": "Ce formulaire est archivé. Restaurez-le d'abord.",
     "forms.errors.has-requests":

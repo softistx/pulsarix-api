@@ -3,15 +3,10 @@ import type { ObjectId } from "mongodb";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid, wantedProject } from "../../../core/shared/ids";
 import { projectFields } from "../../fields/public";
-import {
-  formArchived,
-  formInUse,
-  formNotLinked,
-  tooManyLinks,
-} from "../forms.errors";
+import { formArchived, formNotLinked, tooManyLinks } from "../forms.errors";
 import { writingLinks } from "../forms.lock";
 import { activeLink, storedForm } from "../forms.reads";
-import { type FormsMongo, formIsUsed } from "../forms.registry";
+import type { FormsMongo } from "../forms.registry";
 import type { FormTab, ProjectFormDocument } from "../models";
 import { type MappingInput, mappingsOf, questionsOf } from "../rules";
 
@@ -55,11 +50,9 @@ export class LinksService {
     });
   }
 
-  // Refused while one of the project's widget keys shows the form. The
-  // requests sent with it stay.
+  // What offers the form in the project offers it no more; its requests stay.
   unlink(projectId: string, formId: string): Promise<boolean> {
     return this.writing(projectId, formId, async (tx, link) => {
-      if (await formIsUsed(tx, formId, projectId)) throw formInUse();
       await tx.db.projectForms.update(link._id, {
         unlinkedAt: new Date(),
       });

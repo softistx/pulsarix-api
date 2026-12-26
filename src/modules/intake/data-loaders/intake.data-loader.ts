@@ -5,6 +5,7 @@ import {
   issueReportsLoader,
   waitingClientsLoader,
 } from "./issue-reports.data-loader";
+import { keyFormsLoader } from "./key-forms.data-loader";
 import { linksLoader } from "./links.data-loader";
 import { pendingLoader } from "./pending.data-loader";
 import { publicStateLoader } from "./public-state.data-loader";
@@ -19,6 +20,7 @@ export const intakeLoaders = (
   keysOf: () => Promise<KeysReading | null>,
 ) => ({
   formKeys: formKeysLoader(keysOf),
+  keyForms: keyFormsLoader(keysOf),
   issueReports: issueReportsLoader(mongoOf),
   waitingClients: waitingClientsLoader(readOf),
   files: filesLoader(mongoOf),

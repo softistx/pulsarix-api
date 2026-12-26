@@ -1,7 +1,12 @@
 // What other modules may import from forms.
 
-export { holdingPublishedForm } from "./forms.assignment";
-export { activeLink, offeredForm } from "./forms.reads";
+export { holdingPublishedForms } from "./forms.assignment";
+export {
+  activeLink,
+  type ListedForm,
+  listedForms,
+  type ProjectFormList,
+} from "./forms.reads";
 export {
   type FormRequests,
   type FormsMongo,

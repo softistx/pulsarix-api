@@ -84,7 +84,11 @@ export const intakeResolvers: Resolvers = {
   },
   WidgetKey: {
     projectId: (key) => key.projectId.toHexString(),
-    formId: (key) => key.formId?.toHexString() ?? null,
+    formIds: (key) => (key.formIds ?? []).map(String),
+    forms: async (key, _, ctx) =>
+      (await dataLoaders(ctx).intake.keyForms.load(key)).map(
+        ({ form, usable }) => ({ id: form.id, name: form.name, usable }),
+      ),
     // Keys stored before v2 lack the counters (see attachmentsOn).
     attachmentsEnabled: (key) => attachmentsOn(key),
     uploads: (key) => key.uploads ?? 0,
