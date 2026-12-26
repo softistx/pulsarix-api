@@ -21,7 +21,14 @@ export interface PublicFormChoice {
 export interface PublicFormField
   extends Pick<
     FormField,
-    "id" | "source" | "required" | "hidden" | "multiline" | "types" | "hostKey"
+    | "id"
+    | "source"
+    | "required"
+    | "hidden"
+    | "multiline"
+    | "width"
+    | "types"
+    | "hostKey"
   > {
   kind: Exclude<FieldKind, "person"> | null;
   label: string;
@@ -83,7 +90,18 @@ function publicField(
 ): PublicFormField | null {
   if (!askable(field)) return null;
   const { id, source, required, hidden, multiline, types, hostKey } = field;
-  const shared = { id, source, required, hidden, multiline, types, hostKey };
+  // A version published before widths existed holds none.
+  const width = field.width ?? "auto";
+  const shared = {
+    id,
+    source,
+    required,
+    hidden,
+    multiline,
+    width,
+    types,
+    hostKey,
+  };
   const help = said(field.helps, languages);
   const label = said(field.labels, languages);
   if (source === "custom") {

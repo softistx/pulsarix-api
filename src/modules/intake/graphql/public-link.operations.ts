@@ -24,6 +24,7 @@ export const publicLinkOperations = {
               required
               hidden
               multiline
+              width
               types
               hostKey
               label

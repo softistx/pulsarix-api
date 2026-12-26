@@ -22,6 +22,7 @@ const field = (
   required: false,
   hidden: false,
   multiline: false,
+  width: "auto",
   types: [],
   hostKey: null,
   choices: [],
@@ -75,12 +76,22 @@ describe("the form the widget reads", () => {
       required: false,
       hidden: false,
       multiline: false,
+      width: "auto",
       types: [],
       hostKey: "subject",
       label: "Titre",
       help: "Short",
       choices: [],
     });
+  });
+
+  test("the width set, else auto for a version older than widths", () => {
+    const { width: _, ...older } = field("old", "email");
+    const fields = fieldsOf([
+      field("title", "title", { width: "half" }),
+      older as FormField,
+    ]);
+    expect(fields.map(({ width }) => width)).toEqual(["half", "auto"]);
   });
 
   test("type and impact: the listed choices, else all of them", () => {

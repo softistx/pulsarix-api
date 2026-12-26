@@ -47,6 +47,7 @@ export const persistedOperations = {
               required
               hidden
               multiline
+              width
               types
               hostKey
               label
@@ -83,6 +84,7 @@ export const persistedOperations = {
               required
               hidden
               multiline
+              width
               types
               hostKey
               label

@@ -22,6 +22,7 @@ const blank = (id: string, source: FormField["source"]): FormField => ({
   required: false,
   hidden: false,
   multiline: false,
+  width: "auto",
   types: [],
   hostKey: null,
   choices: [],

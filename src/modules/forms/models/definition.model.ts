@@ -22,6 +22,17 @@ export const formSource = z.enum([
 ]);
 export type FormSource = z.infer<typeof formSource>;
 
+// The share of its row a single-line question asks for. The wide kinds always
+// take the whole row, whatever is stored here.
+export const fieldWidth = z.enum([
+  "auto",
+  "third",
+  "half",
+  "twoThirds",
+  "full",
+]);
+export type FieldWidth = z.infer<typeof fieldWidth>;
+
 const localized = z.object({ language: formLanguage, label: z.string() });
 export type LocalizedText = z.infer<typeof localized>;
 const texts = z.array(localized).default([]);
@@ -47,6 +58,7 @@ export const formField = z.object({
   required: z.boolean().default(false),
   hidden: z.boolean().default(false),
   multiline: z.boolean().default(false),
+  width: fieldWidth.default("auto"),
   // The request types it is shown for; empty is every type.
   types: z.array(requestType).default([]),
   // The key the host page prefills it by.
