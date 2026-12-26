@@ -9,6 +9,11 @@ import { migrations } from "./index";
 
 const kit = authApp();
 const ID = "2026-12-26-form-field-widths";
+// Later migrations change the same documents: run no further than this one.
+const upToIt = migrations.slice(
+  0,
+  migrations.findIndex((m) => m.id === ID) + 1,
+);
 
 const groups = [
   { id: "g1", fields: [{ id: "title" }, { id: "email", width: "half" }] },
@@ -55,12 +60,12 @@ describe("form-field-widths", () => {
     };
 
     await forgetMigrationsFrom(db, ID);
-    const result = await migrate(db, migrations);
+    const result = await migrate(db, upToIt);
     expect(result.applied.map((a) => a.id)).toEqual([ID]);
     expect(await read()).toEqual(expected);
 
     await forgetMigrationsFrom(db, ID);
-    await migrate(db, migrations);
+    await migrate(db, upToIt);
     expect(await read()).toEqual(expected);
   }, 30_000);
 });

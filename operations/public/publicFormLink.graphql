@@ -12,6 +12,14 @@ query publicFormLink($key: String!) {
         id
         title
         help
+        condition {
+          match
+          rules {
+            question
+            operator
+            values
+          }
+        }
         types
         fields {
           id
@@ -21,12 +29,22 @@ query publicFormLink($key: String!) {
           hidden
           multiline
           width
+          code
+          condition {
+            match
+            rules {
+              question
+              operator
+              values
+            }
+          }
           types
           hostKey
           label
           help
           choices {
             id
+            code
             label
             colour
           }

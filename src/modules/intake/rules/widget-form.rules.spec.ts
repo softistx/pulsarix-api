@@ -14,6 +14,7 @@ const field = (
   extra: Partial<FormField> = {},
 ): FormField => ({
   id,
+  code: id,
   source,
   kind: null,
   options: [],
@@ -23,7 +24,7 @@ const field = (
   hidden: false,
   multiline: false,
   width: "auto",
-  types: [],
+  condition: null,
   hostKey: null,
   choices: [],
   optionLabels: [],
@@ -35,15 +36,15 @@ const [red, blue] = [new ObjectId(), new ObjectId()].map((id) =>
 ) as [string, string];
 
 const teamOptions = [
-  { id: red, label: "Red", colour: "#ff0000" },
-  { id: blue, label: "Blue", colour: "#0000ff" },
+  { id: red, code: "red", label: "Red", colour: "#ff0000" },
+  { id: blue, code: "blue", label: "Blue", colour: "#0000ff" },
 ];
 
 const definition = (...fields: FormField[]): FormDefinition => ({
   title: text("Contact", "Contact"),
   intro: text("Tell us"),
   thanks: [],
-  groups: [{ id: "g", title: [], help: [], types: [], fields }],
+  groups: [{ id: "g", title: [], help: [], condition: null, fields }],
 });
 
 const fieldsOf = (given: FormField[], asked: "en" | "fr" = "fr") =>
@@ -77,6 +78,8 @@ describe("the form the widget reads", () => {
       hidden: false,
       multiline: false,
       width: "auto",
+      code: "title",
+      condition: null,
       types: [],
       hostKey: "subject",
       label: "Titre",
@@ -111,8 +114,8 @@ describe("the form the widget reads", () => {
       ["suggestion", "Suggestion"],
     ]);
     expect(impact?.choices).toEqual([
-      { id: "minor", label: "Small", colour: null },
-      { id: "blocking", label: "Bloquant", colour: null },
+      { id: "minor", code: "minor", label: "Small", colour: null },
+      { id: "blocking", code: "blocking", label: "Bloquant", colour: null },
     ]);
   });
 
@@ -130,8 +133,29 @@ describe("the form the widget reads", () => {
     ]);
     expect(team).toMatchObject({ kind: "singleChoice", label: "Équipe" });
     expect(team?.choices).toEqual([
-      { id: red, label: "Carmin", colour: "#ff0000" },
-      { id: blue, label: "Blue", colour: "#0000ff" },
+      { id: red, code: "red", label: "Carmin", colour: "#ff0000" },
+      { id: blue, code: "blue", label: "Blue", colour: "#0000ff" },
+    ]);
+  });
+
+  test("gives the condition, and `types` for a limit on the type alone", () => {
+    const rule = (question: string, values: string[]) => ({
+      question,
+      operator: "in" as const,
+      values,
+    });
+    const limited = { match: "all" as const, rules: [rule("type", ["bug"])] };
+    const both = {
+      match: "all" as const,
+      rules: [rule("type", ["bug"]), rule("team", ["red"])],
+    };
+    const fields = fieldsOf([
+      field("email", "email", { condition: limited }),
+      field("description", "description", { condition: both }),
+    ]);
+    expect(fields).toMatchObject([
+      { condition: limited, types: ["bug"] },
+      { condition: both, types: [] },
     ]);
   });
 

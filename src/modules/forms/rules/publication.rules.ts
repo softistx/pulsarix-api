@@ -7,10 +7,11 @@ import type {
   FormLanguage,
   LocalizedText,
 } from "../models";
+import { brokenConditionIssues } from "./condition-checks.rules";
 
 // What a draft must respect to be published, beside the structural rules: the
 // main language is complete, every custom question says what it is answered
-// with, and the limits by type have a type field to read.
+// with, and every condition names what it can read.
 
 export const textIn = (texts: LocalizedText[], language: FormLanguage) =>
   texts.find((text) => text.language === language)?.label;
@@ -65,25 +66,6 @@ function questionProblems(definition: FormDefinition): FieldIssue[] {
     });
 }
 
-// A limit by request type needs a type field the reporter sees.
-function limitProblems(definition: FormDefinition): FieldIssue[] {
-  const fields = definition.groups.flatMap((group) => group.fields);
-  if (fields.some((f) => f.source === "type" && !f.hidden)) return [];
-  const required = (path: string, id: string): FieldIssue => ({
-    path,
-    code: "forms.errors.type-field-required",
-    params: { id },
-  });
-  return definition.groups.flatMap((group) => [
-    ...(group.types.length > 0
-      ? [required(`groups.${group.id}.types`, group.id)]
-      : []),
-    ...group.fields
-      .filter((field) => field.types.length > 0)
-      .map((field) => required(`fields.${field.id}.types`, field.id)),
-  ]);
-}
-
 export function publicationIssues(
   definition: FormDefinition,
   main: FormLanguage,
@@ -106,6 +88,6 @@ export function publicationIssues(
   return [
     ...issues,
     ...questionProblems(definition),
-    ...limitProblems(definition),
+    ...brokenConditionIssues(definition),
   ];
 }

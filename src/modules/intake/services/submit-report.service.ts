@@ -21,6 +21,7 @@ import {
   mailTracking,
 } from "../utils/submit.utils";
 import { newTrackingToken } from "../utils/token.utils";
+import { withoutUnasked } from "../utils/unasked.utils";
 import { requestFormOf } from "./form-answers.service";
 import { identifyCaller } from "./identity.service";
 import { reserveSlots } from "./slots.service";
@@ -43,18 +44,19 @@ export async function fileReport(
     link?: { beforeStore: () => Promise<void> };
   },
 ): Promise<Submitted> {
-  const { report, email, files, caller, identity, link } = input;
-  const metadata = report.metadata ?? [];
+  const { caller, identity, link } = input;
+  const metadata = input.report.metadata ?? [];
   checkMetadata(metadata);
   const mongo = await intake.databaseOf(key);
   const project = await mongo.db.projects.findById(key.projectId);
   if (!project || project.archivedAt) throw keyDisabled();
-  const form = await requestFormOf(mongo, key, {
-    report,
-    email,
+  const { form, unasked } = await requestFormOf(mongo, key, {
+    report: input.report,
+    email: input.email,
     identified: !!identity,
     language: caller.language,
   });
+  const { report, email, files } = withoutUnasked(input, unasked, !!identity);
   const organisationId = key.organisationId.toHexString();
   const tracking = email ? newTrackingToken(organisationId) : null;
   await link?.beforeStore();

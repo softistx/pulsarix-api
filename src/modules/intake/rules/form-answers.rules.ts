@@ -1,12 +1,6 @@
-import { ObjectId } from "mongodb";
 import type { FieldIssue } from "../../../core/shared/errors";
 import { textFor } from "../../../i18n/chain";
-import {
-  appliesTo,
-  type CustomFieldDocument,
-  isChoice,
-  parsedValue,
-} from "../../fields/public";
+import { isChoice } from "../../fields/public";
 import type {
   FormDefinition,
   FormField,
@@ -16,6 +10,8 @@ import type {
 } from "../../forms/public";
 import type { RequestAnswer } from "../models";
 import { askable, keptChoices } from "./form-askable.rules";
+import { hasValue, parsedAnswer } from "./form-parsed.rules";
+import { shownFields } from "./form-shown.rules";
 import type { FormAnswer, SubmittedReport } from "./submit-input.rules";
 
 // A submission checked against the version of the form the reporter had open,
@@ -46,7 +42,6 @@ type Value = Pick<RequestAnswer, "text" | "number" | "date" | "options">;
 type Outcome = { entry: RequestAnswer } | { issue: FieldIssue } | null;
 
 const EMPTY: Value = { text: null, number: null, date: null, options: [] };
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[0-9:.+Z-]+)?$/;
 
 const said = (texts: LocalizedText[], form: AnsweredForm) =>
   textFor(texts, form.asked, form.main) ?? null;
@@ -54,11 +49,6 @@ const said = (texts: LocalizedText[], form: AnsweredForm) =>
 const refusal = (path: string, code: FieldIssue["code"]): Outcome => ({
   issue: { path, code },
 });
-
-const hasValue = (given: FormAnswer) =>
-  [given.text, given.number, given.date, given.optionIds].some(
-    (value) => value !== null && value !== undefined,
-  );
 
 function entryOf(
   form: AnsweredForm,
@@ -127,43 +117,6 @@ function optionsOf(form: AnsweredForm, field: FormField, ids: string[]) {
   });
 }
 
-// The answer's value, read as a value of a project field of the question's kind
-// would be. The options go by stand-in ids: theirs need not be ObjectIds.
-function parsedAnswer(field: FormField, given: FormAnswer) {
-  const kind = field.kind ?? "text";
-  const standIns = new Map(
-    field.options.map((option) => [option.id, new ObjectId()]),
-  );
-  const options = field.options.map((option) => ({
-    ...option,
-    id: standIns.get(option.id) as ObjectId,
-  }));
-  const date = given.date;
-  const parsed = parsedValue(
-    { kind, options } as unknown as CustomFieldDocument,
-    {
-      text: given.text ?? null,
-      number: given.number ?? null,
-      date:
-        date === null || date === undefined
-          ? null
-          : new Date(ISO_DATE.test(date) ? date : Number.NaN),
-      optionIds:
-        given.optionIds?.map((id) => standIns.get(id)?.toHexString() ?? id) ??
-        null,
-    },
-  );
-  if (!isChoice(kind) || "problem" in parsed || !parsed.value) return parsed;
-  const chosen = new Set(parsed.value as string[]);
-  return {
-    value: options.flatMap((option, at) =>
-      chosen.has(option.id.toHexString())
-        ? [field.options[at]?.id as string]
-        : [],
-    ),
-  };
-}
-
 function custom(form: AnsweredForm, asked: Asked): Outcome {
   const { field, given, path } = asked;
   // An empty answer (a host may prefill one) counts as none.
@@ -206,18 +159,22 @@ function byField(definition: FormDefinition, answers: FormAnswer[]) {
   return { found, issues };
 }
 
-// The entries to keep, in form order, or every refusal. A field that does not
-// apply to the request's type is neither required nor kept.
+// The entries to keep, in form order, or every refusal. A question its
+// condition hides is neither required nor kept, whatever was sent for it;
+// `unasked` names the predefined ones among them.
 export function answeredForm(form: AnsweredForm): {
   answers: RequestAnswer[];
   issues: FieldIssue[];
+  unasked: FormField["source"][];
 } {
   const { found, issues } = byField(form.definition, form.report.answers ?? []);
   const answers: RequestAnswer[] = [];
-  const type = form.report.type ?? "";
+  const unasked: FormField["source"][] = [];
+  const shown = shownFields(form);
   for (const group of form.definition.groups) {
     for (const field of group.fields) {
-      if (!appliesTo<string>(group, type) || !appliesTo<string>(field, type)) {
+      if (!shown.has(field.id)) {
+        if (field.source !== "custom") unasked.push(field.source);
         continue;
       }
       const at = found.get(field.id);
@@ -232,5 +189,5 @@ export function answeredForm(form: AnsweredForm): {
       else answers.push(outcome.entry);
     }
   }
-  return { answers, issues };
+  return { answers, issues, unasked };
 }

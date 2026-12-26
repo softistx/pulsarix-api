@@ -4,9 +4,11 @@ import type {
   FormLanguage,
   FormPreset,
 } from "../models";
+import { withCodes } from "./codes.rules";
 import { custom, group, predefined, version } from "./preset-fields.rules";
 import * as words from "./preset-texts.rules";
 import { fillMain } from "./texts.rules";
+import { onlyTypes } from "./type-limit.rules";
 
 // The forms a new one is copied from; it is then free to change.
 
@@ -61,7 +63,10 @@ const bug = (main: FormLanguage): FormGroup[] => [
       version(main),
       custom("browser", words.label("browser")),
     ],
-    { title: words.groupTitle("reproduce"), types: ["bug"] },
+    {
+      title: words.groupTitle("reproduce"),
+      condition: onlyTypes(["bug"]),
+    },
   ),
   group("contact", [predefined("email"), predefined("attachments")], {
     title: words.groupTitle("contact"),
@@ -88,7 +93,7 @@ export function presetDefinition(
 ): FormDefinition {
   const title =
     preset === "idea" || preset === "question" ? preset : ("usual" as const);
-  return fillMain(
+  const filled = fillMain(
     structuredClone({
       title: words.formTitle(title),
       intro: words.intro(),
@@ -97,4 +102,5 @@ export function presetDefinition(
     }),
     main,
   );
+  return withCodes(filled, { main });
 }

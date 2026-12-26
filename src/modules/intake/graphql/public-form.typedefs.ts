@@ -40,9 +40,11 @@ export const publicFormTypeDefs = /* GraphQL */ `
     id: ID!
     title: String
     help: String
-    "The request types it is shown for; empty is every type."
+    "Null is always shown; a hidden group hides its questions."
+    condition: PublicFormCondition
+    "As \`PublicFormField.types\`."
     types: [ReportType!]! @listSize(assumedSize: 3)
-    fields: [PublicFormField!]! @listSize(assumedSize: 5)
+    fields: [PublicFormField!]! @listSize(assumedSize: 4)
   }
 
   "Where a field's answer goes: a property of the request, or a project field."
@@ -74,8 +76,42 @@ export const publicFormTypeDefs = /* GraphQL */ `
     full
   }
 
+  "Whether every rule of a condition must hold, or one of them."
+  enum PublicConditionMatch {
+    all
+    any
+  }
+
+  enum PublicConditionOperator {
+    in
+    notIn
+    greaterThan
+    lessThan
+    filled
+    empty
+  }
+
+  "A test of the answer of a question above; \`type\` is the request's type."
+  type PublicConditionRule {
+    "The question's \`code\`."
+    question: String!
+    operator: PublicConditionOperator!
+    "Option codes, a number or a \`YYYY-MM-DD\` date."
+    values: [String!]! @listSize(assumedSize: 3)
+  }
+
+  "When a group or a question is shown. A hidden one has no answer."
+  type PublicFormCondition {
+    match: PublicConditionMatch!
+    rules: [PublicConditionRule!]! @listSize(assumedSize: 2)
+  }
+
   type PublicFormField {
     id: ID!
+    "What conditions name the question by."
+    code: String!
+    "Null is always shown."
+    condition: PublicFormCondition
     source: PublicFormSource!
     "Set on \`custom\` fields only."
     kind: PublicFieldKind
@@ -85,7 +121,7 @@ export const publicFormTypeDefs = /* GraphQL */ `
     "A \`text\` answer drawn on several lines."
     multiline: Boolean!
     width: PublicFieldWidth!
-    "The request types it is shown for; empty is every type."
+    "The request types \`condition\` limits it to, when it says nothing else."
     types: [ReportType!]! @listSize(assumedSize: 3)
     hostKey: String
     label: String!
@@ -97,6 +133,8 @@ export const publicFormTypeDefs = /* GraphQL */ `
   type PublicFormChoice {
     "A request type or impact, else the project field's option id."
     id: ID!
+    "What a condition's values name the choice by."
+    code: String!
     label: String!
     "A custom field's option colour; null otherwise."
     colour: String
