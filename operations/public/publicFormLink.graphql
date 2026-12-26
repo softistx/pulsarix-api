@@ -20,6 +20,7 @@ query publicFormLink($key: String!) {
           required
           hidden
           multiline
+          width
           types
           hostKey
           label

@@ -33,6 +33,23 @@ describe("toDefinition", () => {
     });
   });
 
+  test("keeps a width, and reads a missing one as auto", () => {
+    const { definition } = toDefinition({
+      title: [],
+      groups: [
+        {
+          id: "main",
+          fields: [
+            { id: "a", source: "title", width: "twoThirds" },
+            { id: "b", source: "email" },
+          ],
+        },
+      ],
+    });
+    const widths = definition.groups[0]?.fields.map(({ width }) => width);
+    expect(widths).toEqual(["twoThirds", "auto"]);
+  });
+
   test("reports a language given twice", () => {
     const { issues } = toDefinition({
       title: [

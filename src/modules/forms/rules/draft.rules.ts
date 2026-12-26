@@ -35,6 +35,7 @@ export interface FieldInput {
   required?: boolean | null;
   hidden?: boolean | null;
   multiline?: boolean | null;
+  width?: FormField["width"] | null;
   types?: RequestType[] | null;
   hostKey?: string | null;
   choices?: ChoiceInput[] | null;
@@ -113,6 +114,7 @@ function fieldOf(input: FieldInput, read: Read): FormField {
     required: input.required ?? false,
     hidden: input.hidden ?? false,
     multiline: input.multiline ?? false,
+    width: input.width ?? "auto",
     types: input.types ?? [],
     hostKey: input.hostKey?.trim() || null,
     choices: choicesOf(input.choices, `${at}.choices`, read),

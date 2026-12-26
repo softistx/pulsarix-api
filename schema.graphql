@@ -1431,6 +1431,7 @@ type FormField {
   source: FormFieldSource!
   """The request types it is shown for; empty is every type."""
   types: [ClientReportType!]! @listSize(assumedSize: 3)
+  width: FormFieldWidth!
 }
 
 input FormFieldInput {
@@ -1447,6 +1448,8 @@ input FormFieldInput {
   required: Boolean
   source: FormFieldSource!
   types: [ClientReportType!] @constraint(maxItems: 10)
+  """`auto` when left out."""
+  width: FormFieldWidth
 }
 
 enum FormFieldSource {
@@ -1457,6 +1460,19 @@ enum FormFieldSource {
   impact
   title
   type
+}
+
+"""
+The share of a row a single-line question takes on a wide form. `auto` pairs two
+short questions that follow each other; a long text, choices and files always
+take the whole row.
+"""
+enum FormFieldWidth {
+  auto
+  full
+  half
+  third
+  twoThirds
 }
 
 type FormGroup {

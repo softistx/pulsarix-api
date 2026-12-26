@@ -41,6 +41,19 @@ enum FormFieldSource {
   custom
 }
 
+"""
+The share of a row a single-line question takes on a wide form. `auto` pairs two
+short questions that follow each other; a long text, choices and files always
+take the whole row.
+"""
+enum FormFieldWidth {
+  auto
+  third
+  half
+  twoThirds
+  full
+}
+
 "An option of a `custom` choice question."
 type FormOption {
   id: ID!
@@ -70,6 +83,7 @@ type FormField {
   required: Boolean!
   hidden: Boolean!
   multiline: Boolean!
+  width: FormFieldWidth!
   "The request types it is shown for; empty is every type."
   types: [ClientReportType!]! @listSize(assumedSize: 3)
   "The key the host page prefills it by."
@@ -218,6 +232,8 @@ input FormFieldInput {
   required: Boolean
   hidden: Boolean
   multiline: Boolean
+  "`auto` when left out."
+  width: FormFieldWidth
   types: [ClientReportType!] @constraint(maxItems: 10)
   hostKey: String @constraint(maxLength: 50)
   choices: [FormChoiceInput!] @constraint(maxItems: 10)

@@ -65,6 +65,15 @@ export const publicFormTypeDefs = /* GraphQL */ `
     multiChoice
   }
 
+  "The share of a row a single-line field takes; \`auto\` pairs short ones."
+  enum PublicFieldWidth {
+    auto
+    third
+    half
+    twoThirds
+    full
+  }
+
   type PublicFormField {
     id: ID!
     source: PublicFormSource!
@@ -75,6 +84,7 @@ export const publicFormTypeDefs = /* GraphQL */ `
     hidden: Boolean!
     "A \`text\` answer drawn on several lines."
     multiline: Boolean!
+    width: PublicFieldWidth!
     "The request types it is shown for; empty is every type."
     types: [ReportType!]! @listSize(assumedSize: 3)
     hostKey: String

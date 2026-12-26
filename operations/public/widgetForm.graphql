@@ -21,6 +21,7 @@ query widgetForm($publicKey: String!) {
           required
           hidden
           multiline
+          width
           types
           hostKey
           label
