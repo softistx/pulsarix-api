@@ -41,10 +41,12 @@ type Derivable = Pick<ClientReportDocument, "state"> &
 // report's linked issues together (`combineMapped`, A24), null when it has no
 // issue:
 //  1. declined when the report was declined, or all its issues are declined;
-//  2. resolved when the reporter resolved it and has not reopened since;
+//  2. resolved when the reporter resolved it and has not reopened since, or
+//     when the team closed it without any issue (a simple request);
 //  3. in progress after a reopen, until the issues' mapped state next changes
 //     (it is no longer the one they had at the reopen);
-//  4. otherwise the issues' mapped state, or received (no issue yet).
+//  4. otherwise the issues' mapped state; without an issue, in progress once
+//     accepted and received before that.
 export function derivePublicState(
   report: Derivable,
   mapped: PublicState | null,
@@ -53,10 +55,13 @@ export function derivePublicState(
   const resolved = report.resolvedByReporterAt ?? null;
   const reopened = report.reopenedAt ?? null;
   if (resolved && (!reopened || reopened < resolved)) return "resolved";
+  const alone = mapped === null && !report.issueId;
+  if (alone && report.state === "closed") return "resolved";
   if (reopened && (report.reopenedFrom ?? null) === mapped) {
     return "inProgress";
   }
   // An issue that was set but is gone: the request was settled with it.
   if (mapped === null && report.issueId) return "resolved";
+  if (alone && report.state === "accepted") return "inProgress";
   return mapped ?? "received";
 }

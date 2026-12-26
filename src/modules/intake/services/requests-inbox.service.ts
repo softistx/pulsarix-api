@@ -5,6 +5,12 @@ import { projectNotFound } from "../../projects/public";
 import type { IntakeMongo, ReportPage } from "../intake.types";
 import type { ReportState } from "../models";
 import {
+  COUNT_ACCUMULATORS,
+  countsOf,
+  type RequestCounts,
+} from "../utils/counts.utils";
+import type { FormScope } from "../utils/form-scope.utils";
+import {
   cursorOf,
   FIRST_GROUP,
   type InboxFilter,
@@ -13,6 +19,7 @@ import {
   SECOND_GROUP,
 } from "../utils/inbox.utils";
 import { MAX_PAGE } from "./reports.service";
+import { formFilters } from "./requests-tabs.service";
 
 // The team's inbox over the whole organisation (A25): every request of every
 // project, or of one, for those who triage (the resolver's guard). Requests a
@@ -21,7 +28,7 @@ import { MAX_PAGE } from "./reports.service";
 
 export interface InboxArgs {
   projectId?: string | null | undefined;
-  filter?: InboxFilter | null | undefined;
+  filter?: (InboxFilter & FormScope) | null | undefined;
   // The former single-state argument, kept beside the filter.
   state?: ReportState | null | undefined;
   first?: number | null | undefined;
@@ -52,7 +59,10 @@ export async function listRequests(
     ...(args.filter?.states ?? []),
     ...(args.state ? [args.state] : []),
   ];
-  const narrow = inboxFilter(project, { ...args.filter, states });
+  const narrow = [
+    ...inboxFilter(project, { ...args.filter, states }),
+    ...(await formFilters(mongo, project, args.filter)),
+  ];
   const read = (group: object, before: ObjectId | null, size: number) =>
     mongo.db.clientReports.findMany({
       filter: {
@@ -82,51 +92,25 @@ export async function listRequests(
   };
 }
 
-export interface RequestCounts {
-  new: number;
-  accepted: number;
-  declined: number;
-  closed: number;
-  clientWaiting: number;
-  total: number;
-}
-
-// How many requests are in each state, over the organisation or one project,
-// and how many of them a reporter is waiting on.
+// How many requests are in each state, over the organisation or one project
+// (narrowed by form when asked), and how many of them a reporter waits on.
 export async function countRequests(
   mongo: IntakeMongo,
   projectId: string | null | undefined,
+  scope?: FormScope,
 ): Promise<RequestCounts> {
   const project = await projectOf(mongo, projectId);
-  const match = project
-    ? { projectId: project, erasedAt: null }
-    : { erasedAt: null };
+  const narrow = [
+    ...inboxFilter(project, null),
+    ...(await formFilters(mongo, project, scope)),
+  ];
   const rows = (await mongo.db.clientReports.raw
     .aggregate([
-      { $match: match },
-      {
-        $group: {
-          _id: "$state",
-          count: { $sum: 1 },
-          waiting: {
-            $sum: { $cond: [{ $eq: ["$clientWaiting", true] }, 1, 0] },
-          },
-        },
-      },
+      { $match: { $and: narrow } },
+      { $group: { _id: "$state", ...COUNT_ACCUMULATORS } },
     ])
     .toArray()) as Array<{ _id: ReportState; count: number; waiting: number }>;
-  const counts: RequestCounts = {
-    new: 0,
-    accepted: 0,
-    declined: 0,
-    closed: 0,
-    clientWaiting: 0,
-    total: 0,
-  };
-  for (const row of rows) {
-    counts[row._id] = row.count;
-    counts.clientWaiting += row.waiting;
-    counts.total += row.count;
-  }
-  return counts;
+  return countsOf(
+    rows.map(({ _id, count, waiting }) => ({ state: _id, count, waiting })),
+  );
 }

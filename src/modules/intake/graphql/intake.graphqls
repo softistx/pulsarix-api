@@ -123,6 +123,19 @@ input ClientReportFilter {
   text: String @constraint(maxLength: 200)
   "True: only the requests the reporter waits on; false: only the others."
   clientWaiting: Boolean
+  """
+  Requests sent with one of these forms. With `builtInForm`, those sent without
+  a form too. A form no request carries matches nothing.
+  """
+  formIds: [ID!] @constraint(maxItems: 50)
+  "True: also the requests sent with the built-in form (no form). Alone, only them."
+  builtInForm: Boolean
+  """
+  True: the project's "Demandes" tab, every request but those of a form that has
+  its own tab there (`clientReportTabs`). Needs `projectId`, else 422-like
+  `validation.errors.required` on `projectId`.
+  """
+  defaultTab: Boolean
 }
 
 type ClientReportCounts {
@@ -396,8 +409,18 @@ type Query {
     first: Int = 50
     after: String
   ): ClientReportConnection!
-  "How many requests are in each state, of the organisation or of one project (erased ones left out). Needs `issue:write`. 404 `projects.errors.not-found`."
-  clientReportCounts(projectId: ID): ClientReportCounts!
+  """
+  How many requests are in each state, of the organisation or of one project
+  (erased ones left out). `formIds`, `builtInForm` and `defaultTab` narrow by
+  form as in `ClientReportFilter`. Needs `issue:write`. 404
+  `projects.errors.not-found`.
+  """
+  clientReportCounts(
+    projectId: ID
+    formIds: [ID!] @constraint(maxItems: 50)
+    builtInForm: Boolean
+    defaultTab: Boolean
+  ): ClientReportCounts!
   """
   One request with its thread, context and issues. Needs `issue:write`. The
   same 404 `intake.errors.not-found` for an unknown or erased request.

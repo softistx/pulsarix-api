@@ -25,6 +25,12 @@ type ClientReportForm {
   versionNumber: Int!
   "The form's name at the sending; empty when the form was deleted since."
   name: String!
+  """
+  How the form's requests are handled now: `request` ones need no issue
+  (`acceptClientReportWithoutIssue`, `completeClientReport`). `ticket` when the
+  form is gone.
+  """
+  processing: FormProcessing!
   "In the form's order."
   answers: [ClientReportAnswer!]! @listSize(assumedSize: 30)
 }

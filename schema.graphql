@@ -869,8 +869,23 @@ enum ClientReportFileState {
 
 """What the inbox keeps. Every field narrows; none given lists them all."""
 input ClientReportFilter {
+  """
+  True: also the requests sent with the built-in form (no form). Alone, only them.
+  """
+  builtInForm: Boolean
   """True: only the requests the reporter waits on; false: only the others."""
   clientWaiting: Boolean
+  """
+  True: the project's "Demandes" tab, every request but those of a form that has
+  its own tab there (`clientReportTabs`). Needs `projectId`, else 422-like
+  `validation.errors.required` on `projectId`.
+  """
+  defaultTab: Boolean
+  """
+  Requests sent with one of these forms. With `builtInForm`, those sent without
+  a form too. A form no request carries matches nothing.
+  """
+  formIds: [ID!] @constraint(maxItems: 50)
   states: [ClientReportState!]
   """Words of the title or the description."""
   text: String @constraint(maxLength: 200)
@@ -886,8 +901,27 @@ type ClientReportForm {
   formId: ID!
   """The form's name at the sending; empty when the form was deleted since."""
   name: String!
+  """
+  How the form's requests are handled now: `request` ones need no issue
+  (`acceptClientReportWithoutIssue`, `completeClientReport`). `ticket` when the
+  form is gone.
+  """
+  processing: FormProcessing!
   versionId: ID!
   versionNumber: Int!
+}
+
+"""The requests of one form that has its own tab in a project."""
+type ClientReportFormTab {
+  counts: ClientReportCounts!
+  formId: ID!
+  """False once unlinked: the tab stays while it holds requests."""
+  linked: Boolean!
+  """The form's name now."""
+  name: String!
+  processing: FormProcessing!
+  """The tab's name and place, from the project's link to the form."""
+  tab: FormTab!
 }
 
 """
@@ -923,6 +957,14 @@ type ClientReportSuggestedValue {
   """The issue types the field applies to; empty is every type."""
   issueTypes: [IssueType!]! @listSize(assumedSize: 5)
   value: CustomFieldValue!
+}
+
+"""The request tabs of a project, each with its counts."""
+type ClientReportTabs {
+  """The "Demandes" tab: every request of no form with its own tab."""
+  defaultTab: ClientReportCounts!
+  """In the tabs' order."""
+  forms: [ClientReportFormTab!]! @listSize(assumedSize: 15)
 }
 
 type ClientReportThreadEntry {
@@ -2174,6 +2216,17 @@ type Mutation {
   """
   acceptClientReport(id: ID!, projectId: ID!): ClientReport! @deprecated(reason: "Use createIssuesFromClientReport.")
   """
+  Accepts a new request of a form whose `processing` is `request`, without
+  making an issue: its reporter reads it in progress, and its files are kept
+  with it. Needs `issue:write`. 409 `intake.errors.report-decided`, 409
+  `intake.errors.not-simple-request` (no form, or a `ticket` one), 409
+  `intake.errors.request-has-issues` (it follows its issues), 409
+  `issues.errors.project-archived`; 404 `intake.errors.not-found`. The
+  `projectId` is the project the caller works in: a report of another one is
+  refused with 409 `intake.errors.wrong-project`.
+  """
+  acceptClientReportWithoutIssue(id: ID!, projectId: ID!): ClientReport!
+  """
   Accepts an invitation with the token of its link (`/invitations/accept`),
   as the signed-in viewer: its verified e-mail must be the invitation's (a new
   invitee signs up at Clavix first). Gives the viewer the invitation's role in
@@ -2260,6 +2313,13 @@ type Mutation {
   `nextSprintId` of another project).
   """
   closeSprint(id: ID!, input: CloseSprintInput!, projectId: ID!): Sprint!
+  """
+  Marks a new or accepted request of a `request` form as done, without an
+  issue: it is closed, its reporter reads it resolved and the 90 days of the
+  retention start. The reporter may reopen it, which makes it accepted again.
+  Needs `issue:write`. Same refusals as `acceptClientReportWithoutIssue`.
+  """
+  completeClientReport(id: ID!, projectId: ID!): ClientReport!
   """
   Proves the signed-in account's e-mail from a verification link's token,
   posted by the page it opens (never on GET: mail scanners follow links), and
@@ -3392,9 +3452,18 @@ type Query {
   """
   clientReport(id: ID!): ClientReport
   """
-  How many requests are in each state, of the organisation or of one project (erased ones left out). Needs `issue:write`. 404 `projects.errors.not-found`.
+  How many requests are in each state, of the organisation or of one project
+  (erased ones left out). `formIds`, `builtInForm` and `defaultTab` narrow by
+  form as in `ClientReportFilter`. Needs `issue:write`. 404
+  `projects.errors.not-found`.
   """
-  clientReportCounts(projectId: ID): ClientReportCounts!
+  clientReportCounts(builtInForm: Boolean, defaultTab: Boolean, formIds: [ID!] @constraint(maxItems: 50), projectId: ID): ClientReportCounts!
+  """
+  The request tabs of a project (`ClientReportFilter.defaultTab` and `formIds`
+  list their requests). Erased requests are left out. Needs `issue:write`. 404
+  `projects.errors.not-found`.
+  """
+  clientReportTabs(projectId: ID!): ClientReportTabs!
   """
   The client requests of the organisation, or of one project (`projectId`),
   paged by cursor (`first` 1 to 100, default 50). Requests the reporter waits

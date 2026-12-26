@@ -18,6 +18,10 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.key-not-found": "This widget key does not exist.",
     "intake.errors.not-found": "This report does not exist.",
     "intake.errors.report-decided": "This report has been decided already.",
+    "intake.errors.not-simple-request":
+      "This request is handled with a ticket, not on its own.",
+    "intake.errors.request-has-issues":
+      "This request follows its tickets: change them instead.",
     "intake.errors.link-exists": "This report is already linked to that issue.",
     "intake.errors.last-link":
       "A decided report keeps at least one linked issue.",
@@ -76,6 +80,10 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.key-not-found": "Cette clé de widget n'existe pas.",
     "intake.errors.not-found": "Ce signalement n'existe pas.",
     "intake.errors.report-decided": "Ce signalement a déjà été traité.",
+    "intake.errors.not-simple-request":
+      "Cette demande se traite avec un ticket, pas seule.",
+    "intake.errors.request-has-issues":
+      "Cette demande suit ses tickets : modifiez-les.",
     "intake.errors.link-exists": "Ce signalement est déjà lié à cette tâche.",
     "intake.errors.last-link":
       "Un signalement traité garde au moins une tâche liée.",

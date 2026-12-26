@@ -1,0 +1,50 @@
+"The requests of one form that has its own tab in a project."
+type ClientReportFormTab {
+  formId: ID!
+  "The form's name now."
+  name: String!
+  processing: FormProcessing!
+  "The tab's name and place, from the project's link to the form."
+  tab: FormTab!
+  "False once unlinked: the tab stays while it holds requests."
+  linked: Boolean!
+  counts: ClientReportCounts!
+}
+
+"The request tabs of a project, each with its counts."
+type ClientReportTabs {
+  "The \"Demandes\" tab: every request of no form with its own tab."
+  defaultTab: ClientReportCounts!
+  "In the tabs' order."
+  forms: [ClientReportFormTab!]! @listSize(assumedSize: 15)
+}
+
+extend type Query {
+  """
+  The request tabs of a project (`ClientReportFilter.defaultTab` and `formIds`
+  list their requests). Erased requests are left out. Needs `issue:write`. 404
+  `projects.errors.not-found`.
+  """
+  clientReportTabs(projectId: ID!): ClientReportTabs!
+}
+
+extend type Mutation {
+  """
+  Accepts a new request of a form whose `processing` is `request`, without
+  making an issue: its reporter reads it in progress, and its files are kept
+  with it. Needs `issue:write`. 409 `intake.errors.report-decided`, 409
+  `intake.errors.not-simple-request` (no form, or a `ticket` one), 409
+  `intake.errors.request-has-issues` (it follows its issues), 409
+  `issues.errors.project-archived`; 404 `intake.errors.not-found`. The
+  `projectId` is the project the caller works in: a report of another one is
+  refused with 409 `intake.errors.wrong-project`.
+  """
+  acceptClientReportWithoutIssue(id: ID!, projectId: ID!): ClientReport!
+  """
+  Marks a new or accepted request of a `request` form as done, without an
+  issue: it is closed, its reporter reads it resolved and the 90 days of the
+  retention start. The reporter may reopen it, which makes it accepted again.
+  Needs `issue:write`. Same refusals as `acceptClientReportWithoutIssue`.
+  """
+  completeClientReport(id: ID!, projectId: ID!): ClientReport!
+}
