@@ -55,6 +55,42 @@ export const persistedOperations = {
       }
     }
   `,
+  widgetForms: /* GraphQL */ `
+    query widgetForms($publicKey: String!) {
+      widgetForm(publicKey: $publicKey) {
+        projectName
+        locale
+        enabled
+        attachments
+        forms {
+          id
+          formVersionId
+          title
+          intro
+          thanks
+          groups {
+            id
+            title
+            help
+            types
+            fields {
+              id
+              source
+              kind
+              required
+              hidden
+              multiline
+              types
+              hostKey
+              label
+              help
+              choices { id label colour }
+            }
+          }
+        }
+      }
+    }
+  `,
   submitClientReport: /* GraphQL */ `
     mutation submitClientReport(
       $publicKey: String!

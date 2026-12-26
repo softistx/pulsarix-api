@@ -32,9 +32,9 @@ export const widgetKeys = defineCollection({
     label: z.string().trim().min(1).max(100),
     allowedOrigins: z.array(origin).min(1).max(20),
     active: z.boolean().default(true),
-    // The published form of the project the widget shows; null (and every key
-    // stored before custom forms, which lacks it) is the built-in form.
-    formId: objectId().nullable().default(null),
+    // The published forms of the project the widget offers, in order; empty is
+    // the built-in form.
+    formIds: z.array(objectId()).max(10).default([]),
     // "Screenshots and files": off, the key takes no file (A12).
     attachmentsEnabled: z.boolean().default(true),
     // Counters of the key's file traffic (A13), shown on the key's page:
@@ -62,8 +62,8 @@ export const widgetKeys = defineCollection({
     },
     // The preflight asks whether any live key allows an origin.
     { key: { allowedOrigins: 1 }, name: "widgetKeys_allowedOrigins" },
-    // "Which keys show this form" (the form's list, and its deletion).
-    { key: { formId: 1 }, name: "widgetKeys_formId" },
+    // "Which keys list this form" (the form's list, and its deletion).
+    { key: { formIds: 1 }, name: "widgetKeys_formIds" },
   ],
 });
 export type WidgetKeyDocument = ReadDocumentOf<typeof widgetKeys>;

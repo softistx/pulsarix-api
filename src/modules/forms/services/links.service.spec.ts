@@ -118,16 +118,11 @@ describe("a form's links", () => {
     ).toBe("forms.errors.archived");
   }, 30_000);
 
-  test("is not removed while a key shows the form, nor in an archived project", async () => {
+  test("is removed while a key lists the form, not in an archived project", async () => {
     const { asOwner, at, project } = await setup();
-    const unregister = registerFormUsage(
-      async (_, formId, projectId) =>
-        formId === at.formId && projectId === at.projectId,
-    );
+    const unregister = registerFormUsage(async (_, id) => id === at.formId);
     try {
-      expect(codeOf(await asOwner.attempt(UNLINK, at))).toBe(
-        "forms.errors.in-use",
-      );
+      expect((await asOwner.attempt(UNLINK, at)).errors).toBeUndefined();
     } finally {
       unregister();
     }

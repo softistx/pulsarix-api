@@ -9,7 +9,7 @@ import { publicTextsTypeDefs } from "./public-texts.typedefs";
 
 export const publicFormTypeDefs = /* GraphQL */ `
   extend type Query {
-    "What \`widgetConfig\` answers, and the published form of the key."
+    "What \`widgetConfig\` answers, and the published forms of the key."
     widgetForm(publicKey: String!): WidgetFormConfig!
   }
 
@@ -19,11 +19,14 @@ export const publicFormTypeDefs = /* GraphQL */ `
     enabled: Boolean!
     "Whether to show the screenshot and file controls."
     attachments: Boolean!
-    "Null: show the built-in form (no form on the key, or the key is not enabled)."
+    "The first of \`forms\`. Null: show the built-in form."
     form: PublicForm
+    "The forms the key offers, in order; empty: no usable form, or a key that is off."
+    forms: [PublicForm!]! @listSize(assumedSize: 10)
   }
 
   type PublicForm {
+    id: ID!
     "The published version answers are sent with."
     formVersionId: ID!
     title: String!

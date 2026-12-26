@@ -45,8 +45,8 @@ registerCommentChange(announcePublicReply);
 registerIssueChange(announceIssueChange);
 registerCommentChange(mailPublicReply);
 registerIssueChange(mailStateChange);
-// A form a key shows cannot be deleted, archived or unlinked from the key's
-// project; one with requests is never deleted (intake.forms.ts).
+// A form a key lists cannot be deleted; one with requests is never deleted
+// (intake.forms.ts).
 registerFormUsage(formShownByKey);
 registerFormRequests(formHasRequests);
 

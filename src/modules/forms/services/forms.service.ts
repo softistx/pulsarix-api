@@ -184,12 +184,12 @@ export class FormsService {
     });
   }
 
-  // Refused while a widget key shows it. Archiving twice changes nothing.
+  // What offers it offers it no more, its requests stay. Archiving twice changes
+  // nothing.
   archive(id: string): Promise<FormDocument> {
     return writingForms(this.mongo, async (tx) => {
       const form = await storedForm(tx, id);
       if (form.archivedAt) return form;
-      if (await formIsUsed(tx, form.id)) throw formInUse();
       return tx.db.forms.update(form._id, { archivedAt: new Date() });
     });
   }

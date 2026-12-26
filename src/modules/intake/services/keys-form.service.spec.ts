@@ -6,7 +6,7 @@ import { intakeKit } from "~/intake";
 import { CREATE_KEY_MUTATION, formsOf, giveForm } from "~/widget-forms";
 
 const FORM_KEYS = `query($id: ID!) {
-  form(id: $id) { widgetKeys { id label formId } }
+  form(id: $id) { widgetKeys { id label formIds } }
 }`;
 const Revoke = `mutation($id: ID!, $projectId: ID!) {
   revokeWidgetKey(id: $id, projectId: $projectId)
@@ -16,30 +16,30 @@ const fieldOf = (answer: { errors?: unknown }) =>
   (answer.errors as { extensions?: { field?: string } }[] | undefined)?.[0]
     ?.extensions?.field;
 
-describe("the form of a widget key", () => {
-  test("takes a published form, keeps it, and clears it with null", async () => {
+describe("the forms of a widget key, for its staff", () => {
+  test("takes published forms, keeps them, and clears them", async () => {
     const kit = await intakeKit();
     const form = await formsOf(kit).published("Report");
     const given = await giveForm(kit, form.id);
-    expect(given.data?.updateWidgetKey.formId).toBe(form.id);
+    expect(given.data?.updateWidgetKey.formIds).toEqual([form.id]);
     const renamed = await giveForm(kit, undefined, { label: "Renamed" });
-    expect(renamed.data?.updateWidgetKey.formId).toBe(form.id);
+    expect(renamed.data?.updateWidgetKey.formIds).toEqual([form.id]);
     const cleared = await giveForm(kit, null);
-    expect(cleared.data?.updateWidgetKey.formId).toBeNull();
+    expect(cleared.data?.updateWidgetKey.formIds).toEqual([]);
     const { createWidgetKey } = await kit.asOwner.call<{
-      createWidgetKey: { formId: string };
+      createWidgetKey: { formIds: string[] };
     }>(CREATE_KEY_MUTATION, {
       input: {
         projectId: kit.project.id,
         label: "Other",
         allowedOrigins: [kit.site],
-        formId: form.id,
+        formIds: [form.id],
       },
     });
-    expect(createWidgetKey.formId).toBe(form.id);
+    expect(createWidgetKey.formIds).toEqual([form.id]);
   });
 
-  test("refuses at formId a draft, an unknown form and another project's", async () => {
+  test("refuses at formIds.<i> a draft, an unknown form and another project's", async () => {
     const kit = await intakeKit();
     const draft = await formsOf(kit).create("Draft");
     const { createProject: other } = await kit.asOwner.call<{
@@ -55,11 +55,11 @@ describe("the form of a widget key", () => {
     ] as const) {
       const refused = await giveForm(kit, formId);
       expect(codeOf(refused)).toBe(code);
-      expect(fieldOf(refused)).toBe("formId");
+      expect(fieldOf(refused)).toBe("formIds.0");
     }
   });
 
-  test("a form a key shows cannot be deleted, until the key is revoked", async () => {
+  test("a form a key lists cannot be deleted, until the key is revoked", async () => {
     const kit = await intakeKit();
     const form = await formsOf(kit).published("Report");
     await giveForm(kit, form.id, { active: false });
@@ -68,7 +68,7 @@ describe("the form of a widget key", () => {
       form: { widgetKeys: object[] };
     }>(FORM_KEYS, vars);
     expect(listed.form.widgetKeys).toEqual([
-      { id: kit.key.id, label: "Site", formId: form.id },
+      { id: kit.key.id, label: "Site", formIds: [form.id] },
     ]);
     const member = await memberWith(
       kit.kit,

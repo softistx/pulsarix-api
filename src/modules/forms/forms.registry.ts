@@ -2,16 +2,11 @@ import type { ModuleMongo } from "../../config/db";
 
 export type FormsMongo = ModuleMongo<"forms">;
 
-// Who uses a form, asked inside the transaction that deletes, archives or
-// unlinks it. Another module registers what it knows.
+// Who uses a form, asked inside the transaction that deletes it. Another
+// module registers what it knows.
 
-// Whether something that still answers shows the form; `projectId` given, only
-// that project's.
-export type FormUsage = (
-  mongo: FormsMongo,
-  formId: string,
-  projectId?: string,
-) => Promise<boolean>;
+// Whether something that still answers lists the form.
+export type FormUsage = (mongo: FormsMongo, formId: string) => Promise<boolean>;
 
 // Whether a request was sent with the form.
 export type FormRequests = (
@@ -37,13 +32,9 @@ export function registerFormRequests(check: FormRequests): () => void {
   };
 }
 
-export async function formIsUsed(
-  mongo: FormsMongo,
-  formId: string,
-  projectId?: string,
-) {
+export async function formIsUsed(mongo: FormsMongo, formId: string) {
   for (const usage of usages) {
-    if (await usage(mongo, formId, projectId)) return true;
+    if (await usage(mongo, formId)) return true;
   }
   return false;
 }

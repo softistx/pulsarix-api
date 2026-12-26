@@ -14,8 +14,10 @@ type WidgetKey {
   active: Boolean!
   "On by default. Off, the widget hides its screenshot and file controls and the key takes no file."
   attachmentsEnabled: Boolean!
-  "The published form the widget shows with this key; null is the built-in form."
-  formId: ID
+  "The forms the widget offers with this key, in order; empty is the built-in form."
+  formIds: [ID!]!
+  "The same forms, each with its name and whether the widget still offers it."
+  forms: [WidgetKeyForm!]! @listSize(assumedSize: 10)
   "When it was last used, to the minute; null if never."
   lastUsedAt: DateTime
   "When the identity secret was last generated; null if the key has none (reports then cannot be identified). The secret itself is never readable."
@@ -38,6 +40,16 @@ type WidgetIdentitySecret {
 }
 
 """
+A form a widget key lists. `usable` is false once it is unlinked from the key's
+project or archived: the widget leaves it out until it is linked or restored.
+"""
+type WidgetKeyForm {
+  id: ID!
+  name: String!
+  usable: Boolean!
+}
+
+"""
 How many times the key's file traffic was refused for one reason. `reason` is
 the slug of an `intake.errors.` code: `attachments-disabled`, `too-many-files`,
 `files-too-large`, `file-unsupported-type`, `file-undecodable`, `file-too-large`,
@@ -57,22 +69,24 @@ input CreateWidgetKeyInput {
   "Default true."
   attachmentsEnabled: Boolean
   """
-  A published form of the project; left out or null is the built-in form.
-  Another is refused at `formId`: 404 `forms.errors.not-found`, 409
-  `forms.errors.not-published` or `projects.errors.wrong-project`.
+  Published forms of the project, in order, 10 at most; left out, null or empty
+  is the built-in form. Refused at `formIds.<index>`: 404
+  `forms.errors.not-found`; 409 `forms.errors.archived`,
+  `forms.errors.not-published` or `projects.errors.wrong-project` (not linked to
+  the project); 400 `validation.errors.invalid` for one given twice.
   """
-  formId: ID
+  formIds: [ID!] @constraint(maxItems: 10)
 }
 
-"A field left out stays as it is; null is refused, but for `formId`."
+"A field left out stays as it is; null is refused."
 input UpdateWidgetKeyInput {
   label: String @constraint(minLength: 1, maxLength: 100)
   allowedOrigins: [String!]
     @constraint(minItems: 1, maxItems: 20, maxLength: 200)
   active: Boolean
   attachmentsEnabled: Boolean
-  "A published form of the project (refused as on creation); null goes back to the built-in form."
-  formId: ID
+  "The whole list, replaced (refused as on creation); empty goes back to the built-in form."
+  formIds: [ID!] @constraint(maxItems: 10)
 }
 
 enum ClientReportState {
@@ -547,6 +561,6 @@ extend type Issue {
 }
 
 extend type Form {
-  "The widget keys showing this form, revoked ones left out. Null without `intake:manage`, which reads keys."
+  "The widget keys listing this form, revoked ones left out. Null without `intake:manage`, which reads keys."
   widgetKeys: [WidgetKey!] @listSize(assumedSize: 5)
 }

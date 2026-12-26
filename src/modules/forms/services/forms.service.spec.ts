@@ -132,16 +132,15 @@ describe("forms", () => {
     expect(back?.draft).toEqual(published.draft);
   });
 
-  test("a form in use is neither deleted nor archived", async () => {
+  test("a form in use is archived, never deleted", async () => {
     const { create, asOwner } = await withForms(kit);
     const at = { id: (await create("One")).id };
     const remove = () => asOwner.attempt(DELETE_FORM_MUTATION, at);
     const unregister = registerFormUsage(async (_, id) => id === at.id);
     try {
       expect(codeOf(await remove())).toBe("forms.errors.in-use");
-      expect(codeOf(await asOwner.attempt(ARCHIVE_FORM_MUTATION, at))).toBe(
-        "forms.errors.in-use",
-      );
+      const archived = await asOwner.attempt(ARCHIVE_FORM_MUTATION, at);
+      expect(archived.errors).toBeUndefined();
     } finally {
       unregister();
     }

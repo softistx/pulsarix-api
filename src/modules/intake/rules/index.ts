@@ -1,5 +1,6 @@
 export * from "./client-state.rules";
 export * from "./files-input.rules";
+export * from "./key-forms.rules";
 export * from "./messages.rules";
 export * from "./origins.rules";
 export * from "./prefill.rules";

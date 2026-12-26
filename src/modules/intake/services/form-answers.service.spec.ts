@@ -104,13 +104,14 @@ describe("a request sent with a form", () => {
     }
   });
 
-  test("accepts an older version and another form of the project", async () => {
+  test("accepts an older version and another form of the key", async () => {
     const { kit, forms, form, send, read } = await sendingKit();
     const next = await forms.publish(await forms.save(form, definitionInput()));
     expect(next.published.id).not.toBe(form.published.id);
     const older = await send([], {}, form.published.id);
     expect(older.issues).toMatchObject([{ path: "answers.team" }]);
     const second = await formsOf(kit).published("Second");
+    await giveForm(kit, [form.id, second.id]);
     const { id } = await send([], {}, second.published.id);
     expect((await read(id as string))?.name).toBe("Second");
   });
