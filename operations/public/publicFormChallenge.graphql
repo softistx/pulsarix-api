@@ -1,0 +1,8 @@
+query publicFormChallenge($key: String!) {
+  publicFormChallenge(key: $key) {
+    token
+    salt
+    difficulty
+    expiresAt
+  }
+}

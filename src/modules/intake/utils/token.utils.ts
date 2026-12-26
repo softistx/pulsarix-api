@@ -4,6 +4,10 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 export const newPublicKey = () =>
   `pk_live_${randomBytes(24).toString("base64url")}`;
 
+// A form's public link (issue #454).
+export const newLinkKey = () =>
+  `fl_live_${randomBytes(24).toString("base64url")}`;
+
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const ORGANISATION = /^[0-9a-f]{24}$/;
 

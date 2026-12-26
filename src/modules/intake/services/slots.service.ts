@@ -18,14 +18,16 @@ export async function reserveSlots(
   report: { _id: ObjectId; id: string },
   files: CheckedFile[],
   expiresAt: Date,
-  reply?: { messageId: ObjectId; tracking?: boolean },
+  // `messageId`: a reply's files. `tracking`: tickets only the UI server PUTs
+  // (no `Origin`), the tracking page's and a public link's.
+  options?: { messageId?: ObjectId; tracking?: boolean },
 ): Promise<FileTicket[]> {
   const tickets: FileTicket[] = [];
   for (const file of files) {
     const slot = await mongo.db.clientReportFiles.create({
       reportId: report._id,
-      role: (reply ? "reply" : file.role) satisfies ReportFileRole,
-      messageId: reply?.messageId ?? null,
+      role: (options?.messageId ? "reply" : file.role) satisfies ReportFileRole,
+      messageId: options?.messageId ?? null,
       fileName: file.name,
       mime: file.type,
       size: file.size,
@@ -46,7 +48,7 @@ export async function reserveSlots(
         file,
         false,
         expiresAt,
-        reply?.tracking === true,
+        options?.tracking === true,
       ),
     );
   }

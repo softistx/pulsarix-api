@@ -60,6 +60,8 @@ export class WidgetKeysService {
     const found = await this.core.db.widgetKeys.findFirst({
       _id: idOrInvalid(id, "id"),
       organisationId: this.organisation,
+      // A form's public link is not a widget key (services/form-links.service.ts).
+      kind: { $ne: "link" },
       revokedAt: null,
     });
     if (!found) throw keyNotFound();
@@ -91,6 +93,7 @@ export class WidgetKeysService {
       filter: {
         organisationId: this.organisation,
         projectId: project,
+        kind: { $ne: "link" },
         revokedAt: null,
       },
       sort: { _id: 1 },

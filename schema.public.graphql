@@ -47,6 +47,11 @@ type Mutation {
   resolveRequest(id: ID!, publicKey: String!): RequestSummary!
   setRequestEmails(on: Boolean!, publicKey: String!): Boolean!
   submitClientReport(input: SubmitClientReportInput!, publicKey: String!): SubmittedReport!
+
+  """
+  A request through a public link: the widget's input and a solved captcha.
+  """
+  submitPublicForm(captcha: PublicCaptchaSolution!, input: SubmitClientReportInput!, key: String!): SubmittedReport!
   trackingEmails(on: Boolean!): Boolean!
   trackingErase: ErasedData!
   trackingReopen: RequestSummary!
@@ -69,6 +74,11 @@ type MyRequests {
   unread: Int!
 }
 
+input PublicCaptchaSolution {
+  nonce: String!
+  token: String!
+}
+
 """What a `custom` field takes."""
 enum PublicFieldKind {
   date
@@ -86,6 +96,15 @@ type PublicForm {
   intro: String
   thanks: String
   title: String!
+}
+
+"""A proof-of-work challenge (@softistx/captcha, `solve`)."""
+type PublicFormChallenge {
+  """Leading zero bits of the hash."""
+  difficulty: Int!
+  expiresAt: String!
+  salt: String!
+  token: String!
 }
 
 type PublicFormChoice {
@@ -132,6 +151,16 @@ type PublicFormGroup {
   types: [ReportType!]!
 }
 
+type PublicFormLink {
+  """Null when `open` is false."""
+  form: PublicForm
+
+  """Whether a request can be sent."""
+  open: Boolean!
+  organisationName: String!
+  projectName: String!
+}
+
 """
 Where a field's answer goes: a property of the request, or a project field.
 """
@@ -173,6 +202,12 @@ type Query {
   """
   clientReportStatus(token: String): TrackedReport!
   myRequests(after: ID, filter: RequestFilter = OPEN, first: Int, publicKey: String!): MyRequests!
+
+  """A captcha challenge bound to the link; answered once."""
+  publicFormChallenge(key: String!): PublicFormChallenge!
+
+  """The page of a public link; 404 for an unknown or revoked one."""
+  publicFormLink(key: String!): PublicFormLink!
   request(id: ID!, publicKey: String!): RequestDetail!
 
   """

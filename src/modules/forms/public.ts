@@ -1,6 +1,8 @@
 // What other modules may import from forms.
 
 export { holdingPublishedForms } from "./forms.assignment";
+export { formNotLinked } from "./forms.errors";
+export { writingLinks } from "./forms.lock";
 export {
   activeLink,
   type ListedForm,

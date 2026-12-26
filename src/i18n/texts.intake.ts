@@ -6,6 +6,8 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.origin-not-allowed":
       "This site is not allowed to use this widget key.",
     "intake.errors.key-disabled": "This widget is switched off.",
+    "intake.errors.captcha-refused":
+      "The anti-spam check failed. Send your request again.",
     "intake.errors.too-many-requests":
       "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "intake.errors.unavailable":
@@ -67,6 +69,8 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.origin-not-allowed":
       "Ce site n'est pas autorisé à utiliser cette clé de widget.",
     "intake.errors.key-disabled": "Ce widget est désactivé.",
+    "intake.errors.captcha-refused":
+      "La vérification anti-spam a échoué. Renvoyez votre demande.",
     "intake.errors.too-many-requests":
       "Trop de requêtes. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
     "intake.errors.unavailable":

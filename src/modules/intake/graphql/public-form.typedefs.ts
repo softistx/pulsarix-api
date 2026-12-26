@@ -5,6 +5,7 @@
 
 import { publicTypeDefs } from "./public.typedefs";
 import { publicAnswerTypeDefs } from "./public-answers.typedefs";
+import { publicLinkTypeDefs } from "./public-link.typedefs";
 import { publicTextsTypeDefs } from "./public-texts.typedefs";
 
 export const publicFormTypeDefs = /* GraphQL */ `
@@ -96,5 +97,6 @@ export const publicFormTypeDefs = /* GraphQL */ `
 export const publicSDL =
   publicTypeDefs +
   publicFormTypeDefs +
+  publicLinkTypeDefs +
   publicAnswerTypeDefs +
   publicTextsTypeDefs;

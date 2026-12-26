@@ -53,8 +53,18 @@ export function decoyTickets(
   reportId: string,
   files: CheckedFile[],
   expiresAt: Date,
+  tracking = false,
 ): FileTicket[] {
   return files.map((file) =>
-    ticketFor(secret, key, reportId, newSlot(), file, true, expiresAt),
+    ticketFor(
+      secret,
+      key,
+      reportId,
+      newSlot(),
+      file,
+      true,
+      expiresAt,
+      tracking,
+    ),
   );
 }

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { createMemoryMailer } from "@softistx/mail";
 import { startTestRedis, type TestRedis } from "@softistx/redis/testing";
 import { goodReport, intakeKit } from "~/intake";
+import { testCaptcha } from "~/public-captcha";
 import { coreMongo, tenancy } from "../../config/db";
 import { openRealtime, type Realtime } from "../../config/redis";
 import { type IntakeLimits, PublicIntake } from "./services/submit.service";
@@ -63,6 +64,7 @@ describe("the limits over Redis", () => {
         uiOrigin: "https://ui.pulsarix.test",
         publish: async () => {},
         ticketSecret: "x".repeat(32),
+        captcha: testCaptcha(),
         log: () => {},
       });
       const caller = {

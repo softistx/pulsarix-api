@@ -64,9 +64,11 @@ export class ReportUploads {
     const key = await intake.deps.core.db.widgetKeys.findFirst({
       _id: new ObjectId(claims.keyId),
       organisationId: new ObjectId(claims.organisationId),
-      revokedAt: null,
     });
-    if (!key) throw unknownKey();
+    // A public link turned off or renewed takes no new request; the files of
+    // those filed (its tickets are the UI server's only) still arrive.
+    const link = key?.kind === "link";
+    if (!key || (key.revokedAt && !link)) throw unknownKey();
     if (claims.tracking) {
       // The tracking page's ticket: the UI server's PUT, never a browser's.
       if (caller.origin !== null) throw originNotAllowed();
@@ -76,7 +78,7 @@ export class ReportUploads {
       }
       caller.originGranted = true;
     }
-    if (!key.active) throw keyDisabled();
+    if (!key.active && !link) throw keyDisabled();
     if (!attachmentsOn(key)) throw attachmentsDisabled();
     if (claims.expiresAt <= intake.now().getTime()) throw ticketExpired();
     return { claims, key };

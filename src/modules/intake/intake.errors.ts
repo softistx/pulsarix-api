@@ -178,3 +178,6 @@ export const reportWrongProject = () =>
 
 // A widget key sent with a `projectId` that is not its project's.
 export const keyWrongProject = reportWrongProject;
+
+export const captchaRefused = () =>
+  fail("intake.errors.captcha-refused", { status: 400 });

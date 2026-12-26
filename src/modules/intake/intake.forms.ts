@@ -11,6 +11,7 @@ export const formShownByKey: FormUsage = async (_, formId) => {
   const { coreMongo } = await import("../../config/db");
   return coreMongo.db.widgetKeys.exists({
     formIds: new ObjectId(formId),
+    kind: { $ne: "link" },
     revokedAt: null,
   });
 };

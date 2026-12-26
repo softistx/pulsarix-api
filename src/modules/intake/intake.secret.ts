@@ -12,3 +12,10 @@ export const serverTicketSecret = () =>
   )
     .update("pulsarix intake upload ticket")
     .digest("hex");
+
+// The key the public forms' captcha challenges are signed with: derived from the
+// ticket secret under a label of its own.
+export const serverCaptchaSecret = () =>
+  createHmac("sha256", serverTicketSecret())
+    .update("pulsarix public form captcha")
+    .digest("hex");

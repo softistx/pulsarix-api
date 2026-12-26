@@ -1,6 +1,9 @@
+import { publicLinkOperations } from "./public-link.operations";
+
 // The operations the endpoint runs, by id. A client sends `{ "id": ...,
 // "variables": ... }`, never a document.
 export const persistedOperations = {
+  ...publicLinkOperations,
   widgetConfig: /* GraphQL */ `
     query widgetConfig($publicKey: String!) {
       widgetConfig(publicKey: $publicKey) {
@@ -303,4 +306,11 @@ export const trackingOperations: ReadonlySet<PersistedId> = new Set([
   "trackingReopen",
   "trackingErase",
   "trackingEmails",
+]);
+
+// The operations of a form's public link: for the UI server only too.
+export const linkOperations: ReadonlySet<PersistedId> = new Set([
+  "publicFormLink",
+  "publicFormChallenge",
+  "submitPublicForm",
 ]);

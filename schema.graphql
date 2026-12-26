@@ -1540,6 +1540,17 @@ enum FormProcessing {
   ticket
 }
 
+"""
+The public link of a form in a project (issue #454): the address a person
+without an account files a request at. The key is the address's last part.
+"""
+type FormPublicLink {
+  active: Boolean!
+  createdAt: DateTime!
+  key: String!
+  lastUsedAt: DateTime
+}
+
 """Where a linked form sits among the project's tabs."""
 type FormTab {
   name: String!
@@ -2650,6 +2661,11 @@ type Mutation {
   """404 `forms.errors.not-found`; 409 `forms.errors.name-taken`."""
   renameForm(id: ID!, name: String!): Form!
   """
+  Revokes the link's address for good and gives a new one. Same refusals as
+  `setFormPublicLink`.
+  """
+  renewFormPublicLink(formId: ID!, projectId: ID!): FormPublicLink!
+  """
   Sets the order of the active fields: `ids` are ALL of them, each once (400
   `validation.errors.invalid-input` on `ids` otherwise; 409
   `fields.errors.archived` when one is archived). Answers them in that order.
@@ -2775,6 +2791,12 @@ type Mutation {
   setFormMappings(formId: ID!, mappings: [FormMappingInput!]! @constraint(maxItems: 30), projectId: ID!): ProjectForm!
   """How its requests are handled."""
   setFormProcessing(id: ID!, processing: FormProcessing!): Form!
+  """
+  Creates the form's public link, or turns it on or off; the address stays. 404
+  `projects.errors.not-found`, `forms.errors.not-linked`; 409
+  `forms.errors.project-archived`.
+  """
+  setFormPublicLink(active: Boolean!, formId: ID!, projectId: ID!): FormPublicLink!
   """`tab` left out or null removes it. 404 `forms.errors.not-linked`."""
   setFormTab(formId: ID!, projectId: ID!, tab: FormTabInput): ProjectForm!
   """
@@ -3355,6 +3377,8 @@ type ProjectForm {
   mappings: [FormMapping!]! @listSize(assumedSize: 5)
   project: Project!
   projectId: ID!
+  """Null until first turned on, and to a viewer without `project:manage`."""
+  publicLink: FormPublicLink
   """Null is no tab of its own."""
   tab: FormTab
   """Null while linked."""

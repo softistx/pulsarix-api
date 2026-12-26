@@ -1,0 +1,33 @@
+"""
+The public link of a form in a project (issue #454): the address a person
+without an account files a request at. The key is the address's last part.
+"""
+type FormPublicLink {
+  key: String!
+  active: Boolean!
+  createdAt: DateTime!
+  lastUsedAt: DateTime
+}
+
+extend type ProjectForm {
+  "Null until first turned on, and to a viewer without `project:manage`."
+  publicLink: FormPublicLink
+}
+
+extend type Mutation {
+  """
+  Creates the form's public link, or turns it on or off; the address stays. 404
+  `projects.errors.not-found`, `forms.errors.not-linked`; 409
+  `forms.errors.project-archived`.
+  """
+  setFormPublicLink(
+    projectId: ID!
+    formId: ID!
+    active: Boolean!
+  ): FormPublicLink!
+  """
+  Revokes the link's address for good and gives a new one. Same refusals as
+  `setFormPublicLink`.
+  """
+  renewFormPublicLink(projectId: ID!, formId: ID!): FormPublicLink!
+}
