@@ -50,7 +50,7 @@
     "@softistx/graphql-scalars": "^0.8.1",
     "@softistx/graphql-validation": "^0.11.1",
     "@softistx/graxia": "^0.20.2",
-    "@softistx/graxia-graphiql": "^0.5.3",
+    "@softistx/graxia-graphiql": "^0.5.4",
     "@softistx/image": "^0.8.0",
     "@softistx/janus": "^0.102.0",
     "@softistx/janus-mail": "^0.26.48",
@@ -72,7 +72,7 @@
     "graphql": "^17.1.0",
     "intl-messageformat": "^13.0.0",
     "mongodb": "^8.0.0",
-    "nodemailer": "^11.2.0",
+    "nodemailer": "^11.4.1",
     "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },
