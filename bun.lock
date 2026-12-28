@@ -33,7 +33,7 @@
         "@softistx/janus": "^0.102.0",
         "@softistx/janus-mail": "^0.26.48",
         "@softistx/janus-mongo": "^0.40.0",
-        "@softistx/janus-oauth": "^0.37.3",
+        "@softistx/janus-oauth": "^0.39.0",
         "@softistx/janus-social": "^0.18.3",
         "@softistx/janus-webhooks": "^0.19.9",
         "@softistx/mail": "^1.8.2",
@@ -354,7 +354,7 @@
 
     "@softistx/janus-mongo": ["@softistx/janus-mongo@0.40.0", "", { "peerDependencies": { "@softistx/janus": "^0.102.0", "@softistx/mongo": ">=0.30.1 <1", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-6+owxHt5MrPGfSxK6ltY+o+1soNg7MZIwYX6FBu1YDYHt9/MOBzxRiomN78qqM5CKi1oNiNd9dLNxsWTGIwPoQ=="],
 
-    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.37.3", "", { "dependencies": { "jose": "^6.3.1" }, "peerDependencies": { "@softistx/janus": "^0.102.0", "@softistx/janus-graphql": "^0.39.7", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-NdWAn9YMmphcBuQzM4GOstOJqp9KfkBvvsn2A4nrG6i2u/XyhglKQlQnzQl6UMPTrY0Fy9ipl/eDV43WetwICg=="],
+    "@softistx/janus-oauth": ["@softistx/janus-oauth@0.39.0", "", { "dependencies": { "jose": "^6.3.1" }, "peerDependencies": { "@softistx/janus": "^0.102.0", "@softistx/janus-graphql": "^0.39.7", "graphql": "^16.9.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-graphql", "graphql"] }, "sha512-sCNnmCWY7x+wp+VwcZWsGUpu2FuVmTtFN22SJlCyoM71zn/UvO5+gBKdDoXHBh54MJf4CZoE2wf6fYNm55SgXA=="],
 
     "@softistx/janus-social": ["@softistx/janus-social@0.18.3", "", { "dependencies": { "oauth4webapi": "^3.8.9" }, "peerDependencies": { "@softistx/janus": "^0.102.0", "@softistx/janus-mongo": "^0.40.0", "@softistx/mongo": ">=0.30.1 <1", "mongodb": ">=7.0.0 <9", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/janus-mongo", "@softistx/mongo", "mongodb"], "bin": { "clavix-export": "dist/bin/clavix-export.js" } }, "sha512-vK4lZWyq8a6RQ4VfSOX+Du19+oB1pycs5FVs4X6l9Ss1M++w05zERY7PtQz2Si9q1q+JSGhc1apx6WUIh/CiVw=="],
 
