@@ -2370,6 +2370,8 @@ type Mutation {
   409 `invitations.errors.already-member`.
   """
   acceptInvitation(token: String! @constraint(maxLength: 200)): AcceptInvitationPayload!
+  """The signed-in account, whose proven email is the invited one."""
+  acceptOperatorInvitation(token: String! @constraint(minLength: 1, maxLength: 200)): Operator!
   """
   Activates the factor with the first code the app shows, and answers the
   recovery codes, once. 400 `auth.errors.invalid-code`; 409
@@ -2426,6 +2428,8 @@ type Mutation {
   `members.errors.not-found` for an account that is no member.
   """
   changeMemberRole(id: ID!, role: Role!): Member!
+  """An owner, with a recent sign-in."""
+  changeOperatorRole(id: ID!, role: OperatorRole!): Operator!
   """
   Changes the signed-in account's password, given the current one; every other
   session of the account is signed out, the request's own stays. 401
@@ -2688,6 +2692,8 @@ type Mutation {
   that is a member already.
   """
   inviteMember(input: InviteMemberInput!): Invitation!
+  """An owner, with a recent sign-in."""
+  inviteOperator(email: String! @constraint(format: "email", maxLength: 254), role: OperatorRole!): OperatorInvitation!
   """
   Links the organisation to chronix with a link key (`chx_link_...`, made by an
   admin in chronix). The key is checked, sealed and stored; it is never
@@ -2846,6 +2852,8 @@ type Mutation {
   `invitations.errors.address-already-member` when its address became a member.
   """
   resendInvitation(id: ID!): Invitation!
+  """An owner, with a recent sign-in."""
+  resendOperatorInvitation(id: ID!): OperatorInvitation!
   """
   Sets a new password from a reset link's token, and signs the account out
   everywhere: sign in again after it. 400 `auth.errors.invalid-token`, 400
@@ -2858,6 +2866,8 @@ type Mutation {
   resetWorkflow(projectId: ID!, type: IssueType): Boolean!
   """409 `forms.errors.too-many`."""
   restoreForm(id: ID!): Form!
+  """An admin or an owner. A repeat changes nothing."""
+  restoreOrganisation(id: ID!): PlatformOrganisation!
   """
   Asks again for the failed texts, of one language or of all; needs
   `organisation:manage`. 503 `forms.errors.translation-unavailable`, 409
@@ -2878,6 +2888,10 @@ type Mutation {
   404 `invitations.errors.not-found`; 409 `invitations.errors.not-pending`.
   """
   revokeInvitation(id: ID!): Invitation!
+  """An owner, with a recent sign-in."""
+  revokeOperator(id: ID!): Boolean!
+  """An owner, with a recent sign-in."""
+  revokeOperatorInvitation(id: ID!): Boolean!
   """
   Retires the key for good: it answers like an unknown one. Answers its id.
   Needs `intake:manage`. Allowed in an archived project.
@@ -3016,6 +3030,10 @@ type Mutation {
   organisation membership.
   """
   subscribePush(input: PushSubscriptionInput!): PushDevice!
+  """
+  An admin or an owner. The organisation becomes read-only; a repeat changes nothing.
+  """
+  suspendOrganisation(id: ID!): PlatformOrganisation!
   """
   The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
   there is none, or it was made from an older main-language text.
@@ -3358,6 +3376,41 @@ type NotificationsReadEvent {
 """A MongoDB ObjectId: 24 hexadecimal digits."""
 scalar ObjectID @specifiedBy(url: "https://www.mongodb.com/docs/manual/reference/method/ObjectId/")
 
+type Operator {
+  createdAt: DateTime!
+  email: String!
+  id: ID!
+  """Whether this operator is the viewer."""
+  isSelf: Boolean!
+  name: String
+  role: OperatorRole!
+}
+
+type OperatorInvitation {
+  email: String!
+  expiresAt: DateTime!
+  id: ID!
+  role: OperatorRole!
+  sentAt: DateTime!
+  status: OperatorInvitationStatus!
+}
+
+enum OperatorInvitationStatus {
+  accepted
+  pending
+  revoked
+}
+
+"""
+An operator of the platform: `viewer` reads the console, `admin` also suspends and
+restores organisations, `owner` also manages operators and their invitations.
+"""
+enum OperatorRole {
+  admin
+  owner
+  viewer
+}
+
 """
 An organisation: the tenant of every request that names it, a team or a company.
 """
@@ -3384,6 +3437,8 @@ type Organisation {
   Names the organisation in URLs; set when it is created and never changed.
   """
   slug: String!
+  """Set while the operators have suspended it: it is then read-only."""
+  suspendedAt: DateTime
   """An IANA time zone name, such as `Europe/Paris`; dates are shown in it."""
   timeZone: String!
   updatedAt: DateTime!
@@ -3411,6 +3466,71 @@ type PageInfo {
 
 """A phone number in E.164 form, such as +33612345678."""
 scalar PhoneNumber @specifiedBy(url: "https://www.itu.int/rec/T-REC-E.164")
+
+type PlatformLogEntry {
+  action: String!
+  """
+  The operator's account, `issuer#subject`; the grant command's own name for it.
+  """
+  actor: String!
+  at: DateTime!
+  id: ID!
+  """The actor, while it is an operator."""
+  operator: Operator
+  organisation: PlatformOrganisation
+  role: OperatorRole
+  target: PlatformLogTarget!
+  tenantId: String
+}
+
+type PlatformLogPage {
+  items: [PlatformLogEntry!]!
+  nextCursor: String
+}
+
+type PlatformLogTarget {
+  id: String!
+  """The operator a `operator` target names, while it is one."""
+  operator: Operator
+  """`tenant`, `operator` or `invitation`."""
+  type: String!
+}
+
+"""
+An organisation as the console sees it: never its content or its members.
+"""
+type PlatformOrganisation {
+  createdAt: DateTime!
+  id: ID!
+  """Its members, removed ones excluded."""
+  memberCount: Int!
+  name: String!
+  slug: String!
+  status: PlatformOrganisationStatus!
+  """Set while the organisation is suspended (read-only)."""
+  suspendedAt: DateTime
+}
+
+input PlatformOrganisationFilter {
+  """
+  Up to four words, each anywhere in the name or the slug, without case or accents.
+  """
+  search: String @constraint(maxLength: 100)
+  status: PlatformOrganisationStatus
+  suspended: Boolean
+}
+
+type PlatformOrganisationPage {
+  nodes: [PlatformOrganisation!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+enum PlatformOrganisationStatus {
+  active
+  archived
+  provisioning
+}
 
 """A TCP or UDP port number, from 0 to 65535."""
 scalar Port
@@ -3700,6 +3820,11 @@ type Query {
   notices(after: String, first: Int! = 20 @constraint(min: 1, max: 50), unread: Boolean): NoticeConnection!
   """The viewer's notification preferences. Needs organisation membership."""
   notificationPreferences: NotificationPreferences!
+  """The invitations still waiting."""
+  operatorInvitations: [OperatorInvitation!]!
+  """The viewer's role on the platform, null for who is no operator."""
+  operatorRole: OperatorRole
+  operators: [Operator!]!
   """
   The organisation the request names in `x-organization-id` (its id or slug).
   Any member. 401 `auth.errors.unauthenticated`, 400
@@ -3707,6 +3832,10 @@ type Query {
   (unknown, or the viewer is no member: the same answer).
   """
   organisation: Organisation!
+  platformLog(action: String @constraint(maxLength: 100), actor: String @constraint(maxLength: 600), after: String @constraint(maxLength: 500), limit: Int! = 20 @constraint(min: 1, max: 100), tenantId: String @constraint(maxLength: 64)): PlatformLogPage!
+  platformOrganisation(id: ID!): PlatformOrganisation!
+  """Newest first."""
+  platformOrganisations(after: String @constraint(maxLength: 500), filter: PlatformOrganisationFilter, first: Int! = 50 @constraint(min: 1, max: 100)): PlatformOrganisationPage!
   """
   One project by its key (any case), or by a key it had before. 404
   `projects.errors.not-found`. Needs `project:read`.

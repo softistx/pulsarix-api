@@ -43,6 +43,9 @@ const autoSync = autoSyncOf(
   env.MONGO_AUTO_SYNC,
 );
 
+// For the libraries that take the driver's client (src/config/operators.ts).
+export const mongoClient = connection.client;
+
 // The core database: the organisation registry, the member locks, the
 // invitations and janus's own collections (users, sessions, tokens,
 // relations), shared by every organisation. Its collections are the modules'

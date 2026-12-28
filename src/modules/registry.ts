@@ -6,6 +6,7 @@ import { invitationsModule } from "../core/invitations/module";
 import { languagesModule } from "../core/languages/module";
 import { membersModule } from "../core/members/module";
 import { organisationsModule } from "../core/organisations/module";
+import { platformModule } from "../core/platform/module";
 import { system } from "../core/system/module";
 import { translationsModule } from "../core/translations/module";
 import type { Context } from "../http/context";
@@ -38,6 +39,7 @@ const registered = [
   organisationsModule,
   membersModule,
   invitationsModule,
+  platformModule,
   projectsModule,
   fieldsModule,
   glossaryModule,

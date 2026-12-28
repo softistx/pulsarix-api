@@ -28,6 +28,9 @@ const config: CodegenConfig = {
           Organisation:
             "@/core/organisations/organisations.model#OrganisationDocument",
           Member: "@/core/members/members.service#MemberView",
+          Operator: "@softistx/alxia-operators#Operator",
+          PlatformOrganisation:
+            "@/core/organisations/organisations.model#OrganisationDocument",
           Invitation: "@/core/invitations/invitations.issue#InvitationDocument",
           MyOrganisation:
             "@/core/organisations/organisations.model#MyOrganisationView",

@@ -25,6 +25,14 @@ export const acceptInvitationIp = defineRateLimit({
   per: HOUR,
 });
 
+// Operator invitation links followed (accepted or guessed) from one address.
+export const acceptOperatorInvitationIp = defineRateLimit({
+  name: "operators.accept-ip",
+  key: (p: { ip: string }) => p.ip,
+  limit: 20,
+  per: HOUR,
+});
+
 export type IpLimit = {
   consume(
     params: { ip: string },
@@ -38,4 +46,5 @@ export type IpLimit = {
 export interface IpLimits {
   signUpIp: IpLimit;
   acceptInvitationIp: IpLimit;
+  acceptOperatorInvitationIp: IpLimit;
 }

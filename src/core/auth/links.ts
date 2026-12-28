@@ -11,6 +11,7 @@ export function mailLinks(uiOrigin: string) {
       : `${uiOrigin}${path}?token=${encodeURIComponent(token)}`;
   return {
     invitation: (token: string) => at("/invitations/accept", token),
+    operatorInvitation: (token: string) => at("/platform/invitation", token),
     magicLink: (token: string) => at("/auth/magic-link", token),
     resetPassword: (token: string) => at("/auth/reset-password", token),
     verifyEmail: (token: string) => at("/auth/verify-email", token),

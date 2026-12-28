@@ -19,6 +19,8 @@ type Organisation {
   logoKey: String
   "Its symbol, `family/style/name`. Null without one; never set beside `logoKey`."
   iconName: String
+  "Set while the operators have suspended it: it is then read-only."
+  suspendedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
   """

@@ -5,6 +5,7 @@ import { glossaryTexts } from "./texts.glossary";
 import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
 import { noticesTexts } from "./texts.notices";
+import { platformTexts } from "./texts.platform";
 import { projectsTexts } from "./texts.projects";
 import { sprintsTexts } from "./texts.sprints";
 import { workflowTexts } from "./texts.workflow";
@@ -23,6 +24,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...glossaryTexts.en,
     ...automationsTexts.en,
     ...sprintsTexts.en,
+    ...platformTexts.en,
     ...workflowTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
@@ -148,6 +150,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...glossaryTexts.fr,
     ...automationsTexts.fr,
     ...sprintsTexts.fr,
+    ...platformTexts.fr,
     ...workflowTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",

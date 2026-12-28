@@ -373,6 +373,24 @@ sets "Screenshots and files". `--out` gets `PULSARIX_PROJECT_KEY` and, when a se
 holds PULSARIX_* lines alone. A key that already has a secret keeps it (a notice says so) unless
 `--rotate-identity` is given. The secret is never printed.
 
+## Operators of the platform
+
+An operator runs the whole instance from the console: lists the organisations,
+suspends and restores them, and manages the other operators. It is not a
+membership: an operator reads nothing inside an organisation. The first owner is
+made from the server, for an account that already exists and whose address is
+proven:
+
+```
+bun run operators:grant --email <address> --role owner
+```
+
+In the production image, run the built script the same way as the other scripts
+(`operators-grant`, beside the server bundle), with the API's environment. It
+exits 2 on bad arguments and 1 when it refuses (no such account, address not
+proven, or the change would leave no owner). Later operators are invited from the
+console.
+
 ## Orphaned attachments (attachments-sweep)
 
 `dist/scripts/attachments-sweep.js` lists the bucket and reports the attachment objects that no
