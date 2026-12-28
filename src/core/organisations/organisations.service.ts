@@ -1,3 +1,4 @@
+import { isMediaKey } from "@softistx/alxia-media";
 import { slugTaken } from "@softistx/alxia-tenancy";
 import { isObjectIdString, toObjectId } from "@softistx/mongo";
 import type {
@@ -6,10 +7,14 @@ import type {
 } from "@/generated/graphql/resolvers";
 import type { AppTenancy, CoreMongo } from "../../config/db";
 import type { JanusMembership, Viewer } from "../auth";
-import { type FieldIssue, fail, invalid, required } from "../shared/errors";
+import { type FieldIssue, fail, invalid } from "../shared/errors";
 import { consumeOrRefuse } from "../shared/throttle";
 import { tenancyFailure } from "../tenancy";
-import { tooManyOrganisations } from "./organisations.errors";
+import {
+  logoAndIcon,
+  logoNotFound,
+  tooManyOrganisations,
+} from "./organisations.errors";
 import {
   MAX_OWNED_ORGANISATIONS,
   type OrganisationLimits,
@@ -20,6 +25,8 @@ import {
   timeZone,
 } from "./organisations.model";
 import { provisionOrganisation } from "./organisations.provision";
+import { organisationChanges, replacedLogo } from "./organisations.rules";
+import type { LogoStore } from "./organisations.store";
 import { byName, slugOf } from "./organisations.utils";
 
 // The organisation registry, in the core database, and the creation of an
@@ -32,6 +39,7 @@ export class OrganisationsService {
       JanusMembership,
       "organizationsOf" | "assign"
     >,
+    private readonly logos: LogoStore,
     // The rate limits (none without Redis, in development and specs).
     private readonly limits?: OrganisationLimits,
   ) {}
@@ -139,28 +147,35 @@ export class OrganisationsService {
     }
   }
 
-  // Changes the name or the time zone. A field left out stays; null is refused
-  // before anything is written.
+  // Changes the name, the time zone or the organisation's mark. A field left
+  // out stays; null removes a mark and is refused for the others, before
+  // anything is written. A replaced logo leaves the bucket.
   async update(
     actor: string,
     organisation: OrganisationDocument,
     input: UpdateOrganisationInput,
   ): Promise<OrganisationDocument> {
-    const issues: FieldIssue[] = required(input, ["name", "timeZone"]);
-    const name = input.name?.trim();
-    const zone = input.timeZone?.trim();
-    if (name === "")
-      issues.push({ path: "name", code: "validation.errors.required" });
-    if (zone !== undefined && !timeZone.safeParse(zone).success) {
-      issues.push({ path: "timeZone", code: "validation.errors.invalid" });
-    }
+    const { changes, issues, bothMarks } = organisationChanges(input);
     if (issues.length > 0) throw invalid(issues);
-    if (name === undefined && zone === undefined) return organisation;
-    return this.core.as(actor).db.organisations.update(organisation._id, {
-      ...(name && { name }),
-      ...(zone && { timeZone: zone }),
-      version: organisation.version,
-    });
+    if (bothMarks) throw logoAndIcon();
+    if (Object.keys(changes).length === 0) return organisation;
+    const id = organisation._id.toHexString();
+    const { logoKey } = changes;
+    if (logoKey && logoKey !== organisation.logoKey) {
+      // Only a key uploaded into this organisation's folder is taken.
+      const held =
+        isMediaKey(logoKey) && (await this.logos.exists(id, logoKey));
+      if (!held) throw logoNotFound();
+    }
+    const updated = await this.core
+      .as(actor)
+      .db.organisations.update(organisation._id, {
+        ...changes,
+        version: organisation.version,
+      });
+    const old = replacedLogo(organisation, changes);
+    if (old) await this.logos.remove(id, old);
+    return updated;
   }
 
   // Requires (or stops requiring) a second factor of every member. Turning it

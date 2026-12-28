@@ -24,5 +24,18 @@ export interface OrganisationLimits {
   };
 }
 
+// Logos uploaded by one account.
+export const organisationLogoUpload = defineRateLimit({
+  name: "organisations.logo-upload",
+  key: (p: { accountId: string }) => p.accountId,
+  limit: 20,
+  per: 10 * 60_000,
+});
+
+// What the upload route asks of that limit.
+export interface LogoLimits {
+  organisationLogoUpload: OrganisationLimits["organisationCreate"];
+}
+
 // Organisations an account may own at once.
 export const MAX_OWNED_ORGANISATIONS = 10;

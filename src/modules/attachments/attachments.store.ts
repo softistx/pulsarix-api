@@ -6,10 +6,11 @@ import { kindName, previewSize } from "./attachments.kinds";
 // The one private bucket the files live in. The layout of a key
 // (`organisations/<id>/attachments/<key>[/<size>.webp]`) is @softistx/alxia-media's,
 // given the tenant prefix of routes/guard.routes.ts.
-// `list` is for the sweeps by prefix (an organisation's whole folder); the
-// routes need only what MediaBucket names.
+// `list` is for the sweeps by prefix (an organisation's whole folder) and
+// `exists` for the organisations' logos; the routes need only what MediaBucket
+// names.
 export interface Media {
-  bucket: MediaBucket & Pick<BoundBucket<{ key: string }>, "list">;
+  bucket: MediaBucket & Pick<BoundBucket<{ key: string }>, "list" | "exists">;
 }
 
 export interface MediaOptions {

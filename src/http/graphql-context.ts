@@ -6,6 +6,7 @@ import type { Access, Membership } from "../core/access";
 import type { Auth } from "../core/auth";
 import type { LiveProfiles } from "../core/auth/live-profile";
 import type { Viewer } from "../core/auth/viewer";
+import type { LogoStore } from "../core/organisations";
 import { services } from "../core/services";
 import type { KernelLimits } from "../core/shared/limits";
 import { requestScope } from "../core/tenancy";
@@ -20,6 +21,7 @@ type ContextDeps = {
   tenancy: AppTenancy;
   limits?: KernelLimits | undefined;
   profiles: LiveProfiles;
+  logos: LogoStore;
   clavix?: ClavixResource<Viewer> | undefined;
 };
 
@@ -30,6 +32,7 @@ export function graphqlContext({
   tenancy,
   limits,
   profiles,
+  logos,
   clavix,
 }: ContextDeps) {
   // The app's own values (`viewer`…) live in graxia's `serverContext`.
@@ -47,6 +50,7 @@ export function graphqlContext({
       request,
       limits,
       profiles,
+      logos,
     }),
     profiles,
     access,

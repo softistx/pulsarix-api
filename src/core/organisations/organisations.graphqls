@@ -12,6 +12,13 @@ type Organisation {
   until they enrol (`enrollSecondFactor`, `activateSecondFactor`).
   """
   requireSecondFactor: Boolean!
+  """
+  The key of its logo, read at `GET /media/logos/<key>` by its members. Null
+  without one.
+  """
+  logoKey: String
+  "Its symbol, `family/style/name`. Null without one; never set beside `logoKey`."
+  iconName: String
   createdAt: DateTime!
   updatedAt: DateTime!
   """
@@ -42,10 +49,23 @@ input CreateOrganisationInput {
   timeZone: String @constraint(maxLength: 64)
 }
 
-"A field left out stays as it is; null is refused (400 `validation.errors.required`)."
+"""
+A field left out stays as it is. For `name` and `timeZone` null is refused (400
+`validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
+Setting one of the two clears the other; both at once is 400
+`organisations.errors.logo-and-icon`.
+"""
 input UpdateOrganisationInput {
   name: String @constraint(minLength: 1, maxLength: 200)
   timeZone: String @constraint(maxLength: 64)
+  """
+  The key `PUT /media/logos` answered, uploaded for this organisation (404
+  `organisations.errors.logo-not-found` otherwise; 503
+  `organisations.errors.logo-unavailable` when the file store cannot answer).
+  """
+  logoKey: String @constraint(maxLength: 200)
+  "A symbol, `family/style/name`."
+  iconName: String @constraint(maxLength: 100)
 }
 
 type Query {

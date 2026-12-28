@@ -112,6 +112,15 @@ export const texts: Record<string, Record<string, string>> = {
       "File storage is temporarily unavailable. Try again shortly.",
     "organisations.errors.too-many":
       "An account can own at most {max, plural, one {# organisation} other {# organisations}}.",
+    "organisations.errors.logo-and-icon":
+      "Choose either an image or a symbol, not both.",
+    "organisations.errors.logo-not-found": "This logo does not exist.",
+    "organisations.errors.logo-too-large":
+      "The image is too large: 1 MB at most.",
+    "organisations.errors.logo-unsupported-type":
+      "Choose a PNG, JPEG or WebP image.",
+    "organisations.errors.logo-unavailable":
+      "File storage is temporarily unavailable. Try again shortly.",
     "members.errors.not-found": "This member does not exist.",
     "members.errors.last-owner":
       "An organisation keeps at least one owner. Name another owner first.",
@@ -228,6 +237,15 @@ export const texts: Record<string, Record<string, string>> = {
       "Le stockage des fichiers est momentanément indisponible. Réessayez dans un instant.",
     "organisations.errors.too-many":
       "Un compte peut posséder au plus {max, plural, one {# organisation} other {# organisations}}.",
+    "organisations.errors.logo-and-icon":
+      "Choisissez une image ou un symbole, pas les deux.",
+    "organisations.errors.logo-not-found": "Ce logo n'existe pas.",
+    "organisations.errors.logo-too-large":
+      "L'image est trop lourde : 1 Mo au maximum.",
+    "organisations.errors.logo-unsupported-type":
+      "Choisissez une image PNG, JPEG ou WebP.",
+    "organisations.errors.logo-unavailable":
+      "Le stockage des fichiers est momentanément indisponible. Réessayez dans un instant.",
     "members.errors.not-found": "Ce membre n'existe pas.",
     "members.errors.last-owner":
       "Une organisation garde au moins un propriétaire. Nommez d'abord un autre propriétaire.",
