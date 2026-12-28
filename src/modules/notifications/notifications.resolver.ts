@@ -25,6 +25,6 @@ export const notificationsResolvers: Resolvers = {
       return service.subscribePush(subscriptionOf(input));
     },
     unsubscribePush: async (_, { endpoint }, ctx) =>
-      (await scoped(ctx)).unsubscribePush(endpoint),
+      (await scoped(ctx, { removal: true })).unsubscribePush(endpoint),
   },
 };

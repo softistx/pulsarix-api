@@ -70,6 +70,7 @@ async function uploadInto(
     viewer,
     access: deps.access,
     scope: deps.scopeOf(request, viewer),
+    mutating: true,
   };
   const { tenant } = await requirePermission(call, "organisation:manage");
   if (deps.uploads) {

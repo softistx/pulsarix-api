@@ -111,7 +111,9 @@ export async function eraseAll(
   log: (message: string, error?: unknown) => void = console.warn,
 ): Promise<number> {
   const results = await tenancy.eachTenant(
-    async (_tenant, mongo) => eraseSettled(mongo, now),
+    // A suspended organisation is read-only: erased once restored.
+    async (tenant, mongo) =>
+      tenant.suspendedAt ? 0 : eraseSettled(mongo, now),
     { onError: "collect" },
   );
   let erased = 0;

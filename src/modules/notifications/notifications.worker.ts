@@ -104,12 +104,15 @@ export function startHandOverWorker(
   }
   const worker = queue.work(async () => {
     const results = await tenancy.eachTenant(
-      async (tenant, mongo) =>
-        sweepHandOvers({
+      async (tenant, mongo) => {
+        // A suspended organisation is read-only: swept once restored.
+        if (tenant.suspendedAt) return;
+        await sweepHandOvers({
           core: coreMongo,
           mongo: mongo as unknown as NotificationsMongo,
           organisationId: tenant._id.toHexString(),
-        }),
+        });
+      },
       { onError: "collect" },
     );
     for (const result of results) {

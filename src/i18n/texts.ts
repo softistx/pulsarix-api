@@ -5,6 +5,7 @@ import { glossaryTexts } from "./texts.glossary";
 import { intakeTexts } from "./texts.intake";
 import { issuesTexts } from "./texts.issues";
 import { noticesTexts } from "./texts.notices";
+import { platformTexts } from "./texts.platform";
 import { projectsTexts } from "./texts.projects";
 import { sprintsTexts } from "./texts.sprints";
 import { workflowTexts } from "./texts.workflow";
@@ -23,6 +24,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...glossaryTexts.en,
     ...automationsTexts.en,
     ...sprintsTexts.en,
+    ...platformTexts.en,
     ...workflowTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
@@ -51,6 +53,8 @@ export const texts: Record<string, Record<string, string>> = {
     "tenancy.errors.organization-required":
       "Name the organisation in the {header} header.",
     "tenancy.errors.unknown-organization": "This organisation does not exist.",
+    "tenancy.errors.organization-suspended":
+      "This organisation is suspended: nothing can be changed.",
     "tenancy.errors.slug-taken": 'The address "{slug}" is already taken.',
     "validation.errors.invalid-input": "Some fields are invalid.",
     "languages.errors.unshipped": "The language {language} is not available.",
@@ -146,6 +150,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...glossaryTexts.fr,
     ...automationsTexts.fr,
     ...sprintsTexts.fr,
+    ...platformTexts.fr,
     ...workflowTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",
@@ -175,6 +180,8 @@ export const texts: Record<string, Record<string, string>> = {
     "tenancy.errors.organization-required":
       "Indiquez l'organisation dans l'en-tête {header}.",
     "tenancy.errors.unknown-organization": "Cette organisation n'existe pas.",
+    "tenancy.errors.organization-suspended":
+      "Cette organisation est suspendue : rien ne peut être modifié.",
     "tenancy.errors.slug-taken": "L'adresse « {slug} » est déjà prise.",
     "validation.errors.invalid-input": "Certains champs sont invalides.",
     "languages.errors.unshipped": "La langue {language} n'est pas disponible.",

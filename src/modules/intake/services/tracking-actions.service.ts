@@ -54,7 +54,8 @@ export async function trackingReopen(
   return reopenReport(intake, scope, report);
 }
 
-// The e-mail switch of this one request.
+// The e-mail switch of this one request. Like the erasure below, the person's
+// own choice: open in a suspended organisation too.
 export async function trackingEmails(
   intake: PublicIntake,
   token: string | null,

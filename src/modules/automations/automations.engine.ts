@@ -19,6 +19,8 @@ import { runRecorded } from "./automations.run-loop";
 import type { AutomationsMongo } from "./automations.validation";
 
 export interface EngineDeps {
+  // A suspended organisation is read-only: its queued jobs do nothing.
+  suspended(organisationId: string): Promise<boolean>;
   mongo: (organisationId: string) => Promise<AnyDb>;
   timeZone: (organisationId: string) => Promise<string>;
   isMember: (organisationId: string, accountId: string) => Promise<boolean>;
@@ -113,6 +115,7 @@ export async function runAutomations(
   job: AutomationJob,
   { lastAttempt = false }: { lastAttempt?: boolean } = {},
 ): Promise<void> {
+  if (await deps.suspended(job.organisationId)) return;
   const database = await deps.mongo(job.organisationId);
   const mongo = automationsOf(database);
   const projectId = new ObjectId(job.projectId);

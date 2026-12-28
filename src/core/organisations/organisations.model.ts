@@ -55,6 +55,9 @@ export const organisations = defineCollection({
     // Every member must have an active TOTP second factor (A1b): one without it
     // reads nothing of the organisation until they enrol.
     requireSecondFactor: z.boolean().default(false),
+    // Set by the operators' console: the organisation is then read-only
+    // (core/tenancy/suspension.ts).
+    suspendedAt: z.date().nullable().optional(),
     // Its own mark, one of the two at most: an uploaded image (the key of the
     // `logos` file kind) or a symbol. Neither: the app's mark.
     logoKey: z.string().nullable().optional(),

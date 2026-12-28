@@ -135,12 +135,15 @@ export async function enqueueDueDates(
   log: (message: string, error?: unknown) => void = console.warn,
 ): Promise<number> {
   const results = await tenancy.eachTenant(
-    (tenant, mongo) =>
-      enqueueDue(
-        mongo as unknown as AutomationsMongo,
-        { id: tenant._id.toHexString(), timeZone: tenant.timeZone },
-        now,
-      ),
+    async (tenant, mongo) =>
+      // A suspended organisation is read-only: swept again once restored.
+      tenant.suspendedAt
+        ? 0
+        : enqueueDue(
+            mongo as unknown as AutomationsMongo,
+            { id: tenant._id.toHexString(), timeZone: tenant.timeZone },
+            now,
+          ),
     { onError: "collect" },
   );
   let made = 0;

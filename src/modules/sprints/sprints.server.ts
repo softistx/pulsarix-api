@@ -12,6 +12,8 @@ export async function snapshotAll(
 ): Promise<number> {
   const results = await tenancy.eachTenant(
     async (tenant, mongo) => {
+      // A suspended organisation is read-only.
+      if (tenant.suspendedAt) return 0;
       const snapshots = new SprintSnapshots(mongo, tenant.timeZone);
       const active = await mongo.db.sprints.findMany({
         filter: { state: "active" },

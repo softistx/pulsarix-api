@@ -1,0 +1,24 @@
+import { describe, expect, test } from "bun:test";
+import { mcpExclusions } from "./mcp.policy";
+
+const sdl = await Bun.file(
+  new URL("../core/platform/platform.graphqls", import.meta.url),
+).text();
+
+// The fields of an `extend type` block: a name at the block's indentation.
+const fieldsOf = (root: string) =>
+  [
+    ...(sdl.split(`extend type ${root} {`)[1]?.split("\n}")[0] ?? "").matchAll(
+      /^ {2}([a-zA-Z]+)[(:]/gm,
+    ),
+  ].map((match) => `${root}.${match[1]}`);
+
+describe("the operators' console over MCP", () => {
+  test("no operation and no type of it is a tool", () => {
+    const operations = [...fieldsOf("Query"), ...fieldsOf("Mutation")];
+    expect(operations).toHaveLength(14);
+    for (const name of operations) expect(mcpExclusions).toContain(name);
+    const types = [...sdl.matchAll(/^type (\w+)/gm)].map((match) => match[1]);
+    for (const type of types) expect(mcpExclusions).toContain(`${type}.*`);
+  });
+});

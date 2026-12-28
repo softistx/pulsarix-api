@@ -45,12 +45,15 @@ export async function sweepLostRuns(
   log: (message: string, error?: unknown) => void = console.warn,
 ): Promise<number> {
   const results = await tenancy.eachTenant(
-    (tenant, mongo) =>
-      enqueueLostRuns(
-        mongo as unknown as WorkflowMongo,
-        tenant._id.toHexString(),
-        now,
-      ),
+    async (tenant, mongo) =>
+      // A suspended organisation is read-only: swept again once restored.
+      tenant.suspendedAt
+        ? 0
+        : enqueueLostRuns(
+            mongo as unknown as WorkflowMongo,
+            tenant._id.toHexString(),
+            now,
+          ),
     { onError: "collect" },
   );
   let made = 0;

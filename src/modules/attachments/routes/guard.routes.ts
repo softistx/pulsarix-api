@@ -66,13 +66,14 @@ export function mediaGuard(deps: PipelineDeps) {
         }
         if (!viewer) throw fail("auth.errors.unauthenticated", { status: 401 });
         if (!deps.media) throw unavailable();
+        const writing = request.method === "PUT";
         const call = {
           request,
           viewer,
           access: deps.access,
           scope: deps.scopeOf(request, viewer),
+          mutating: writing,
         };
-        const writing = request.method === "PUT";
         const scope = await requirePermission(
           call,
           writing ? "attachment:write" : "attachment:read",

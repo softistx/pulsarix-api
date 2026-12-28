@@ -29,7 +29,7 @@ export function sweepReport(sweep: Sweep): string[] {
   return [
     `orphans: ${totalOf(sweep.orphans)}`,
     ...sweep.orphans.map(({ key }) => `  ${key}`),
-    `unknown organisations (never removed): ${totalOf(sweep.strangers)}`,
+    `unknown or suspended organisations (never removed): ${totalOf(sweep.strangers)}`,
     ...sweep.strangers.map(({ key }) => `  ${key}`),
     `younger than 24 h (skipped): ${sweep.young} objects`,
     `not attachment keys (never removed): ${sweep.unknown} objects`,
@@ -50,16 +50,22 @@ async function main() {
     }
     // Every organisation, soft-deleted ones included: their records remain.
     // One that cannot be read fails the run, before anything is removed.
+    // A suspended organisation is read-only: left out, so its objects count
+    // as a stranger's and are never removed.
     const records = async () =>
       new Map(
-        await tenancy.eachTenant(
-          async (tenant, mongo) =>
-            [
-              tenant._id.toHexString(),
-              await mongo.db.attachments.findMany({}),
-            ] as const,
-          { withDeleted: true },
-        ),
+        (
+          await tenancy.eachTenant(
+            async (tenant, mongo) =>
+              tenant.suspendedAt
+                ? null
+                : ([
+                    tenant._id.toHexString(),
+                    await mongo.db.attachments.findMany({}),
+                  ] as const),
+            { withDeleted: true },
+          )
+        ).filter((entry) => entry !== null),
       );
     const sweep = await findOrphans(serverMedia.bucket, records);
     for (const line of sweepReport(sweep)) console.log(line);

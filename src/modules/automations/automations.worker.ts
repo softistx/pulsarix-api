@@ -1,12 +1,15 @@
 import { serverAuth } from "../../config/auth";
 import { coreMongo, tenancy } from "../../config/db";
 import { realtime } from "../../config/redis";
+import { organisationSuspended } from "../../core/tenancy/suspension";
 import { enqueueDueDates } from "./automations.due";
 import { type EngineDeps, runAutomations } from "./automations.engine";
 
 export function serverEngineDeps(): EngineDeps {
   const auth = serverAuth();
   return {
+    suspended: (organisationId) =>
+      organisationSuspended(coreMongo, organisationId),
     mongo: (organisationId) => tenancy.databaseOf(organisationId),
     timeZone: async (organisationId) =>
       (await coreMongo.db.organisations.findById(organisationId))?.timeZone ??

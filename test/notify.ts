@@ -56,6 +56,7 @@ export async function world() {
     SYSTEM_ACTOR,
   ) as unknown as IntakeMongo;
   const deps = (): ReporterMailDeps => ({
+    suspended: async () => false,
     mongo: async () => mongo,
     mailer: kit.mailer,
     from: { name: "pulsarix", address: "noreply@pulsarix.test" },

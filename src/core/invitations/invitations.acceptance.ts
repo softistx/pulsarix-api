@@ -4,6 +4,7 @@ import { authCall } from "../accounts";
 import type { Auth } from "../auth";
 import type { Viewer } from "../auth/viewer";
 import { fail } from "../shared/errors";
+import { assertNotSuspended } from "../tenancy/suspension";
 import { alreadyMember, invalidInvitation } from "./invitations.errors";
 import type { InvitationDocument } from "./invitations.issue";
 import { sha256 } from "./invitations.token";
@@ -63,6 +64,7 @@ export class AcceptanceService {
     );
     if (organisation?.status !== "active") throw invalidInvitation();
     checkViewer(viewer, invitation.email);
+    assertNotSuspended(organisation);
     // `rolesOf`, not `roleOf`: an account holding two roles is a member too.
     if (
       (

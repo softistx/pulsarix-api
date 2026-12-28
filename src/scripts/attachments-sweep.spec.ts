@@ -29,7 +29,7 @@ describe("sweepReport", () => {
       "orphans: 2 objects, 5 bytes",
       "  a",
       "  b",
-      "unknown organisations (never removed): 1 objects, 7 bytes",
+      "unknown or suspended organisations (never removed): 1 objects, 7 bytes",
       "  c",
       "younger than 24 h (skipped): 4 objects",
       "not attachment keys (never removed): 5 objects",

@@ -1,0 +1,141 @@
+"""
+An operator of the platform: `viewer` reads the console, `admin` also suspends and
+restores organisations, `owner` also manages operators and their invitations.
+"""
+enum OperatorRole {
+  owner
+  admin
+  viewer
+}
+
+enum OperatorInvitationStatus {
+  pending
+  accepted
+  revoked
+}
+
+type Operator {
+  id: ID!
+  email: String!
+  name: String
+  role: OperatorRole!
+  createdAt: DateTime!
+  "Whether this operator is the viewer."
+  isSelf: Boolean!
+}
+
+type OperatorInvitation {
+  id: ID!
+  email: String!
+  role: OperatorRole!
+  status: OperatorInvitationStatus!
+  sentAt: DateTime!
+  expiresAt: DateTime!
+}
+
+type PlatformLogTarget {
+  "`tenant`, `operator` or `invitation`."
+  type: String!
+  id: String!
+  "The operator a `operator` target names, while it is one."
+  operator: Operator
+}
+
+type PlatformLogEntry {
+  id: ID!
+  "The operator's account, `issuer#subject`; the grant command's own name for it."
+  actor: String!
+  action: String!
+  target: PlatformLogTarget!
+  tenantId: String
+  role: OperatorRole
+  at: DateTime!
+  "The actor, while it is an operator."
+  operator: Operator
+  organisation: PlatformOrganisation
+}
+
+type PlatformLogPage {
+  items: [PlatformLogEntry!]!
+  nextCursor: String
+}
+
+enum PlatformOrganisationStatus {
+  provisioning
+  active
+  archived
+}
+
+"""
+An organisation as the console sees it: never its content or its members.
+"""
+type PlatformOrganisation {
+  id: ID!
+  slug: String!
+  name: String!
+  status: PlatformOrganisationStatus!
+  "Set while the organisation is suspended (read-only)."
+  suspendedAt: DateTime
+  "Its members, removed ones excluded."
+  memberCount: Int!
+  createdAt: DateTime!
+}
+
+type PlatformOrganisationPage {
+  nodes: [PlatformOrganisation!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input PlatformOrganisationFilter {
+  status: PlatformOrganisationStatus
+  suspended: Boolean
+  "Up to four words, each anywhere in the name or the slug, without case or accents."
+  search: String @constraint(maxLength: 100)
+}
+
+extend type Query {
+  "The viewer's role on the platform, null for who is no operator."
+  operatorRole: OperatorRole
+  operators: [Operator!]!
+  "The invitations still waiting."
+  operatorInvitations: [OperatorInvitation!]!
+  platformLog(
+    actor: String @constraint(maxLength: 600)
+    action: String @constraint(maxLength: 100)
+    tenantId: String @constraint(maxLength: 64)
+    after: String @constraint(maxLength: 500)
+    limit: Int! = 20 @constraint(min: 1, max: 100)
+  ): PlatformLogPage!
+  "Newest first."
+  platformOrganisations(
+    filter: PlatformOrganisationFilter
+    first: Int! = 50 @constraint(min: 1, max: 100)
+    after: String @constraint(maxLength: 500)
+  ): PlatformOrganisationPage!
+  platformOrganisation(id: ID!): PlatformOrganisation!
+}
+
+extend type Mutation {
+  "An owner, with a recent sign-in."
+  inviteOperator(
+    email: String! @constraint(format: "email", maxLength: 254)
+    role: OperatorRole!
+  ): OperatorInvitation!
+  "An owner, with a recent sign-in."
+  resendOperatorInvitation(id: ID!): OperatorInvitation!
+  "An owner, with a recent sign-in."
+  revokeOperatorInvitation(id: ID!): Boolean!
+  "The signed-in account, whose proven email is the invited one."
+  acceptOperatorInvitation(
+    token: String! @constraint(minLength: 1, maxLength: 200)
+  ): Operator!
+  "An owner, with a recent sign-in."
+  changeOperatorRole(id: ID!, role: OperatorRole!): Operator!
+  "An owner, with a recent sign-in."
+  revokeOperator(id: ID!): Boolean!
+  "An admin or an owner. The organisation becomes read-only; a repeat changes nothing."
+  suspendOrganisation(id: ID!): PlatformOrganisation!
+  "An admin or an owner. A repeat changes nothing."
+  restoreOrganisation(id: ID!): PlatformOrganisation!
+}

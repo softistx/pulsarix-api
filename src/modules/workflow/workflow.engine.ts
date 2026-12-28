@@ -15,6 +15,8 @@ export async function runTransitionEffects(
   job: WorkflowJob,
   { lastAttempt = false }: { lastAttempt?: boolean } = {},
 ): Promise<void> {
+  // The run keeps no outcome, so the sweep queues it again once restored.
+  if (await deps.suspended(job.organisationId)) return;
   const database = await deps.mongo(job.organisationId);
   const mongo = workflowsOf(database);
   const run = await mongo.db.workflowRuns.findById(new ObjectId(job.runId));

@@ -21,6 +21,7 @@ import {
   tenancyOf,
 } from "./config/db";
 import { serverMedia } from "./config/media";
+import { createPlatformOperators } from "./config/operators";
 import { realtime } from "./config/redis";
 import { serverTranslation } from "./config/translation";
 import { type Access, accessOf, type Membership } from "./core/access";
@@ -29,6 +30,7 @@ import type { Auth } from "./core/auth";
 import { liveProfiles } from "./core/auth/live-profile";
 import type { Viewer } from "./core/auth/viewer";
 import { logoRoutes, logoStoreOver } from "./core/organisations";
+import type { PlatformOperators } from "./core/platform";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
 import { type BaseOptions, createBase } from "./http/context";
@@ -41,7 +43,11 @@ import { mcpRoutes } from "./mcp/mcp.routes";
 import type { UploadLimits } from "./modules/attachments/attachments.limits";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
-import { type TranslationSetup, useTranslation } from "./modules/forms/public";
+import {
+  requeueTranslations,
+  type TranslationSetup,
+  useTranslation,
+} from "./modules/forms/public";
 import { reportFilesReadRoutes } from "./modules/intake/intake.files.read";
 import {
   serverIntake,
@@ -75,6 +81,9 @@ export const BODY_LIMIT = 100 * 1024;
 // the server's own.
 export type AppOptions = BaseOptions & {
   auth?: Auth;
+  // The platform's operators (src/config/operators.ts over `auth` and
+  // `membership` by default); a spec gives its own.
+  operators?: PlatformOperators;
   // The membership reads (janus's by default): the roles the guards ask for.
   // A spec gives its own.
   membership?: Membership;
@@ -170,6 +179,13 @@ export function createApp(options: AppOptions = {}) {
     uploads: limits?.organisationLogoUpload,
   });
   const logoStore = logoStoreOver(media?.bucket);
+  const operators =
+    options.operators ??
+    createPlatformOperators({
+      auth,
+      restored: (organisationId) =>
+        requeueTranslations(tenancy, organisationId),
+    });
   const clavix =
     options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
   const mcp =
@@ -280,6 +296,7 @@ export function createApp(options: AppOptions = {}) {
                     limits,
                     profiles,
                     logos: logoStore,
+                    operators,
                   })({
                     request,
                     serverContext: { viewer, request } as never,
@@ -299,6 +316,7 @@ export function createApp(options: AppOptions = {}) {
             limits,
             profiles,
             logos: logoStore,
+            operators,
             ...(clavix && { clavix }),
           }),
           plugins: graphqlPlugins,

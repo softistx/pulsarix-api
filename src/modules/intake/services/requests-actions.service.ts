@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { runAfterCommit } from "../../../core/shared/after-commit";
 import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
+import { assertOrganisationWritable } from "../../../core/tenancy/suspension";
 import { fileNotFound } from "../intake.errors";
 import { announceChanged } from "../intake.live";
 import type { ClientReportDocument } from "../models";
@@ -44,6 +45,7 @@ export async function replyToReport(
   given: { body: string; files?: readonly DeclaredFile[] | null },
   options: { tracking?: boolean } = {},
 ): Promise<Reply> {
+  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   const params = {
     keyId: session.key.id,
     reporterKey: session.reporter.reporterKey,
@@ -72,6 +74,7 @@ export async function markRequestRead(
   session: Session,
   id: string,
 ): Promise<{ count: number }> {
+  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   const report = await ownedReport(session.mongo, session.reporter, id);
   await markRead(session.mongo, report, intake.now());
   await runAfterCommit([
@@ -82,7 +85,8 @@ export async function markRequestRead(
 }
 
 // The e-mail switch of the reporter's requests (A19 sends them): on or off for
-// every request of the reporter under this key.
+// every request of the reporter under this key. The person's own choice, as
+// their erasure below: open in a suspended organisation too.
 export async function setRequestEmails(
   session: Session,
   on: boolean,

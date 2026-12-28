@@ -125,6 +125,9 @@ export interface ReporterMailQueue {
 
 // What a job reaches outside the organisation's database.
 export interface ReporterMailDeps {
+  // A suspended organisation is read-only: nothing is mailed or marked. The
+  // mark does not move, so the next change mails everything since.
+  suspended(organisationId: string): Promise<boolean>;
   mongo(organisationId: string): Promise<IntakeMongo>;
   mailer: Mailer;
   from: Address;

@@ -117,12 +117,17 @@ export type AuthApp = ReturnType<typeof authApp>;
 export type { Http };
 
 export type LinkKind =
-  "resetPassword" | "magicLink" | "invitation" | "verifyEmail";
+  | "resetPassword"
+  | "magicLink"
+  | "invitation"
+  | "operatorInvitation"
+  | "verifyEmail";
 
 const paths: Record<LinkKind, string> = {
   resetPassword: "/auth/reset-password",
   magicLink: "/auth/magic-link",
   invitation: "/invitations/accept",
+  operatorInvitation: "/platform/invitation",
   verifyEmail: "/auth/verify-email",
 };
 
@@ -216,8 +221,8 @@ export async function ownerWithOrganisation(kit: AuthApp, name = "North Star") {
   return { owner, organisation: data.createOrganisation.organisation };
 }
 
-const Invite = `mutation($input: InviteMemberInput!) { inviteMember(input: $input) { id } }`;
-const Accept = `mutation($token: String!) {
+export const InviteMember = `mutation($input: InviteMemberInput!) { inviteMember(input: $input) { id } }`;
+export const AcceptInvitation = `mutation($token: String!) {
   acceptInvitation(token: $token) { linked }
 }`;
 const ConfirmEmail = `mutation($t: String!) {
@@ -234,7 +239,7 @@ export async function memberWith(
   role: "owner" | "admin" | "member" | "viewer",
 ) {
   const email = uniqueEmail(role);
-  await kit.client(ownerToken, { organisation }).call(Invite, {
+  await kit.client(ownerToken, { organisation }).call(InviteMember, {
     input: { email, name: role, role },
   });
   await kit.settled();
@@ -245,7 +250,9 @@ export async function memberWith(
   await asAccount.call(ConfirmEmail, {
     t: tokenSent(kit, email, "verifyEmail"),
   });
-  await asAccount.call(Accept, { token: tokenSent(kit, email, "invitation") });
+  await asAccount.call(AcceptInvitation, {
+    token: tokenSent(kit, email, "invitation"),
+  });
   return { id: account.id, token: account.token, email };
 }
 

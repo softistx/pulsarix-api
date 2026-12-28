@@ -1,5 +1,6 @@
 import { probeKey } from "@softistx/mail-bumail";
 import { app } from "./app";
+import { serverAuth } from "./config/auth";
 import { seedLanguagesAtBoot } from "./config/core-languages";
 import { syncCoreAtBoot } from "./config/core-sync";
 import { coreMongo, tenancy } from "./config/db";
@@ -7,11 +8,15 @@ import { env } from "./config/env";
 import { mailConfig } from "./config/mail";
 import { serverMedia } from "./config/media";
 import { migrateAtBoot } from "./config/migrate-at-boot";
+import { createPlatformOperators } from "./config/operators";
 import { serverTranslation } from "./config/translation";
 import { watchLanguages } from "./core/translations/translations.reload";
 import { resolveMailTransport } from "./mail/transport";
 import { startAutomationWorker } from "./modules/automations/public";
-import { startTranslationWorker } from "./modules/forms/public";
+import {
+  requeueTranslations,
+  startTranslationWorker,
+} from "./modules/forms/public";
 import {
   startFilesRetentionWorker,
   startReporterMailWorker,
@@ -30,6 +35,13 @@ await seedLanguagesAtBoot(coreMongo);
 watchLanguages(coreMongo);
 // Every organisation database to the data migrations (src/core/migrations).
 await migrateAtBoot(tenancy);
+// The indexes of the operators, their invitations and the platform log.
+const operators = createPlatformOperators({
+  auth: serverAuth(),
+  restored: (organisationId) => requeueTranslations(tenancy, organisationId),
+});
+await operators.prepare();
+await operators.log.prepare();
 
 // A revoked or wrong bumail key would fail every mail while looking like an
 // outage: mail-bumail's probeKey sends nothing from a forbidden domain and
