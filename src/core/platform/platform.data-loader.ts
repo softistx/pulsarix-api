@@ -30,5 +30,7 @@ function operatorsOfRequest(ctx: Context) {
 export const operatorOfActor = (ctx: Context, actor: string) =>
   operatorsOfRequest(ctx).load(actor);
 
-export const organisationOfEntry = (ctx: Context, entry: LogEntry) =>
-  entry.tenantId ? ctx.operators.organisations.find(entry.tenantId) : null;
+export const organisationOfEntry = async (ctx: Context, entry: LogEntry) =>
+  entry.tenantId
+    ? ((await ctx.operators.organisations.find(entry.tenantId)) ?? null)
+    : null;

@@ -127,7 +127,9 @@ extend type Mutation {
   "An owner, with a recent sign-in."
   revokeOperatorInvitation(id: ID!): Boolean!
   "The signed-in account, whose proven email is the invited one."
-  acceptOperatorInvitation(token: String! @constraint(minLength: 1, maxLength: 200)): Operator!
+  acceptOperatorInvitation(
+    token: String! @constraint(minLength: 1, maxLength: 200)
+  ): Operator!
   "An owner, with a recent sign-in."
   changeOperatorRole(id: ID!, role: OperatorRole!): Operator!
   "An owner, with a recent sign-in."
