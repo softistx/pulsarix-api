@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
+import { CreateIssue, CreateProject } from "~/attachments";
 import { goodReport } from "~/intake";
 import { call, errorOf, pdf } from "~/media";
 import { world } from "~/notify";
@@ -26,6 +27,14 @@ describe("the other write families of a suspended organisation", () => {
     const { token } = await w.report();
     const sent = await w.kit.submit(goodReport({ files: [declared(shot)] }));
     const ticket = ticketsOf(sent)[0] as ReturnType<typeof ticketsOf>[number];
+    const { createProject } = await w.kit.asOwner.call<{
+      createProject: { id: string };
+    }>(CreateProject, { input: { key: "ATT", name: "Files" } });
+    const { createIssue } = await w.kit.asOwner.call<{
+      createIssue: { id: string };
+    }>(CreateIssue, {
+      input: { projectId: createProject.id, title: "An issue" },
+    });
     await suspend(w.kit.organisation.id);
 
     for (const [id, variables] of OPS) {
@@ -43,7 +52,7 @@ describe("the other write families of a suspended organisation", () => {
 
     const attachment = await call(
       w.kit.kit.app,
-      `/media/attachments?ownerType=issue&ownerId=${new ObjectId()}&fileName=a`,
+      `/media/attachments?ownerType=issue&ownerId=${createIssue.id}&fileName=a`,
       {
         method: "PUT",
         token: w.kit.owner.token,
@@ -52,8 +61,8 @@ describe("the other write families of a suspended organisation", () => {
         body: pdf() as unknown as BodyInit,
       },
     );
-    expect((await errorOf(attachment)).extensions["code"]).not.toBeUndefined();
-    expect(attachment.status).toBeGreaterThanOrEqual(400);
+    expect((await errorOf(attachment)).extensions["code"]).toBe(suspendedCode);
+    expect(attachment.status).toBe(403);
 
     await suspend(w.kit.organisation.id, null);
     expect((await send(w.kit, ticket)).status).toBe(200);
