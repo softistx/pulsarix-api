@@ -33,7 +33,6 @@ import { logoRoutes, logoStoreOver } from "./core/organisations";
 import type { PlatformOperators } from "./core/platform";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
-import { organisationSuspended } from "./core/tenancy/suspension";
 import { type BaseOptions, createBase } from "./http/context";
 import { clientHeader } from "./http/csrf";
 import { graphqlContext } from "./http/graphql-context";
@@ -266,10 +265,8 @@ export function createApp(options: AppOptions = {}) {
       .plugin(downloadFileRoutes(intake, media))
       // One-click unsubscribe of the reporter's e-mails (a signed link).
       .plugin(
-        unsubscribeRoutes(
-          tenancy,
-          () => unsubscribeSecret(serverTicketSecret()),
-          (organisationId) => organisationSuspended(coreMongo, organisationId),
+        unsubscribeRoutes(tenancy, () =>
+          unsubscribeSecret(serverTicketSecret()),
         ),
       )
       // The identified reporter's requests: the live stream and the thumbnails

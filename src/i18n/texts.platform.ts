@@ -1,5 +1,5 @@
-// The operators' console: its error codes and its invitation mail, in each
-// language; merged into `texts` by `texts.ts`.
+// The operators' console: its error codes, in each language; merged into `texts` by `texts.ts`.
+// Its invitation mail is in `texts.mails.ts`.
 export const platformTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     "platform.errors.not-found": "This does not exist.",
@@ -23,17 +23,6 @@ export const platformTexts: Record<"en" | "fr", Record<string, string>> = {
       "Too many invitations are waiting.",
     "platform.errors.accounts-timeout":
       "The accounts could not be read in time. Try again.",
-    "mail.operator.subject": "Invitation to operate pulsarix",
-    "mail.operator.hello": "Hello,",
-    "mail.operator.body":
-      "{inviter} invites you to operate the pulsarix platform as {role}.",
-    "mail.operator.action": "Accept the invitation",
-    "mail.operator.expires": "This link expires on {date}.",
-    "mail.operator.ignore":
-      "If you did not expect this invitation, ignore this message.",
-    "mail.operator.role.owner": "an owner",
-    "mail.operator.role.admin": "an administrator",
-    "mail.operator.role.viewer": "a viewer",
   },
   fr: {
     "platform.errors.not-found": "Ceci n'existe pas.",
@@ -59,16 +48,5 @@ export const platformTexts: Record<"en" | "fr", Record<string, string>> = {
       "Trop d'invitations sont en attente.",
     "platform.errors.accounts-timeout":
       "Les comptes n'ont pas pu être lus à temps. Réessayez.",
-    "mail.operator.subject": "Invitation à exploiter pulsarix",
-    "mail.operator.hello": "Bonjour,",
-    "mail.operator.body":
-      "{inviter} vous invite à exploiter la plateforme pulsarix en tant que {role}.",
-    "mail.operator.action": "Accepter l'invitation",
-    "mail.operator.expires": "Ce lien expire le {date}.",
-    "mail.operator.ignore":
-      "Si vous n'attendiez pas cette invitation, ignorez ce message.",
-    "mail.operator.role.owner": "propriétaire",
-    "mail.operator.role.admin": "administrateur ou administratrice",
-    "mail.operator.role.viewer": "lecteur ou lectrice",
   },
 };

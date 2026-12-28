@@ -37,13 +37,23 @@ describe("the other write families of a suspended organisation", () => {
     });
     await suspend(w.kit.organisation.id);
 
-    for (const [id, variables] of OPS) {
+    const open = new Set([
+      "clientReportStatus",
+      "trackingEmails",
+      "trackingErase",
+    ]);
+    // The erasure last: the link is unknown afterwards.
+    const ops = OPS.toSorted(
+      ([a], [b]) =>
+        Number(a === "trackingErase") - Number(b === "trackingErase"),
+    );
+    for (const [id, variables] of ops) {
       const { body } = await w.ui(id, token, variables);
       const code = body?.errors?.[0]?.extensions?.["code"];
-      // Reading stays open.
+      // Reading stays open, and the reporter's own choices.
       expect([id, code]).toEqual([
         id,
-        id === "clientReportStatus" ? undefined : suspendedCode,
+        open.has(id) ? undefined : suspendedCode,
       ]);
     }
 
@@ -68,7 +78,7 @@ describe("the other write families of a suspended organisation", () => {
     expect((await send(w.kit, ticket)).status).toBe(200);
   }, 120_000);
 
-  test("writes nothing for an unsubscribe, then does once restored", async () => {
+  test("holds the reporter's mail back, and still lets them unsubscribe", async () => {
     const w = await world();
     try {
       const { reportId, issueId } = await w.accepted();
@@ -87,8 +97,6 @@ describe("the other write families of a suspended organisation", () => {
         w.mongo.db.clientReports.findFirst({ email: "r@client.test" });
       await w.comment(issueId, "Pending", true);
       await suspend(w.kit.organisation.id);
-      expect((await post()).status).toBe(403);
-      expect(await report()).toMatchObject({ emailsOff: false });
       const run = () =>
         sendReporterMail(
           {
@@ -102,6 +110,7 @@ describe("the other write families of a suspended organisation", () => {
       await suspend(w.kit.organisation.id, null);
       // The mail held back leaves once restored.
       expect(await run()).toBe("sent");
+      await suspend(w.kit.organisation.id);
       expect((await post()).status).toBe(200);
       expect(await report()).toMatchObject({ emailsOff: true });
     } finally {

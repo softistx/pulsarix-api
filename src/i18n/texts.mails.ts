@@ -41,8 +41,6 @@ const en = {
   "page.unsubscribe.ask": "Stop the e-mails about your report?",
   "page.unsubscribe.button": "Unsubscribe",
   "page.unsubscribe.done": "Done: you will not get these e-mails any more.",
-  "page.unsubscribe.suspended":
-    "This organisation is suspended: nothing can be changed.",
 
   "mail.digest.subject":
     "{count, plural, one {# unread notification} other {# unread notifications}} on {organisation}",
@@ -63,6 +61,17 @@ const en = {
     "New request {reference} in {project}: {title}",
   "mail.digest.more": "And {count} more.",
   "mail.digest.action": "Open your notifications",
+  "mail.operator.subject": "Invitation to operate pulsarix",
+  "mail.operator.hello": "Hello,",
+  "mail.operator.body":
+    "{inviter} invites you to operate the pulsarix platform as {role}.",
+  "mail.operator.action": "Accept the invitation",
+  "mail.operator.expires": "This link expires on {date}.",
+  "mail.operator.ignore":
+    "If you did not expect this invitation, ignore this message.",
+  "mail.operator.role.owner": "an owner",
+  "mail.operator.role.admin": "an administrator",
+  "mail.operator.role.viewer": "a viewer",
 };
 
 const fr: Record<keyof typeof en, string> = {
@@ -108,8 +117,6 @@ const fr: Record<keyof typeof en, string> = {
     "Ne plus recevoir les e-mails de suivi de votre signalement ?",
   "page.unsubscribe.button": "Me désabonner",
   "page.unsubscribe.done": "C'est fait : vous ne recevrez plus ces e-mails.",
-  "page.unsubscribe.suspended":
-    "Cette organisation est suspendue : rien ne peut être modifié.",
 
   "mail.digest.subject":
     "{count, plural, one {# notification non lue} other {# notifications non lues}} sur {organisation}",
@@ -131,6 +138,17 @@ const fr: Record<keyof typeof en, string> = {
     "Nouvelle demande {reference} dans {project} : {title}",
   "mail.digest.more": "Et {count} de plus.",
   "mail.digest.action": "Ouvrir vos notifications",
+  "mail.operator.subject": "Invitation à exploiter pulsarix",
+  "mail.operator.hello": "Bonjour,",
+  "mail.operator.body":
+    "{inviter} vous invite à exploiter la plateforme pulsarix en tant que {role}.",
+  "mail.operator.action": "Accepter l'invitation",
+  "mail.operator.expires": "Ce lien expire le {date}.",
+  "mail.operator.ignore":
+    "Si vous n'attendiez pas cette invitation, ignorez ce message.",
+  "mail.operator.role.owner": "propriétaire",
+  "mail.operator.role.admin": "administrateur ou administratrice",
+  "mail.operator.role.viewer": "lecteur ou lectrice",
 };
 
 export const mailTexts = { en, fr };

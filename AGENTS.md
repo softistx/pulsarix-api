@@ -67,6 +67,8 @@ schoolz-api's AGENTS.md "Modules"). `src/core/` follows it too.
 - **A new write path checks suspension**: a mutation behind the guards of `core/access/guards.ts`
   does already; a mutation resolving an organisation without them, an upload or delete route, a public
   operation and a background job use `core/tenancy/suspension.ts` or skip a tenant with `suspendedAt`.
+  Only a person's own choices stay open (a reporter's e-mail switch, unsubscribe and erasure; a push
+  device taken off).
 - **Never `== null` or `!= null`**: test `=== undefined` or `=== null` as the type says.
 - **A helper used by several modules** goes to `src/core/shared` and is never copied.
 - **Specs** (plan decision D1): a module's specs are GraphQL specs through the app, placed beside their service

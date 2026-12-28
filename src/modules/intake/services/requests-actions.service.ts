@@ -85,13 +85,12 @@ export async function markRequestRead(
 }
 
 // The e-mail switch of the reporter's requests (A19 sends them): on or off for
-// every request of the reporter under this key.
+// every request of the reporter under this key. The person's own choice, as
+// their erasure below: open in a suspended organisation too.
 export async function setRequestEmails(
-  intake: PublicIntake,
   session: Session,
   on: boolean,
 ): Promise<boolean> {
-  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   await session.mongo.db.clientReports.updateMany(
     {
       widgetKeyId: session.reporter.keyId,
@@ -110,7 +109,6 @@ export async function eraseMyData(
   intake: PublicIntake,
   session: Session,
 ): Promise<{ requests: number }> {
-  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   const now = intake.now();
   let requests = 0;
   // Every request of the reporter, not only the newest 500: an erased report

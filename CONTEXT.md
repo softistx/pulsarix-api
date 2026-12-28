@@ -314,7 +314,7 @@ a widget key, and no widget key list or write shows a link.
 
 An **operator** (`owner`, `admin`, `viewer`) runs the instance from the console. It is not a membership and opens nothing inside an organisation. A viewer reads; an admin also suspends and restores; an owner also manages operators, after a recent sign-in. The last owner stays. Every write is logged (`platformLog`).
 
-A **suspended** organisation (`suspendedAt`) is read-only: every write answers `tenancy.errors.organization-suspended`, its members still read, and its background jobs wait until it is restored. Account operations (profile, sign-in) are not concerned.
+A **suspended** organisation (`suspendedAt`) is read-only: every write answers `tenancy.errors.organization-suspended`, its members still read, and its background jobs wait until it is restored. A reporter's own choices stay open: the e-mail switch, the unsubscribe link and the erasure of their data. Account operations (profile, sign-in) are not concerned.
 
 ## Error codes
 

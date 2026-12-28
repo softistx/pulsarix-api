@@ -61,5 +61,8 @@ export const formsModule = defineModule({
     "too-many-links",
     "not-linked",
     "invalid-mapping",
+    "condition-broken",
+    "condition-operator",
+    "code-reserved",
   ]),
 });

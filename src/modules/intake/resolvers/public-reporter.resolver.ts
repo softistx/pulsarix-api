@@ -120,7 +120,6 @@ export const reporterMutation = {
     ctx: PublicContext,
   ) =>
     setRequestEmails(
-      ctx.intake,
       await openSession(ctx.intake, args.publicKey, ctx.caller),
       args.on,
     ),
