@@ -52,6 +52,7 @@ describe("the limits over Redis", () => {
         "intakeUploadIpKey",
         "intakeUploadKey",
         "organisationCreate",
+        "organisationLogoUpload",
         "pushSubscribeAccount",
         "signUpIp",
       ]);
