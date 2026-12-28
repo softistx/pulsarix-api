@@ -34,7 +34,10 @@ export const can: typeof access.can = access.withRefusals(refuse, access.can);
 // `activateSecondFactor` need no scope, so enrolment stays open.
 type GatedScope = {
   member: unknown;
-  tenant: { requireSecondFactor?: boolean; suspendedAt?: Date | null | undefined };
+  tenant: {
+    requireSecondFactor?: boolean;
+    suspendedAt?: Date | null | undefined;
+  };
 };
 
 // What the guards read besides the viewer: `mutating` is set for a mutation
