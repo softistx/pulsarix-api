@@ -8,7 +8,7 @@ import type { LiveProfiles } from "./auth/live-profile";
 import type { Viewer } from "./auth/viewer";
 import { AcceptanceService, InvitationsService } from "./invitations";
 import { MembersService } from "./members";
-import { OrganisationsService } from "./organisations";
+import { type LogoStore, OrganisationsService } from "./organisations";
 import type { KernelLimits } from "./shared/limits";
 import type { Organisation } from "./tenancy";
 
@@ -24,6 +24,8 @@ export function services(deps: {
   limits?: KernelLimits | undefined;
   // The live Clavix profiles: other people's names are read through them.
   profiles: LiveProfiles;
+  // The organisations' logos in the bucket.
+  logos: LogoStore;
 }) {
   return {
     // The per-address limits of the anonymous mutations (none without Redis).
@@ -39,6 +41,7 @@ export function services(deps: {
       deps.core,
       deps.tenancy,
       deps.auth.membership,
+      deps.logos,
       deps.limits,
     ),
     // The role an account holds in an organisation, null for a non-member (a

@@ -3363,7 +3363,16 @@ An organisation: the tenant of every request that names it, a team or a company.
 """
 type Organisation {
   createdAt: DateTime!
+  """
+  Its symbol, `family/style/name`. Null without one; never set beside `logoKey`.
+  """
+  iconName: String
   id: ID!
+  """
+  The key of its logo, read at `GET /media/logos/<key>` by its members. Null
+  without one.
+  """
+  logoKey: String
   name: String!
   """
   Whether every member must have a TOTP second factor. A member without one is
@@ -4340,9 +4349,20 @@ input UpdateLabelInput {
 }
 
 """
-A field left out stays as it is; null is refused (400 `validation.errors.required`).
+A field left out stays as it is. For `name` and `timeZone` null is refused (400
+`validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
+Setting one of the two clears the other; both at once is 400
+`organisations.errors.logo-and-icon`.
 """
 input UpdateOrganisationInput {
+  """A symbol, `family/style/name`."""
+  iconName: String @constraint(maxLength: 100)
+  """
+  The key `PUT /media/logos` answered, uploaded for this organisation (404
+  `organisations.errors.logo-not-found` otherwise; 503
+  `organisations.errors.logo-unavailable` when the file store cannot answer).
+  """
+  logoKey: String @constraint(maxLength: 200)
   name: String @constraint(minLength: 1, maxLength: 200)
   timeZone: String @constraint(maxLength: 64)
 }

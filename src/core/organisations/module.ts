@@ -7,8 +7,8 @@ import { organisations, settings } from "./organisations.model";
 import { organisations as resolvers } from "./organisations.resolver";
 
 // The organisation registry (the tenant, plan Q2) in the core database. It
-// declares one code, `too-many` (the cap of organisations an account owns); a
-// refused slug is `tenancy.errors.slug-taken`.
+// declares `too-many` (the cap of organisations an account owns) and the logo's
+// refusals; a refused slug is `tenancy.errors.slug-taken`.
 export const organisationsModule = defineModule({
   name: "organisations",
   dependsOn: ["access"],
@@ -16,7 +16,14 @@ export const organisationsModule = defineModule({
   collections: { settings },
   typeDefs: [organisationsTypeDefs],
   resolvers: resolvers,
-  codes: defineCodes("organisations", ["too-many"]),
+  codes: defineCodes("organisations", [
+    "too-many",
+    "logo-and-icon",
+    "logo-not-found",
+    "logo-too-large",
+    "logo-unsupported-type",
+    "logo-unavailable",
+  ]),
   permissions: ["organisation:read", "organisation:manage"],
   defaultGrants: {
     admin: ["organisation:read", "organisation:manage"],

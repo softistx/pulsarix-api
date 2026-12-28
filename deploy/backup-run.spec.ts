@@ -45,7 +45,7 @@ beforeEach(async () => {
     "mongodump",
     // --archive=<path>: write something there, unless asked to fail.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: shell syntax
-    '[ -z "$DUMP_FAIL" ] || exit 3\nfor a in "$@"; do case "$a" in --archive=*) echo dump > "${a#--archive=}" ;; esac; done',
+    '[ -z "$DUMP_FAIL" ] || { echo "Failed: no server at $MONGO_URI (pw0rd)" >&2; exit 3; }\nfor a in "$@"; do case "$a" in --archive=*) echo dump > "${a#--archive=}" ;; esac; done',
   );
   await stub("backup-alert", "exit 0");
 });
@@ -188,6 +188,20 @@ describe("backup-run", () => {
     expect(existsSync(join(data, "last-success"))).toBe(false);
   });
 
+  test("a failed dump says why, without the credentials", async () => {
+    const { out, err } = await run({ DUMP_FAIL: "1" });
+    expect(err).toContain(
+      "backup: mongo: Failed: no server at mongodb://***@mongo:27017",
+    );
+    expect(out + err).not.toContain("pw0rd");
+  });
+
+  test("an attempt that will be retried does not mail", async () => {
+    const { code } = await run({ DUMP_FAIL: "1", BACKUP_RETRIES_LEFT: "2" });
+    expect(code).not.toBe(0);
+    expect(await calls()).not.toContain("backup-alert failed");
+  });
+
   test("the tar holds the one instance archive", async () => {
     await run();
     const tar = files().find((n) => n.endsWith(".tar")) ?? "";
@@ -266,5 +280,82 @@ describe("backup-run", () => {
     expect(
       lines.findIndex((l) => l.startsWith("backup-alert failed")),
     ).toBeGreaterThan(exited);
+  });
+});
+
+describe("backup-loop", () => {
+  // A clock the `sleep` stub moves: the night's run is due 100 s after "now", and
+  // the wait for the next night, after a run, stops the loop.
+  async function loop(extra: Record<string, string> = {}) {
+    const clock = join(root, "clock");
+    await writeFile(clock, "1000");
+    await stub(
+      "date",
+      `case "$*" in *@*) echo at ;; *today*) echo $(($(cat "${clock}") + 100)) ;; *%Y*) exec /bin/date "$@" ;; *) cat "${clock}" ;; esac`,
+    );
+    await stub(
+      "sleep",
+      `if [ "$1" != 600 ] && grep -q '^timeout ' "${root}/calls.log"; then kill "$PPID"; exit; fi\necho $(($(cat "${clock}") + $1)) > "${clock}"`,
+    );
+    await stub("timeout", 'shift 3; exec "$@"');
+    const proc = Bun.spawn(["sh", join(backupDir, "backup-loop")], {
+      env: {
+        PATH: `${bin}:${backupDir}:${Bun.env["PATH"]}`,
+        BACKUP_DIR: data,
+        TMPBASE: root,
+        ...env,
+        ...extra,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [err] = await Promise.all([
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    const log = await calls();
+    const count = (call: RegExp) => log.match(call)?.length ?? 0;
+    return {
+      err,
+      dumps: count(/^mongodump /gm),
+      pauses: count(/^sleep 600$/gm),
+      mails: count(/^backup-alert failed/gm),
+    };
+  }
+
+  test("a good run is not repeated", async () => {
+    expect(await loop()).toMatchObject({ dumps: 1, pauses: 0, mails: 0 });
+  });
+
+  test("a failed run is tried 3 times, mails once, then waits for the next night", async () => {
+    const result = await loop({ DUMP_FAIL: "1" });
+    expect(result).toMatchObject({ dumps: 3, pauses: 2, mails: 1 });
+    expect(result.err).toContain("giving up until the next night");
+  });
+
+  test("a TERM during the pause stops the loop", async () => {
+    await stub("sleep", `echo $$ > "${root}/pause.pid"; exec /bin/sleep 30`);
+    await stub("timeout", 'shift 3; exec "$@"');
+    // The night's run is due at once.
+    await stub(
+      "date",
+      'case "$*" in *@*) echo at ;; *today*) echo 0 ;; *%Y*) exec /bin/date "$@" ;; *) echo 90000 ;; esac',
+    );
+    const proc = Bun.spawn(["sh", join(backupDir, "backup-loop")], {
+      env: {
+        PATH: `${bin}:${backupDir}:${Bun.env["PATH"]}`,
+        BACKUP_DIR: data,
+        TMPBASE: root,
+        ...env,
+        DUMP_FAIL: "1",
+      },
+      stdout: "ignore",
+      stderr: "ignore",
+    });
+    const pidFile = join(root, "pause.pid");
+    for (let i = 0; i < 100 && !existsSync(pidFile); i++) await Bun.sleep(50);
+    expect(existsSync(pidFile)).toBe(true);
+    proc.kill("SIGTERM");
+    expect(await proc.exited).toBe(143);
   });
 });

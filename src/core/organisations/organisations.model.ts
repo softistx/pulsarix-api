@@ -34,6 +34,12 @@ export const timeZone = z.string().refine((name) => {
   }
 }, "not an IANA time zone");
 
+// A symbol of the app's icon field, `family/style/name`, as a project's.
+export const organisationIcon = z
+  .string()
+  .max(100)
+  .regex(/^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/);
+
 // The organisation registry, in the core database: the tenant itself. Its
 // `_id` names its own database (`<prefix><id>`, the `perOrganization` store of
 // @softistx/alxia-tenancy, `tenancyOf` in src/config/db.ts); `slug` names it in URLs and
@@ -49,6 +55,10 @@ export const organisations = defineCollection({
     // Every member must have an active TOTP second factor (A1b): one without it
     // reads nothing of the organisation until they enrol.
     requireSecondFactor: z.boolean().default(false),
+    // Its own mark, one of the two at most: an uploaded image (the key of the
+    // `logos` file kind) or a symbol. Neither: the app's mark.
+    logoKey: z.string().nullable().optional(),
+    iconName: organisationIcon.nullable().optional(),
   }),
   timestamps: true,
   softDelete: true,

@@ -7,6 +7,9 @@
  * the health wait does work (with --ui, a standby UI also starts and goes). Migrations are not a step: the API creates each
  * database's validators and indexes on first use (MONGO_AUTO_SYNC).
  *
+ * On a host with `flock` the run takes /var/lock/softistx-deploy.lock itself,
+ * waiting up to 900 s: do not wrap it in another `flock` on that file.
+ *
  *   bun deploy/deploy.ts [--env deploy/.env] [--prefix staging]
  *                        [--no-pull] [--ui] [--widget]
  *                        [--widget-rollback [<release>]] [--backup]
@@ -97,6 +100,7 @@ import {
   resolvePrefix,
   uiContext,
 } from "./lib";
+import { LOCK, LOCK_BUSY, lockedCommand } from "./lock";
 import {
   BACKUP_OFF_LINE,
   deploySteps,
@@ -152,6 +156,25 @@ const options = {
   ui: args.includes("--ui"),
   timeout,
 };
+// One deploy at a time on the shared host: the run (--ui, --widget and
+// --widget-rollback alike) holds the host-wide lock from here to its end.
+const underLock = lockedCommand({
+  argv: Bun.argv,
+  env: process.env,
+  execPath: process.execPath,
+  flock: Bun.which("flock"),
+});
+if (underLock) {
+  console.log(`  lock      waiting for ${LOCK} (up to 900 s)`);
+  const locked = Bun.spawn(underLock, {
+    env: { ...process.env, SOFTISTX_DEPLOY_LOCKED: "1" },
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  const code = await locked.exited;
+  if (code === LOCK_BUSY) fail(`${LOCK} stayed taken: nothing was deployed`);
+  process.exit(code);
+}
+
 /** The options once the env file is read: it can turn the backup on. */
 const withEnv = (values: Record<string, string>) => ({
   ...options,

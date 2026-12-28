@@ -28,6 +28,7 @@ import { pictureRoutes } from "./core/accounts/picture.routes";
 import type { Auth } from "./core/auth";
 import { liveProfiles } from "./core/auth/live-profile";
 import type { Viewer } from "./core/auth/viewer";
+import { logoRoutes, logoStoreOver } from "./core/organisations";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
 import { type BaseOptions, createBase } from "./http/context";
@@ -160,6 +161,15 @@ export function createApp(options: AppOptions = {}) {
     scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
     uploads: limits?.attachmentUpload,
   });
+  const logos = logoRoutes({
+    bucket: media?.bucket,
+    core: coreMongo,
+    membership,
+    access,
+    scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
+    uploads: limits?.organisationLogoUpload,
+  });
+  const logoStore = logoStoreOver(media?.bucket);
   const clavix =
     options.clavix ?? (options.resolveViewer ? undefined : clavixViewer(auth));
   const mcp =
@@ -209,6 +219,8 @@ export function createApp(options: AppOptions = {}) {
       // CSRF header, Bearer token and `x-organization-id`. Without S3_* they
       // answer 503.
       .group((group) => group.use(pipeline.guard).plugin(pipeline.routes))
+      // The organisations' logos (src/core/organisations/organisations.routes.ts).
+      .group((group) => group.use(logos.guard).plugin(logos.routes))
       // The report files, read by the team (the same CSRF header, Bearer token
       // and organisation header; src/modules/intake/intake.files.read.ts).
       .plugin(
@@ -267,6 +279,7 @@ export function createApp(options: AppOptions = {}) {
                     tenancy,
                     limits,
                     profiles,
+                    logos: logoStore,
                   })({
                     request,
                     serverContext: { viewer, request } as never,
@@ -285,6 +298,7 @@ export function createApp(options: AppOptions = {}) {
             tenancy,
             limits,
             profiles,
+            logos: logoStore,
             ...(clavix && { clavix }),
           }),
           plugins: graphqlPlugins,

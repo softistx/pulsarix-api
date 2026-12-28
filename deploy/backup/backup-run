@@ -35,7 +35,12 @@
 #   and never deletes the newest finished dump.
 # - The media mirror never deletes: a file removed from the live bucket stays
 #   offsite. The window applies to the dumps only.
-# - A failed run mails BACKUP_ALERT_TO (backup-alert), when it is set.
+# - A failed run mails BACKUP_ALERT_TO (backup-alert), when it is set. Under
+#   backup-loop, which retries, only the last attempt mails
+#   (BACKUP_RETRIES_LEFT > 0 holds the mail back); a run stopped by a signal
+#   always mails, since nothing retries it.
+# - What mongosh and mongodump say on stderr is kept aside and printed only when
+#   the run fails (its last 20 lines), with the URI's user and password masked.
 set -eu
 here="$(dirname "$0")"
 [ -f "$here/backup-lib" ] || here=/usr/local/bin
@@ -48,6 +53,30 @@ ts="$(date -u +%Y%m%dT%H%M%SZ)"
 file="mongo-$ts.tar"
 work="$dir/.work-$ts"
 
+said=
+signalled=
+# The end of what mongo said, without the URI's user and password. awk reads the
+# URI from the environment, so the password is not on a command line.
+explain() {
+  tail -n 20 "$said" | awk '
+    BEGIN {
+      login = ENVIRON["MONGO_URI"]
+      sub(/^[^:]*:\/\//, "", login)
+      sub(/[\/?].*/, "", login)
+      if (!sub(/@[^@]*$/, "", login)) login = ""
+      password = index(login, ":") ? substr(login, index(login, ":") + 1) : ""
+    }
+    function mask(line, secret,    at, out) {
+      if (secret == "") return line
+      while (at = index(line, secret)) {
+        out = out substr(line, 1, at - 1) "***"
+        line = substr(line, at + length(secret))
+      }
+      return out line
+    }
+    { print "backup: mongo: " mask(mask($0, login), password) }' >&2
+}
+
 cleanup() {
   status=$?
   rm -rf "$dir/$file.part" "$work" "${conf:-}"
@@ -55,16 +84,20 @@ cleanup() {
   # finished dump.
   backup-prune || true
   if [ "$status" -ne 0 ]; then
+    [ -z "$said" ] || explain || true
     echo "backup: FAILED (exit $status)" >&2
-    backup-alert failed "exit $status" || true
+    if [ -n "$signalled" ] || [ "${BACKUP_RETRIES_LEFT:-0}" -eq 0 ]; then
+      backup-alert failed "exit $status" || true
+    fi
   fi
+  [ -z "$said" ] || rm -f "${said:?}"
 }
 trap cleanup EXIT
 child=
 # (A TERM between `&` and `child=$!` is a known microsecond gap, accepted.)
 # On a signal: stop the child and wait for it, so the cleanup never deletes
 # .part / .work under a command still writing; then exit 143.
-trap 'if [ -n "${child:-}" ]; then kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; fi; exit 143' TERM INT
+trap 'signalled=1; if [ -n "${child:-}" ]; then kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; fi; exit 143' TERM INT
 
 # Runs a command in the background and waits, so a trapped signal is handled now
 # and the command is stopped with it.
@@ -83,15 +116,16 @@ mkdir "$work"
 # The URI (it holds the password) goes to mongodump in a 0600 config file and to
 # mongosh through the environment, never as an argument.
 conf="$(mktemp /tmp/backup.XXXXXX)"
+said="$(mktemp /tmp/backup.XXXXXX)"
 printf "uri: '%s'\n" "$MONGO_URI" > "$conf"
 # (listDatabases is granted by the backup role.)
-dbs="$(mongosh --nodb --quiet --eval 'connect(process.env.MONGO_URI).adminCommand({ listDatabases: 1, nameOnly: true }).databases.map((d) => d.name).join("\n")')"
+dbs="$(mongosh --nodb --quiet --eval 'connect(process.env.MONGO_URI).adminCommand({ listDatabases: 1, nameOnly: true }).databases.map((d) => d.name).join("\n")' 2>"$said")"
 found_core=
 for db in $dbs; do
   if [ "$db" = "$MONGO_CORE_DATABASE" ]; then found_core=1; fi
 done
 [ -n "$found_core" ] || { echo "backup: core database $MONGO_CORE_DATABASE not found" >&2; exit 1; }
-run mongodump --config="$conf" --oplog --gzip --archive="$work/instance.archive.gz" --quiet
+run mongodump --config="$conf" --oplog --gzip --archive="$work/instance.archive.gz" 2>"$said"
 run tar -cf "$dir/$file.part" -C "$work" .
 rm -rf "$work"
 mv "$dir/$file.part" "$dir/$file"
