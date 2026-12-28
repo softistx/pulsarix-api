@@ -106,6 +106,8 @@ export type Context = Readonly<
       stillSignedIn: () => Promise<Viewer | null>;
       // The Clavix profiles, read live and cached 5 minutes per account.
       profiles: LiveProfiles;
+      // True while a mutation runs (http/mutation-marker.ts).
+      mutating?: boolean;
     }
   >
 >;
