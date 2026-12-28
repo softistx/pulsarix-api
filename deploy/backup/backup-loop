@@ -1,20 +1,33 @@
 #!/bin/sh
 # Runs backup-run every night at BACKUP_HOUR (UTC, default 03). A failed run is
-# logged and retried the next night; the container stays up and its healthcheck
-# turns unhealthy once /backups/last-success is older than 26 h, and
-# backup-alert mails BACKUP_ALERT_TO then (and when a run fails).
+# tried again 10 minutes later, 3 attempts in all, then the next night; only the
+# last failure mails BACKUP_ALERT_TO. A run that timed out is not tried again the
+# same night. The container stays up; its healthcheck turns unhealthy, and
+# backup-alert mails, once /backups/last-success is older than 26 h.
 hour="${BACKUP_HOUR:-03}"
 case "$hour" in
   00|01|02|03|04|05|06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23) ;;
   *) echo "backup: BACKUP_HOUR must be 00 to 23 (got '$hour')" >&2; exit 1 ;;
 esac
+dir="${BACKUP_DIR:-/backups}"
+tmp="${TMPBASE:-/tmp}"
+attempts=3
 # A run killed with its container leaves partial files behind: clear them.
-rm -rf /backups/.work-* /backups/*.part
+rm -rf "$dir"/.work-* "$dir"/*.part
 # Same for a restore, a drill or a dump killed in /tmp (the scratch mongod's data
 # can be large, and a stale scratch.lock would refuse the next restore).
-rm -rf /tmp/scratch.* /tmp/restore.* /tmp/drill.* /tmp/backup.*
+rm -rf "$tmp"/scratch.* "$tmp"/restore.* "$tmp"/drill.* "$tmp"/backup.*
 # Healthy until the first run is due: a fresh volume starts the clock now.
-[ -f /backups/last-success ] || date -u +%s > /backups/last-success
+[ -f "$dir/last-success" ] || date -u +%s > "$dir/last-success"
+
+# Waits for a background command, forwarding a TERM or INT (docker stop) to it.
+forward() {
+  trap 'kill -TERM "$1" 2>/dev/null; wait "$1"; exit 143' TERM INT
+  waited=0
+  wait "$1" || waited=$?
+  trap - TERM INT
+  return "$waited"
+}
 while true; do
   now="$(date -u +%s)"
   next="$(date -u -d "today ${hour}:00" +%s)"
@@ -28,24 +41,30 @@ while true; do
     sleep "$left"
     backup-alert check || true
   done
-  # A hung run (a stuck dump or upload) is stopped after 6 h: backup-run's
-  # TERM trap cleans up and mails the alert; 124 is timeout's "timed out" code.
-  # A TERM to the loop (docker stop) is forwarded to the timeout process.
-  timeout -k 120 6h backup-run &
-  runner=$!
-  trap 'kill -TERM "$runner" 2>/dev/null; wait "$runner"; exit 143' TERM INT
-  rc=0
-  wait "$runner" || rc=$?
-  trap - TERM INT
-  if [ "$rc" -ne 0 ]; then
-    echo "backup: run failed or timed out (exit $rc)" >&2
+  attempt=1
+  while true; do
+    # A hung run (a stuck dump or upload) is stopped after 6 h: backup-run's
+    # TERM trap cleans up and mails the alert; 124 is timeout's "timed out" code.
+    BACKUP_RETRIES_LEFT=$((attempts - attempt)) timeout -k 120 6h backup-run &
+    rc=0
+    forward "$!" || rc=$?
+    [ "$rc" -ne 0 ] || break
+    echo "backup: run failed or timed out (exit $rc, attempt $attempt of $attempts)" >&2
     # 137: timeout's -k KILLed the whole group because the run ignored TERM for
     # 120 s, so backup-run's cleanup and alert never ran. Nothing else is running
     # now, so clear its partial files and mail the alert here. (124 needs nothing
     # more: the run's own TERM trap already cleaned up and mailed.)
     if [ "$rc" -eq 137 ]; then
-      rm -rf /backups/.work-* /backups/*.part /tmp/backup.*
+      rm -rf "$dir"/.work-* "$dir"/*.part "$tmp"/backup.*
       backup-alert failed "killed (exit $rc: timeout -k or SIGKILL)" || true
     fi
-  fi
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ] || [ "$attempt" -ge "$attempts" ]; then
+      echo "backup: giving up until the next night" >&2
+      break
+    fi
+    attempt=$((attempt + 1))
+    echo "backup: trying again in 10 minutes"
+    sleep 600 &
+    forward "$!" || true
+  done
 done

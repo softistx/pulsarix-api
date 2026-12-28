@@ -173,7 +173,7 @@ A bad widget build would reach every host at once, so the deploy keeps a way bac
 - **Rollback by hand.** `bun deploy/deploy.ts --widget-rollback [<release>]` restores the release
   before the live one, or the named one (its full id or its bundle hash), by copying it into `dist` in
   place, then runs the same smoke test. `--dry-run` shows the target without writing. Run it on the
-  host in `pulsarix-api`, e.g. `flock /tmp/deploy.lock bun deploy/deploy.ts --widget-rollback`.
+  host in `pulsarix-api`, e.g. `bun deploy/deploy.ts --widget-rollback`.
   Rolling back twice goes one release further back. A rollback publishes nothing to npm: apps load the
   hosted widget, so they follow `dist` at once (the loader's own short cache aside).
 
@@ -314,6 +314,11 @@ bun deploy/deploy.ts                    # pull, build, up --wait
 `--backup` (see "Backups"), `--timeout`. The deploy prints one line saying whether the backup is off,
 local only, or local and offsite. A rerun with nothing changed recreates nothing (with `--ui`, a standby UI still
 starts and goes and the UI is recreated behind it, see below).
+
+One deploy runs at a time on the host: `deploy.ts` re-runs itself under
+`/var/lock/softistx-deploy.lock` (`--ui`, `--widget` and `--widget-rollback` alike), waits up to
+900 s for another app's deploy, and exits 1 without deploying after that. Run it as is, never inside
+a `flock` on the same file, which would wait for itself. `--dry-run` takes no lock.
 
 Every container is capped (`deploy.resources.limits`: mongo and api 1 cpu / 1G, ui, minio and
 backup 0.5 / 512M, redis 0.25 / 256M, one-shots 0.25 / 256M) because the host caps the VPS CPU.
@@ -465,7 +470,10 @@ The env file decides where the copies go:
 
 When on, the service dumps the whole Mongo instance with its oplog (one consistent moment) every
 night at `BACKUP_HOUR` (UTC) to the `backup-data` volume, keeps `BACKUP_RETENTION_DAYS` days there,
-and mails `BACKUP_ALERT_TO` when a run fails or none succeeded for 26 h. Its healthcheck turns
+and mails `BACKUP_ALERT_TO` when a run fails or none succeeded for 26 h.
+A failed run logs what `mongosh` or `mongodump` said (the URI's credentials masked) and is tried
+again 10 minutes later, 3 attempts in all, then the next night; only the last failure mails. A run
+stopped after its 6 h limit is not tried again the same night. Its healthcheck turns
 unhealthy at 26 h. With a bucket it also copies the dump and a mirror of the media bucket offsite.
 
 ### Enable the local backup
