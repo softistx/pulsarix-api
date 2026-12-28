@@ -41,6 +41,8 @@ const en = {
   "page.unsubscribe.ask": "Stop the e-mails about your report?",
   "page.unsubscribe.button": "Unsubscribe",
   "page.unsubscribe.done": "Done: you will not get these e-mails any more.",
+  "page.unsubscribe.suspended":
+    "This organisation is suspended: nothing can be changed.",
 
   "mail.digest.subject":
     "{count, plural, one {# unread notification} other {# unread notifications}} on {organisation}",
@@ -106,6 +108,8 @@ const fr: Record<keyof typeof en, string> = {
     "Ne plus recevoir les e-mails de suivi de votre signalement ?",
   "page.unsubscribe.button": "Me désabonner",
   "page.unsubscribe.done": "C'est fait : vous ne recevrez plus ces e-mails.",
+  "page.unsubscribe.suspended":
+    "Cette organisation est suspendue : rien ne peut être modifié.",
 
   "mail.digest.subject":
     "{count, plural, one {# notification non lue} other {# notifications non lues}} sur {organisation}",

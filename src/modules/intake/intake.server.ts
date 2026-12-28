@@ -4,6 +4,7 @@ import { type AppTenancy, coreMongo } from "../../config/db";
 import { env } from "../../config/env";
 import { mailer } from "../../config/mail";
 import { realtime } from "../../config/redis";
+import { organisationSuspended } from "../../core/tenancy/suspension";
 import { unlessRefused } from "../../mail/refusal";
 import type { Media } from "../attachments/public";
 import { publicCaptcha, sharedReplayStore } from "./intake.captcha";
@@ -103,6 +104,8 @@ export function startReporterMailWorker(
     return null;
   }
   const deps = {
+    suspended: (organisationId: string) =>
+      organisationSuspended(coreMongo, organisationId),
     mongo: async (organisationId: string) =>
       await tenancy.databaseOf(organisationId),
     mailer,

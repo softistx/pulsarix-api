@@ -57,6 +57,9 @@ export const organisations = defineCollection({
     requireSecondFactor: z.boolean().default(false),
     // Its own mark, one of the two at most: an uploaded image (the key of the
     // `logos` file kind) or a symbol. Neither: the app's mark.
+    // Set by the operators' console: the organisation is then read-only
+    // (core/tenancy/suspension.ts).
+    suspendedAt: z.date().nullable().optional(),
     logoKey: z.string().nullable().optional(),
     iconName: organisationIcon.nullable().optional(),
   }),

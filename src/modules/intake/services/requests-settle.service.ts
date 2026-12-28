@@ -5,6 +5,7 @@ import {
 } from "../../../core/shared/after-commit";
 import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
+import { assertOrganisationWritable } from "../../../core/tenancy/suspension";
 import { journalOnIssue } from "../../activity/public";
 import { reopenExpired, requestDeclined } from "../intake.errors";
 import { announceChanged, announceRequests, requestsOf } from "../intake.live";
@@ -95,6 +96,7 @@ export async function resolveReport(
   session: Scope,
   report: ClientReportDocument,
 ): Promise<RequestSummary> {
+  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   if (report.state === "declined") throw requestDeclined();
   const mapped = await mappedStateOf(session.mongo, report);
   if (derivePublicState(report, mapped) !== "resolved") {
@@ -124,6 +126,7 @@ export async function reopenReport(
   session: Scope,
   report: ClientReportDocument,
 ): Promise<RequestSummary> {
+  await assertOrganisationWritable(intake.deps.core, session.organisationId);
   if (report.state === "declined") throw requestDeclined();
   const mapped = await mappedStateOf(session.mongo, report);
   const state = derivePublicState(report, mapped);

@@ -109,8 +109,11 @@ export async function purgeAllReportFiles(
   log: (message: string, error?: unknown) => void = console.warn,
 ): Promise<number> {
   const results = await tenancy.eachTenant(
+    // A suspended organisation is read-only: purged once restored.
     async (tenant, mongo) =>
-      purgeReportFiles(mongo, media, tenant._id.toHexString(), now),
+      tenant.suspendedAt
+        ? { pending: 0, declined: 0, untriaged: 0, deleted: 0, failed: 0 }
+        : purgeReportFiles(mongo, media, tenant._id.toHexString(), now),
     { onError: "collect" },
   );
   let removed = 0;

@@ -37,6 +37,7 @@ export async function sendReporterMail(
   job: ReporterMailJob,
 ): Promise<ReporterMailOutcome> {
   if (!/^[0-9a-f]{24}$/.test(job.reportId)) return "skipped";
+  if (await deps.suspended(job.organisationId)) return "skipped";
   const mongo = (await deps.mongo(job.organisationId)).as(SYSTEM_ACTOR);
   const report = await mongo.db.clientReports.findById(
     new ObjectId(job.reportId),

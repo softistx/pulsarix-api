@@ -51,6 +51,8 @@ export const texts: Record<string, Record<string, string>> = {
     "tenancy.errors.organization-required":
       "Name the organisation in the {header} header.",
     "tenancy.errors.unknown-organization": "This organisation does not exist.",
+    "tenancy.errors.organization-suspended":
+      "This organisation is suspended: nothing can be changed.",
     "tenancy.errors.slug-taken": 'The address "{slug}" is already taken.',
     "validation.errors.invalid-input": "Some fields are invalid.",
     "languages.errors.unshipped": "The language {language} is not available.",
@@ -175,6 +177,8 @@ export const texts: Record<string, Record<string, string>> = {
     "tenancy.errors.organization-required":
       "Indiquez l'organisation dans l'en-tête {header}.",
     "tenancy.errors.unknown-organization": "Cette organisation n'existe pas.",
+    "tenancy.errors.organization-suspended":
+      "Cette organisation est suspendue : rien ne peut être modifié.",
     "tenancy.errors.slug-taken": "L'adresse « {slug} » est déjà prise.",
     "validation.errors.invalid-input": "Certains champs sont invalides.",
     "languages.errors.unshipped": "La langue {language} n'est pas disponible.",

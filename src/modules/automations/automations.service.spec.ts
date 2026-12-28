@@ -85,6 +85,7 @@ beforeEach(() => {
 afterEach(() => restore());
 
 const deps: EngineDeps = {
+  suspended: async () => false,
   mongo: (organisationId) => tenancy.databaseOf(organisationId),
   timeZone: async () => "UTC",
   isMember: async (organisationId, accountId) =>

@@ -6,6 +6,7 @@ import type {
 import { graphqlExecutor } from "@softistx/alxia-graphql";
 import type { Viewer } from "../core/auth/viewer";
 import { apiErrors } from "../core/shared/errors";
+import { mutationMarker } from "../http/mutation-marker";
 import { schema } from "../http/schema";
 import { WRITE_SCOPE } from "./mcp.clavix";
 
@@ -32,7 +33,10 @@ export type McpContextOf = (
 export function mcpExecutor(
   contextOf: McpContextOf,
 ): GraphqlExecutor<McpRunContext> {
-  const execute = graphqlExecutor<unknown>({ schema, plugins: [apiErrors] });
+  const execute = graphqlExecutor<unknown>({
+    schema,
+    plugins: [mutationMarker, apiErrors],
+  });
   return async ({ source, operationName, variables, operation }, tool) => {
     const { viewer, scopes, request, ip } = tool.context;
     if (operation === "mutation" && !scopes.includes(WRITE_SCOPE)) {

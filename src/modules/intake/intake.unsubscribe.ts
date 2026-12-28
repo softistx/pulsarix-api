@@ -74,16 +74,19 @@ export async function unsubscribeReport(
   return true;
 }
 
-const page = (locale: string, done: boolean, action: string) => {
+const page = (
+  locale: string,
+  state: "ask" | "done" | "suspended",
+  action = "",
+) => {
   const t = (key: string) => escapeHtml(say(`page.unsubscribe.${key}`, locale));
   // The page's language is the one of its words.
   const lang = chainOf(locale).find(
     (tag) => exactText("page.unsubscribe.title", tag) !== undefined,
   );
+  const ask = `<p>${t("ask")}</p><form method="post" action="${escapeHtml(action)}"><button type="submit">${t("button")}</button></form>`;
   return `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${t("title")}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">${
-    done
-      ? `<p>${t("done")}</p>`
-      : `<p>${t("ask")}</p><form method="post" action="${escapeHtml(action)}"><button type="submit">${t("button")}</button></form>`
+    state === "ask" ? ask : `<p>${t(state)}</p>`
   }</body></html>`;
 };
 
@@ -101,6 +104,8 @@ const html = (status: number, body: string) =>
 export function unsubscribeRoutes(
   tenancy: Pick<AppTenancy, "databaseOf">,
   secret: () => string,
+  // A suspended organisation is read-only: nothing is written for it.
+  suspended: (organisationId: string) => Promise<boolean>,
   log = console.warn,
 ) {
   return alxia().all(
@@ -121,19 +126,22 @@ export function unsubscribeRoutes(
           200,
           page(
             locale,
-            false,
+            "ask",
             `${UNSUBSCRIBE_PATH}/${encodeURIComponent(token)}`,
           ),
         );
       }
       try {
+        if (await suspended(named.organisationId)) {
+          return html(403, page(locale, "suspended"));
+        }
         const mongo = await tenancy.databaseOf(named.organisationId);
         await unsubscribeReport(mongo, named.reportId);
       } catch (error) {
         log("reporter unsubscribe failed", error);
         return html(500, "");
       }
-      return html(200, page(locale, true, ""));
+      return html(200, page(locale, "done"));
     },
   );
 }

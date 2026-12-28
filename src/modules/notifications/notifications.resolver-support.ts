@@ -8,8 +8,12 @@ import { NoticesService, type NotificationsMongo } from "./services";
 
 // The viewer's own notices, once the guard let them in: any member has an
 // inbox, whatever their role.
-export async function scoped(ctx: Context) {
-  const { tenant, mongo } = await requireMember(ctx);
+// `removal`: taking one's own device off stays possible in a suspended
+// organisation (a sign-out does it).
+export async function scoped(ctx: Context, { removal = false } = {}) {
+  const { tenant, mongo } = await requireMember(
+    removal ? { ...ctx, mutating: false } : ctx,
+  );
   const viewerId = requireViewer(ctx).id;
   // Imported here: loading the schema must not open MongoDB.
   const { coreMongo } = await import("../../config/db");

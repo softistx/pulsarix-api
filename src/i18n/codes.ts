@@ -27,6 +27,7 @@ export const tenancy = defineCodes("tenancy", [
   "organization-required",
   "unknown-organization",
   "slug-taken",
+  "organization-suspended",
 ]);
 
 // An input refused: the whole (`invalid-input`) and each field's reason, which

@@ -22,6 +22,7 @@ export const LastRuns = `query($key: String!) { project(key: $key) {
 const Comments = `query($issueId: ID!) { comments(issueId: $issueId) { nodes { body } } }`;
 
 export const engineDeps: EngineDeps = {
+  suspended: async () => false,
   mongo: (organisationId) => tenancy.databaseOf(organisationId),
   timeZone: async () => "UTC",
   isMember: async (organisationId, accountId) =>

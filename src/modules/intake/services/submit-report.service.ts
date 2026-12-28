@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { assertOrganisationWritable } from "../../../core/tenancy/suspension";
 import { keyDisabled, tooFast } from "../intake.errors";
 import { announceRequests, requestsOf } from "../intake.live";
 import type { Caller, Submitted } from "../intake.types";
@@ -47,6 +48,10 @@ export async function fileReport(
   const { caller, identity, link } = input;
   const metadata = input.report.metadata ?? [];
   checkMetadata(metadata);
+  await assertOrganisationWritable(
+    intake.deps.core,
+    key.organisationId.toHexString(),
+  );
   const mongo = await intake.databaseOf(key);
   const project = await mongo.db.projects.findById(key.projectId);
   if (!project || project.archivedAt) throw keyDisabled();

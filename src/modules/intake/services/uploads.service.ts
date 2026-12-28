@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { assertOrganisationWritable } from "../../../core/tenancy/suspension";
 import {
   attachmentsDisabled,
   keyDisabled,
@@ -81,6 +82,7 @@ export class ReportUploads {
     if (!key.active && !link) throw keyDisabled();
     if (!attachmentsOn(key)) throw attachmentsDisabled();
     if (claims.expiresAt <= intake.now().getTime()) throw ticketExpired();
+    await assertOrganisationWritable(intake.deps.core, claims.organisationId);
     return { claims, key };
   }
 

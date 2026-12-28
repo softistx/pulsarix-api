@@ -1,6 +1,7 @@
 import * as access from "@softistx/alxia-access";
 import type { Viewer } from "../auth/viewer";
 import { fail } from "../shared/errors";
+import { assertNotSuspended } from "../tenancy/suspension";
 
 // The guards of @softistx/alxia-access, each refusal thrown as this API's coded error
 // (`fail`): 401 `auth.errors.unauthenticated`, 403 `auth.errors.forbidden`
@@ -33,8 +34,12 @@ export const can: typeof access.can = access.withRefusals(refuse, access.can);
 // `activateSecondFactor` need no scope, so enrolment stays open.
 type GatedScope = {
   member: unknown;
-  tenant: { requireSecondFactor?: boolean };
+  tenant: { requireSecondFactor?: boolean; suspendedAt?: Date | null };
 };
+
+// What the guards read besides the viewer: `mutating` is set for a mutation
+// (http/mutation-marker.ts) and by the HTTP routes that write.
+type Call = { viewer: Viewer | null; mutating?: boolean };
 
 export function enforceSecondFactor(
   viewer: { hasSecondFactor?: boolean } | null,
@@ -53,8 +58,10 @@ function gated<G extends (...args: never[]) => Promise<GatedScope>>(
     const scope = await (
       guard as unknown as (...a: unknown[]) => Promise<GatedScope>
     )(...args);
-    const [ctx] = args as [{ viewer: Viewer | null }];
+    const [ctx] = args as [Call];
     enforceSecondFactor(ctx.viewer, scope);
+    // Last, after 401, 400, 404 and 403.
+    if (ctx.mutating) assertNotSuspended(scope.tenant);
     return scope;
   };
   return wrapped as unknown as G;

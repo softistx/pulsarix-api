@@ -1,5 +1,6 @@
 import { exhausted } from "../../../core/shared/errors";
 import { retryWriteConflicts } from "../../../core/shared/locked";
+import { assertOrganisationWritable } from "../../../core/tenancy/suspension";
 import { keyDisabled } from "../intake.errors";
 import type { DeclaredFile } from "../rules/files-input.rules";
 import { type Reply, replyToReport } from "./requests-actions.service";
@@ -62,6 +63,7 @@ export async function trackingEmails(
   on: boolean,
 ): Promise<boolean> {
   const { scope, report } = await open(intake, token, ip);
+  await assertOrganisationWritable(intake.deps.core, scope.organisationId);
   await scope.mongo.db.clientReports.update(report._id, { emailsOff: !on });
   return on;
 }
@@ -74,6 +76,7 @@ export async function trackingErase(
   ip: string,
 ): Promise<{ requests: number }> {
   const { scope, report } = await open(intake, token, ip);
+  await assertOrganisationWritable(intake.deps.core, scope.organisationId);
   const now = intake.now();
   await retryWriteConflicts(
     () => eraseReport(scope.mongo, report, now),

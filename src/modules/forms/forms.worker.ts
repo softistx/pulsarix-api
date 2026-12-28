@@ -1,5 +1,6 @@
-import { tenancy } from "../../config/db";
+import { coreMongo, tenancy } from "../../config/db";
 import { realtime } from "../../config/redis";
+import { organisationSuspended } from "../../core/tenancy/suspension";
 import { glossaryFor } from "../glossary/public";
 import type { TranslationSetup } from "./forms.translation-setup";
 import { type TranslationAttempt, TranslationJobService } from "./services";
@@ -17,6 +18,8 @@ export async function runTranslation(
 ) {
   const { translator, monthlyCap, now } = setup;
   if (!translator) return;
+  // A suspended organisation is read-only: queued again once restored.
+  if (await organisationSuspended(coreMongo, organisationId)) return;
   const mongo = await tenancy.databaseOf(organisationId);
   const changed = async () => {
     await realtime.channels.formTranslationsChanged.publish({
