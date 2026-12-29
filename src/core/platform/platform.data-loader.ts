@@ -1,3 +1,4 @@
+import { pictureVersionOf } from "@softistx/alxia-clavix/picture";
 import {
   actorOf,
   type LogEntry,
@@ -26,6 +27,27 @@ function operatorsOfRequest(ctx: Context) {
   }
   return loader;
 }
+
+const pictures = new WeakMap<Context, DataLoader<string, string | null>>();
+
+// The live profiles of a whole list in one call (cached 5 minutes per account).
+function picturesOfRequest(ctx: Context) {
+  let loader = pictures.get(ctx);
+  if (!loader) {
+    loader = new DataLoader(
+      async (accountIds: readonly string[]) => {
+        const live = await ctx.profiles.profiles([...accountIds]);
+        return accountIds.map((id) => pictureVersionOf(live.get(id)?.picture));
+      },
+      { cache: false },
+    );
+    pictures.set(ctx, loader);
+  }
+  return loader;
+}
+
+export const pictureVersionOfAccount = (ctx: Context, accountId: string) =>
+  picturesOfRequest(ctx).load(accountId);
 
 export const operatorOfActor = (ctx: Context, actor: string) =>
   operatorsOfRequest(ctx).load(actor);

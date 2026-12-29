@@ -54,6 +54,9 @@ export function authApp(
     // The viewer as a Clavix resource reads it, each changing janus's: once
     // per request (`opened`), then by a stream's check (`reread`).
     clavix?: ClavixChange;
+    // The live profile reader and how the pictures are fetched (fakes).
+    clavixReader?: AppOptions["clavixReader"];
+    pictureFetch?: typeof fetch;
   } = {},
 ) {
   const clock = fixedClock(Date.now());
@@ -76,6 +79,8 @@ export function authApp(
     ...(options.clavix && {
       clavix: clavixOver(janusViewer(auth), options.clavix),
     }),
+    ...(options.clavixReader && { clavixReader: options.clavixReader }),
+    ...(options.pictureFetch && { pictureFetch: options.pictureFetch }),
     ...("media" in options && { media: options.media }),
     ...(options.intake && { intake: options.intake }),
     ...("limits" in options && { limits: options.limits }),

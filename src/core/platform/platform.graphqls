@@ -16,8 +16,15 @@ enum OperatorInvitationStatus {
 
 type Operator {
   id: ID!
+  "The operator's account, which `GET /media/accounts/{id}/picture` takes."
+  accountId: ID!
   email: String!
   name: String
+  """
+  The version of the picture of the operator's profile at Clavix, read live (the `v` of
+  `GET /media/accounts/{accountId}/picture`); null without a picture.
+  """
+  pictureVersion: String
   role: OperatorRole!
   createdAt: DateTime!
   "Whether this operator is the viewer."

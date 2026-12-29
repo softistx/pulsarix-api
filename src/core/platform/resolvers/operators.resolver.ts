@@ -1,7 +1,11 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requireViewer } from "../../access";
 import { throttleIp } from "../../shared/throttle";
-import { operatorOfActor, organisationOfEntry } from "../platform.data-loader";
+import {
+  operatorOfActor,
+  organisationOfEntry,
+  pictureVersionOfAccount,
+} from "../platform.data-loader";
 import {
   accountKey,
   answered,
@@ -71,6 +75,9 @@ export const operatorsResolvers = {
     },
   },
   Operator: {
+    accountId: (operator) => operator.subject,
+    pictureVersion: (operator, _, ctx) =>
+      pictureVersionOfAccount(ctx, operator.subject),
     isSelf: (operator, _, ctx) => isSelf(operator, requireViewer(ctx).id),
   },
   PlatformLogEntry: {

@@ -15,6 +15,8 @@ import type { Viewer } from "../auth/viewer";
 export const PICTURE_PATH = CLAVIX_PICTURE_PATH;
 
 type Reads = Pick<JanusMembership, "organizationsOf">;
+// Whether the account is a platform operator now (a revoked one is not).
+export type IsOperator = (accountId: string) => Promise<boolean>;
 
 // Who may see whose picture: the signed-in account its own, and the members of
 // an organisation they both belong to. A request with no viewer, or an account
@@ -22,6 +24,7 @@ type Reads = Pick<JanusMembership, "organizationsOf">;
 // for a missing picture).
 export async function mayViewPicture(
   membership: Reads,
+  isOperator: IsOperator,
   viewer: Pick<Viewer, "id"> | null,
   accountId: string,
 ) {
@@ -32,7 +35,10 @@ export async function mayViewPicture(
     membership.organizationsOf(accountId),
   ]);
   const shared = new Set(theirs.map(({ organizationId }) => organizationId));
-  return mine.some(({ organizationId }) => shared.has(organizationId));
+  if (mine.some(({ organizationId }) => shared.has(organizationId)))
+    return true;
+  // The console's case: an operator sees another operator, and no one else.
+  return (await isOperator(viewer.id)) && (await isOperator(accountId));
 }
 
 export interface PictureDeps {
@@ -42,6 +48,7 @@ export interface PictureDeps {
   machine: () => ClavixPictureOptions["machine"];
   issuer: () => string;
   membership: Reads;
+  isOperator: IsOperator;
   // How the picture's address is reached (`fetch`); a spec gives a fake.
   fetch?: ClavixPictureOptions["fetch"];
 }
@@ -58,7 +65,7 @@ export function pictureRoutes(deps: PictureDeps) {
       issuer: deps.issuer(),
       ...(deps.fetch && { fetch: deps.fetch }),
       authorize: (_request, id, { viewer }) =>
-        mayViewPicture(deps.membership, viewer, id),
+        mayViewPicture(deps.membership, deps.isOperator, viewer, id),
     });
     return handler(request, accountId, context);
   };
