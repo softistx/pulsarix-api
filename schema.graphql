@@ -3377,12 +3377,21 @@ type NotificationsReadEvent {
 scalar ObjectID @specifiedBy(url: "https://www.mongodb.com/docs/manual/reference/method/ObjectId/")
 
 type Operator {
+  """
+  The operator's account, which `GET /media/accounts/{id}/picture` takes.
+  """
+  accountId: ID!
   createdAt: DateTime!
   email: String!
   id: ID!
   """Whether this operator is the viewer."""
   isSelf: Boolean!
   name: String
+  """
+  The version of the picture of the operator's profile at Clavix, read live (the `v` of
+  `GET /media/accounts/{accountId}/picture`); null without a picture.
+  """
+  pictureVersion: String
   role: OperatorRole!
 }
 

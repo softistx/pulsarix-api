@@ -15,18 +15,40 @@ const membership = {
 
 describe("who may see whose picture", () => {
   test("the viewer sees their own", async () => {
-    expect(await mayViewPicture(membership, { id: "me" }, "me")).toBe(true);
+    expect(await mayViewPicture(membership, nobody, { id: "me" }, "me")).toBe(
+      true,
+    );
   });
   test("a member of a shared organisation is seen", async () => {
-    expect(await mayViewPicture(membership, { id: "me" }, "mate")).toBe(true);
+    expect(await mayViewPicture(membership, nobody, { id: "me" }, "mate")).toBe(
+      true,
+    );
   });
   test("an account sharing no organisation, or nobody signed in, is refused", async () => {
-    expect(await mayViewPicture(membership, { id: "me" }, "stranger")).toBe(
+    expect(
+      await mayViewPicture(membership, nobody, { id: "me" }, "stranger"),
+    ).toBe(false);
+    expect(await mayViewPicture(membership, nobody, null, "mate")).toBe(false);
+  });
+  test("an operator sees another operator, never the other way in", async () => {
+    const operators = operatorsAre("me", "stranger");
+    const may = (viewer: string, account: string) =>
+      mayViewPicture(membership, operators, { id: viewer }, account);
+    expect(await may("me", "stranger")).toBe(true);
+    // An operator and an account that is none, both ways round.
+    expect(await may("me", "outsider")).toBe(false);
+    expect(await may("outsider", "me")).toBe(false);
+    expect(await mayViewPicture(membership, operators, null, "stranger")).toBe(
       false,
     );
-    expect(await mayViewPicture(membership, null, "mate")).toBe(false);
   });
 });
+
+const nobody = async () => false;
+const operatorsAre =
+  (...ids: string[]) =>
+  async (id: string) =>
+    ids.includes(id);
 
 const png = new Uint8Array([137, 80, 78, 71]);
 const ID = "mate";
@@ -43,6 +65,7 @@ function serve(viewer: { id: string } | null) {
     machine: () => machine as never,
     issuer: () => "https://clavix.test",
     membership,
+    isOperator: nobody,
     fetch: (async () =>
       new Response(png, { headers: { "content-type": "image/png" } })) as never,
   });

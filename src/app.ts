@@ -30,7 +30,7 @@ import type { Auth } from "./core/auth";
 import { liveProfiles } from "./core/auth/live-profile";
 import type { Viewer } from "./core/auth/viewer";
 import { logoRoutes, logoStoreOver } from "./core/organisations";
-import type { PlatformOperators } from "./core/platform";
+import { accountKey, type PlatformOperators } from "./core/platform";
 import type { KernelLimits } from "./core/shared/limits";
 import { requestScope } from "./core/tenancy";
 import { type BaseOptions, createBase } from "./http/context";
@@ -202,6 +202,8 @@ export function createApp(options: AppOptions = {}) {
     machine: () => (clavixReader ?? serverMachine)(),
     issuer: () => clavixEnv({ resource: true }).issuer,
     membership: auth.membership,
+    isOperator: async (accountId) =>
+      (await operators.roleOf(accountKey(accountId))) !== null,
     ...(options.pictureFetch && { fetch: options.pictureFetch }),
   });
   // The handler's picture, served after the route proved the request is the
