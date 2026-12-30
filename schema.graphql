@@ -1848,6 +1848,11 @@ An issue of a project. Its `key` (`ABC-12`) is the project's key and its
 """
 type Issue {
   assigneeId: ID
+  """
+  How many files `issueAttachments` lists for it: its own and its comments'.
+  Null without `attachment:read`.
+  """
+  attachmentCount: Int
   """True when an issue that blocks this one is neither done nor cancelled."""
   blocked: Boolean!
   """
@@ -1865,6 +1870,11 @@ type Issue {
   answered since: the "client reply" indicator.
   """
   clientWaiting: Boolean!
+  """
+  How many entries `comments` lists for it, its `CLIENT` entries included. Null
+  without `comment:read`.
+  """
+  commentCount: Int
   createdAt: DateTime!
   """Markdown, or plain text: `descriptionFormat` says which."""
   description: String!
