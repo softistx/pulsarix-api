@@ -1,0 +1,88 @@
+"""
+The organisation's billing settings. A rate is an integer in the minor unit of
+`currency` (cents for EUR, units for XAF), from 0 to 1000000000.
+"""
+type OrganisationBillingSettings {
+  "The currency of every rate, ISO 4217; null until one is chosen."
+  currency: Currency
+  "Per hour, in the currency's minor unit; null when unset."
+  defaultHourlyRate: Int
+}
+
+"A member's own hourly rate on a project."
+type MemberRate {
+  accountId: ID!
+  "Per hour, in the currency's minor unit."
+  rate: Int!
+}
+
+"""
+A project's billing settings. An entry is priced with its member's rate here,
+else `hourlyRate`, else the organisation's `defaultHourlyRate`.
+"""
+type ProjectBillingSettings {
+  projectId: ID!
+  "Whether its tickets are billed when no label says otherwise."
+  billable: Boolean!
+  "Per hour, in the currency's minor unit; null when unset."
+  hourlyRate: Int
+  memberRates: [MemberRate!]!
+  "What billed time is rounded up to: 0 (not rounded), 6, 15 or 30 minutes."
+  roundingMinutes: Int!
+}
+
+input MemberRateInput {
+  accountId: ID!
+  "Per hour, in the currency's minor unit, 0 to 1000000000."
+  rate: Int!
+}
+
+"""
+A field left out stays as it is. `currency` null is refused; `defaultHourlyRate`
+null clears it.
+"""
+input UpdateBillingSettingsInput {
+  """
+  409 `organisations.errors.currency-locked` once a time entry holds a rate.
+  """
+  currency: Currency
+  defaultHourlyRate: Int
+}
+
+"""
+A field left out stays as it is. `hourlyRate` null clears it; null is refused
+for the others (400 `validation.errors.required`). `memberRates` replaces the
+whole list, 200 at most, each account once, and an account added must be a
+member (422 `billing.errors.unknown-member`).
+"""
+input UpdateProjectBillingSettingsInput {
+  billable: Boolean
+  hourlyRate: Int
+  memberRates: [MemberRateInput!]
+  roundingMinutes: Int
+}
+
+extend type Query {
+  """
+  Owners and admins only (`billing:manage`), on an organisation that bills
+  (409 `billing.errors.disabled` otherwise).
+  """
+  billingSettings: OrganisationBillingSettings!
+  "As `billingSettings`, for one project."
+  projectBillingSettings(projectId: ID!): ProjectBillingSettings!
+}
+
+extend type Mutation {
+  """
+  Owners and admins only, on an organisation that bills. A rate changed here
+  never changes the entries already written.
+  """
+  updateBillingSettings(
+    input: UpdateBillingSettingsInput!
+  ): OrganisationBillingSettings!
+  "As `updateBillingSettings`, for one project that is not archived."
+  updateProjectBillingSettings(
+    projectId: ID!
+    input: UpdateProjectBillingSettingsInput!
+  ): ProjectBillingSettings!
+}

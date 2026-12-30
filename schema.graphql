@@ -1136,6 +1136,8 @@ input CreateIssueInput {
 }
 
 input CreateLabelInput {
+  """Left out or null: unset."""
+  billable: Boolean
   colour: String! @constraint(maxLength: 7)
   name: String! @constraint(minLength: 1, maxLength: 100)
   projectId: ID!
@@ -2247,6 +2249,11 @@ scalar KSUID @specifiedBy(url: "https://github.com/segmentio/ksuid")
 
 """A tag a project puts on its issues."""
 type Label {
+  """
+  Whether its tickets are billed (true) or not (false); null leaves it to the
+  project. On a ticket, one label saying no wins over any saying yes.
+  """
+  billable: Boolean
   """`#rrggbb`."""
   colour: String!
   id: ID!
@@ -2336,6 +2343,19 @@ type Member {
   gives it one, or `removeMember` takes it out.
   """
   role: Role
+}
+
+"""A member's own hourly rate on a project."""
+type MemberRate {
+  accountId: ID!
+  """Per hour, in the currency's minor unit."""
+  rate: Int!
+}
+
+input MemberRateInput {
+  accountId: ID!
+  """Per hour, in the currency's minor unit, 0 to 1000000000."""
+  rate: Int!
 }
 
 """
@@ -3073,6 +3093,11 @@ type Mutation {
   """
   updateAutomationRule(id: ID!, input: UpdateAutomationRuleInput!, projectId: ID!): AutomationRule!
   """
+  Owners and admins only, on an organisation that bills. A rate changed here
+  never changes the entries already written.
+  """
+  updateBillingSettings(input: UpdateBillingSettingsInput!): OrganisationBillingSettings!
+  """
   Needs `project:manage`. 404 `fields.errors.not-found`; 409
   `fields.errors.archived`, `fields.errors.name-taken`,
   `fields.errors.too-many`, `fields.errors.option-not-found`;
@@ -3134,6 +3159,8 @@ type Mutation {
   Changes a project, its key included. Needs `project:manage`. 409 `projects.errors.key-taken`; 400 `validation.errors.invalid-input` (`key`, `icon`, `name`, `leadId`).
   """
   updateProject(id: ID!, input: UpdateProjectInput!): Project!
+  """As `updateBillingSettings`, for one project that is not archived."""
+  updateProjectBillingSettings(input: UpdateProjectBillingSettingsInput!, projectId: ID!): ProjectBillingSettings!
   """
   Changes a planned or active sprint. Like `deleteSprint`, `startSprint`,
   `closeSprint` and `planIssues`, it takes a required `projectId`, the project
@@ -3416,6 +3443,12 @@ enum OperatorRole {
 An organisation: the tenant of every request that names it, a team or a company.
 """
 type Organisation {
+  """
+  Whether the tracked time is billed; off by default, and only on with
+  `timeTracking`. The rates are never here: `billingSettings` and
+  `projectBillingSettings`, for owners and admins.
+  """
+  billing: Boolean!
   createdAt: DateTime!
   """
   Its symbol, `family/style/name`. Null without one; never set beside `logoKey`.
@@ -3454,6 +3487,17 @@ type Organisation {
   anonymous viewer or a non-member.
   """
   viewerPermissions: [String!]!
+}
+
+"""
+The organisation's billing settings. A rate is an integer in the minor unit of
+`currency` (cents for EUR, units for XAF), from 0 to 1000000000.
+"""
+type OrganisationBillingSettings {
+  """The currency of every rate, ISO 4217; null until one is chosen."""
+  currency: Currency
+  """Per hour, in the currency's minor unit; null when unset."""
+  defaultHourlyRate: Int
 }
 
 """
@@ -3626,6 +3670,23 @@ type Project {
 }
 
 """
+A project's billing settings. An entry is priced with its member's rate here,
+else `hourlyRate`, else the organisation's `defaultHourlyRate`.
+"""
+type ProjectBillingSettings {
+  """Whether its tickets are billed when no label says otherwise."""
+  billable: Boolean!
+  """Per hour, in the currency's minor unit; null when unset."""
+  hourlyRate: Int
+  memberRates: [MemberRate!]!
+  projectId: ID!
+  """
+  What billed time is rounded up to: 0 (not rounded), 6, 15 or 30 minutes.
+  """
+  roundingMinutes: Int!
+}
+
+"""
 The open issues of a project (not done, not cancelled; triage counts), how many
 are urgent and how many are late. Exact counts, whatever their number.
 """
@@ -3737,6 +3798,11 @@ type Query {
   `projects.errors.wrong-project`.
   """
   automationRuns(after: String, first: Int = 50, projectId: ID!, ruleId: ID!): AutomationRunConnection!
+  """
+  Owners and admins only (`billing:manage`), on an organisation that bills
+  (409 `billing.errors.disabled` otherwise).
+  """
+  billingSettings: OrganisationBillingSettings!
   """
   One request with its thread, context and issues. Needs `issue:write`. The
   same 404 `intake.errors.not-found` for an unknown or erased request.
@@ -3879,6 +3945,8 @@ type Query {
   `projects.errors.not-found`. Needs `project:read`.
   """
   project(key: String!): Project!
+  """As `billingSettings`, for one project."""
+  projectBillingSettings(projectId: ID!): ProjectBillingSettings!
   """
   The request's organisation's projects, by key; archived ones only when asked.
   Any member (`project:read`).
@@ -4567,6 +4635,18 @@ input UpdateAutomationRuleInput {
 }
 
 """
+A field left out stays as it is. `currency` null is refused; `defaultHourlyRate`
+null clears it.
+"""
+input UpdateBillingSettingsInput {
+  """
+  409 `organisations.errors.currency-locked` once a time entry holds a rate.
+  """
+  currency: Currency
+  defaultHourlyRate: Int
+}
+
+"""
 A field left out stays as it is; null is refused. `options` is the whole list,
 in order: an option with its `id` is kept, one without is added, one not listed
 is removed. `types: []` is every type. The kind cannot change.
@@ -4629,19 +4709,35 @@ input UpdateIssueInput {
   type: IssueType
 }
 
-"""A field left out stays as it is; null is refused."""
+"""
+A field left out stays as it is; null is refused, but for `billable`, which it
+unsets.
+"""
 input UpdateLabelInput {
+  billable: Boolean
   colour: String @constraint(maxLength: 7)
   name: String @constraint(minLength: 1, maxLength: 100)
 }
 
 """
-A field left out stays as it is. For `name`, `timeZone` and `timeTracking` null is refused (400
+A field left out stays as it is. For `name`, `timeZone`, `timeTracking`, `billing` and `currency` null is
+refused (400
 `validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
 Setting one of the two clears the other; both at once is 400
 `organisations.errors.logo-and-icon`.
 """
 input UpdateOrganisationInput {
+  """
+  Bills the tracked time. Turning it on needs `timeTracking` (409
+  `organisations.errors.billing-needs-time-tracking`) and a currency, given
+  here or already stored (422 `organisations.errors.billing-needs-currency`).
+  """
+  billing: Boolean
+  """
+  The currency of the billing rates, ISO 4217. It cannot change once a time
+  entry holds a rate (409 `organisations.errors.currency-locked`).
+  """
+  currency: Currency
   """A symbol, `family/style/name`."""
   iconName: String @constraint(maxLength: 100)
   """
@@ -4651,9 +4747,25 @@ input UpdateOrganisationInput {
   """
   logoKey: String @constraint(maxLength: 200)
   name: String @constraint(minLength: 1, maxLength: 200)
-  """Turning it off refuses every time operation and keeps the entries."""
+  """
+  Turning it off refuses every time operation and keeps the entries; 409
+  `organisations.errors.billing-needs-time-tracking` while `billing` is on.
+  """
   timeTracking: Boolean
   timeZone: String @constraint(maxLength: 64)
+}
+
+"""
+A field left out stays as it is. `hourlyRate` null clears it; null is refused
+for the others (400 `validation.errors.required`). `memberRates` replaces the
+whole list, 200 at most, each account once, and an account added must be a
+member (422 `billing.errors.unknown-member`).
+"""
+input UpdateProjectBillingSettingsInput {
+  billable: Boolean
+  hourlyRate: Int
+  memberRates: [MemberRateInput!]
+  roundingMinutes: Int
 }
 
 """

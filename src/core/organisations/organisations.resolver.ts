@@ -27,11 +27,15 @@ export const organisations: Resolvers = {
       return created;
     },
     updateOrganisation: async (_, { input }, ctx) => {
-      const { tenant } = await requirePermission(ctx, "organisation:manage");
+      const { tenant, mongo } = await requirePermission(
+        ctx,
+        "organisation:manage",
+      );
       return ctx.services.organisations.update(
         requireViewer(ctx).id,
         tenant,
         input,
+        mongo,
       );
     },
     setSecondFactorRequired: async (_, { required }, ctx) => {
@@ -50,6 +54,7 @@ export const organisations: Resolvers = {
     requireSecondFactor: (organisation) =>
       organisation.requireSecondFactor ?? false,
     timeTracking: (organisation) => organisation.timeTracking ?? false,
+    billing: (organisation) => organisation.billing ?? false,
     // The viewer's role in THIS organisation, never the request's scope.
     viewerPermissions: async (organisation, _, ctx) => [
       ...ctx.access.permissionsOf(await ctx.memberships.in(organisation.id)),

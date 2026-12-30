@@ -25,6 +25,10 @@ export const timeEntries = defineCollection({
     durationSeconds: z.number().int().min(60).max(86_400),
     note: z.string().max(2000).nullable().default(null),
     source: timeEntrySource.default("manual"),
+    // The hourly rate frozen when written, in the minor unit of
+    // `rateCurrency`; null unpriced. Never in the schema.
+    rate: z.number().int().min(0).nullable().default(null),
+    rateCurrency: z.string().length(3).nullable().default(null),
   }),
   timestamps: true,
   optimisticLock: true,

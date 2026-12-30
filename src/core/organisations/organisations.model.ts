@@ -58,6 +58,11 @@ export const organisations = defineCollection({
     // Whether members log time on issues. Absent means off; turning it off
     // keeps the entries.
     timeTracking: z.boolean().optional(),
+    // Whether the tracked time is billed (needs `timeTracking` and a currency);
+    // absent means off.
+    billing: z.boolean().optional(),
+    // ISO 4217, the currency of every billing rate of the organisation.
+    currency: z.string().length(3).optional(),
     // Set by the operators' console: the organisation is then read-only
     // (core/tenancy/suspension.ts).
     suspendedAt: z.date().nullable().optional(),

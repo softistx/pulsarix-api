@@ -1,5 +1,4 @@
 import { dayIn } from "@softistx/alxia";
-import type { ModuleMongo } from "../../../config/db";
 import {
   type AfterCommit,
   runAfterCommit,
@@ -11,6 +10,7 @@ import {
   type RetryOptions,
   retryWriteConflicts,
 } from "../../../core/shared/locked";
+import { priceOf } from "../../billing/public";
 import {
   assertProjectWritable,
   type IssueDocument,
@@ -25,46 +25,15 @@ import {
   staleEntry,
   unknownMember,
 } from "../time-tracking.errors";
-import type {
-  TimeEntryDocument,
-  TimeEntrySource,
-} from "../time-tracking.model";
+import type { TimeEntryDocument } from "../time-tracking.model";
 import { entryChanges, movedChanges, noteOf } from "../time-tracking.rules";
-
-export type TimeTrackingMongo = ModuleMongo<"time-tracking">;
-
-export interface LogTimeInput {
-  date: string;
-  durationSeconds: number;
-  note?: string | null | undefined;
-  accountId?: string | null | undefined;
-}
-
-// An entry to write, once the rights over it are settled.
-export interface NewEntry {
-  accountId: string;
-  date: string;
-  durationSeconds: number;
-  note: string | null;
-  source: TimeEntrySource;
-}
-
-export interface UpdateTimeEntryInput {
-  date?: string | null | undefined;
-  durationSeconds?: number | null | undefined;
-  note?: string | null | undefined;
-  version?: number | null | undefined;
-}
-
-// Who is writing, in which organisation.
-export interface Writer {
-  viewerId: string;
-  organisationId: string;
-  timeZone: string;
-  // Holds `time:manage`: may write and correct other members' time.
-  manages: boolean;
-  isMember(accountId: string): Promise<boolean>;
-}
+import type {
+  LogTimeInput,
+  NewEntry,
+  TimeTrackingMongo,
+  UpdateTimeEntryInput,
+  Writer,
+} from "../time-tracking.types";
 
 // The time of issues: every write runs in one transaction that also writes the
 // issue's history (and, through it, tells the member time was logged for).
@@ -148,10 +117,7 @@ export class TimeTrackingService {
         filter: { issueId: from._id },
       });
       if (entries.length === 0) return to;
-      await tx.db.timeEntries.updateMany(
-        { issueId: from._id },
-        { $set: { issueId: to._id, projectId: to.projectId } },
-      );
+      await this.relocate(tx, entries, from, to);
       const seconds = entries.reduce(
         (sum, entry) => sum + entry.durationSeconds,
         0,
@@ -162,6 +128,35 @@ export class TimeTrackingService {
       );
       return to;
     });
+  }
+
+  // Puts the entries under `to`. A move to another project prices each
+  // member's again; within a project they keep their rate.
+  private async relocate(
+    tx: TimeTrackingMongo,
+    entries: TimeEntryDocument[],
+    from: IssueDocument,
+    to: IssueDocument,
+  ) {
+    const moved = { issueId: to._id, projectId: to.projectId };
+    if (from.projectId.equals(to.projectId)) {
+      await tx.db.timeEntries.updateMany(
+        { issueId: from._id },
+        { $set: moved },
+      );
+      return;
+    }
+    for (const accountId of new Set(entries.map((entry) => entry.accountId))) {
+      const price = await priceOf(
+        tx,
+        { accountId, projectId: to.projectId },
+        this.writer.currency,
+      );
+      await tx.db.timeEntries.updateMany(
+        { issueId: from._id, accountId },
+        { $set: { ...moved, ...price } },
+      );
+    }
   }
 
   // Writes one entry with its history row, inside `write`.
@@ -176,6 +171,11 @@ export class TimeTrackingService {
       projectId: issue.projectId,
       loggedBy: this.writer.viewerId,
       ...values,
+      ...(await priceOf(
+        tx,
+        { accountId: values.accountId, projectId: issue.projectId },
+        this.writer.currency,
+      )),
     });
     later.push(...(await this.journal(tx, issue, entryChanges(null, entry))));
     return entry;

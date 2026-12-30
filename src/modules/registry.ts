@@ -13,6 +13,7 @@ import type { Context } from "../http/context";
 import { activityModule } from "./activity/module";
 import { attachmentsModule } from "./attachments/module";
 import { automationsModule } from "./automations/module";
+import { billingModule } from "./billing/module";
 import { commentsModule } from "./comments/module";
 import { dashboardModule } from "./dashboard/module";
 import { fieldsModule } from "./fields/module";
@@ -53,6 +54,7 @@ const registered = [
   searchModule,
   dashboardModule,
   intakeModule,
+  billingModule,
   timeTrackingModule,
   sprintsModule,
   automationsModule,

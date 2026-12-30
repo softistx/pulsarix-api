@@ -9,7 +9,7 @@ import {
   type TimeFilter,
   type TimeViewer,
 } from "../time-tracking.search";
-import type { TimeTrackingMongo } from "./time-tracking.service";
+import type { TimeTrackingMongo } from "../time-tracking.types";
 
 export const MAX_ENTRY_PAGE = 100;
 // The most tickets one summary lists; its totals cover all of them.

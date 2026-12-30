@@ -15,6 +15,12 @@ type Organisation {
   "Whether members log time on issues; off by default."
   timeTracking: Boolean!
   """
+  Whether the tracked time is billed; off by default, and only on with
+  `timeTracking`. The rates are never here: `billingSettings` and
+  `projectBillingSettings`, for owners and admins.
+  """
+  billing: Boolean!
+  """
   The key of its logo, read at `GET /media/logos/<key>` by its members. Null
   without one.
   """
@@ -56,7 +62,8 @@ input CreateOrganisationInput {
 }
 
 """
-A field left out stays as it is. For `name`, `timeZone` and `timeTracking` null is refused (400
+A field left out stays as it is. For `name`, `timeZone`, `timeTracking`, `billing` and `currency` null is
+refused (400
 `validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
 Setting one of the two clears the other; both at once is 400
 `organisations.errors.logo-and-icon`.
@@ -64,8 +71,22 @@ Setting one of the two clears the other; both at once is 400
 input UpdateOrganisationInput {
   name: String @constraint(minLength: 1, maxLength: 200)
   timeZone: String @constraint(maxLength: 64)
-  "Turning it off refuses every time operation and keeps the entries."
+  """
+  Turning it off refuses every time operation and keeps the entries; 409
+  `organisations.errors.billing-needs-time-tracking` while `billing` is on.
+  """
   timeTracking: Boolean
+  """
+  Bills the tracked time. Turning it on needs `timeTracking` (409
+  `organisations.errors.billing-needs-time-tracking`) and a currency, given
+  here or already stored (422 `organisations.errors.billing-needs-currency`).
+  """
+  billing: Boolean
+  """
+  The currency of the billing rates, ISO 4217. It cannot change once a time
+  entry holds a rate (409 `organisations.errors.currency-locked`).
+  """
+  currency: Currency
   """
   The key `PUT /media/logos` answered, uploaded for this organisation (404
   `organisations.errors.logo-not-found` otherwise; 503

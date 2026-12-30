@@ -19,6 +19,9 @@ export const organisationsModule = defineModule({
   codes: defineCodes("organisations", [
     "too-many",
     "logo-and-icon",
+    "billing-needs-time-tracking",
+    "billing-needs-currency",
+    "currency-locked",
     "logo-not-found",
     "logo-too-large",
     "logo-unsupported-type",

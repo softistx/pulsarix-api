@@ -5,12 +5,15 @@ import type {
   CreateOrganisationInput,
   UpdateOrganisationInput,
 } from "@/generated/graphql/resolvers";
-import type { AppTenancy, CoreMongo } from "../../config/db";
+import type { AppTenancy, CoreMongo, OrganisationMongo } from "../../config/db";
 import type { JanusMembership, Viewer } from "../auth";
 import { type FieldIssue, fail, invalid } from "../shared/errors";
 import { consumeOrRefuse } from "../shared/throttle";
 import { tenancyFailure } from "../tenancy";
 import {
+  billingNeedsCurrency,
+  billingNeedsTimeTracking,
+  currencyIsLocked,
   logoAndIcon,
   logoNotFound,
   tooManyOrganisations,
@@ -25,7 +28,13 @@ import {
   timeZone,
 } from "./organisations.model";
 import { provisionOrganisation } from "./organisations.provision";
-import { organisationChanges, replacedLogo } from "./organisations.rules";
+import { currencyLocked } from "./organisations.registry";
+import {
+  billingRefusal,
+  type OrganisationChanges,
+  organisationChanges,
+  replacedLogo,
+} from "./organisations.rules";
 import type { LogoStore } from "./organisations.store";
 import { byName, slugOf } from "./organisations.utils";
 
@@ -150,15 +159,31 @@ export class OrganisationsService {
   // Changes the name, the time zone or the organisation's mark. A field left
   // out stays; null removes a mark and is refused for the others, before
   // anything is written. A replaced logo leaves the bucket.
+  private async assertBilling(
+    organisation: OrganisationDocument,
+    changes: OrganisationChanges,
+    mongo: OrganisationMongo,
+  ) {
+    const refusal = billingRefusal(organisation, changes);
+    if (refusal === "needs-time-tracking") throw billingNeedsTimeTracking();
+    if (refusal === "needs-currency") throw billingNeedsCurrency();
+    const { currency } = changes;
+    if (!currency || currency === organisation.currency) return;
+    if (await currencyLocked(mongo)) throw currencyIsLocked();
+  }
+
   async update(
     actor: string,
     organisation: OrganisationDocument,
     input: UpdateOrganisationInput,
+    // The organisation's database, asked whether its currency is locked.
+    mongo: OrganisationMongo,
   ): Promise<OrganisationDocument> {
     const { changes, issues, bothMarks } = organisationChanges(input);
     if (issues.length > 0) throw invalid(issues);
     if (bothMarks) throw logoAndIcon();
     if (Object.keys(changes).length === 0) return organisation;
+    await this.assertBilling(organisation, changes, mongo);
     const id = organisation._id.toHexString();
     const { logoKey } = changes;
     if (logoKey && logoKey !== organisation.logoKey) {

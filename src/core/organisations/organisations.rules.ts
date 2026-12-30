@@ -10,8 +10,29 @@ export interface OrganisationChanges {
   name?: string;
   timeZone?: string;
   timeTracking?: boolean;
+  billing?: boolean;
+  currency?: string;
   logoKey?: string | null;
   iconName?: string | null;
+}
+
+const currencies = new Set(Intl.supportedValuesOf("currency"));
+
+export const isCurrency = (code: string) => currencies.has(code);
+
+// Why the changes cannot be made to the billing options, or null: billing
+// stands on time tracking, and on a currency.
+export function billingRefusal(
+  before: Pick<OrganisationDocument, "billing" | "currency" | "timeTracking">,
+  changes: OrganisationChanges,
+) {
+  if (!(changes.billing ?? before.billing)) return null;
+  if (!(changes.timeTracking ?? before.timeTracking)) {
+    return "needs-time-tracking" as const;
+  }
+  return (changes.currency ?? before.currency)
+    ? null
+    : ("needs-currency" as const);
 }
 
 // Setting one mark drops the other; null removes, a field left out stays.
@@ -30,6 +51,8 @@ export function organisationChanges(input: UpdateOrganisationInput) {
     "name",
     "timeZone",
     "timeTracking",
+    "billing",
+    "currency",
   ]);
   const name = input.name?.trim();
   const zone = input.timeZone?.trim();
@@ -37,6 +60,10 @@ export function organisationChanges(input: UpdateOrganisationInput) {
     issues.push({ path: "name", code: "validation.errors.required" });
   if (zone !== undefined && !timeZone.safeParse(zone).success) {
     issues.push({ path: "timeZone", code: "validation.errors.invalid" });
+  }
+  const currency = input.currency ?? undefined;
+  if (currency !== undefined && !isCurrency(currency)) {
+    issues.push({ path: "currency", code: "validation.errors.invalid" });
   }
   const { iconName } = input;
   if (
@@ -52,6 +79,8 @@ export function organisationChanges(input: UpdateOrganisationInput) {
     ...(typeof input.timeTracking === "boolean" && {
       timeTracking: input.timeTracking,
     }),
+    ...(typeof input.billing === "boolean" && { billing: input.billing }),
+    ...(currency && { currency }),
   };
   const bothMarks =
     typeof input.logoKey === "string" && typeof iconName === "string";

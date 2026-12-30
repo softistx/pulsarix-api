@@ -7,7 +7,7 @@ import {
 } from "../../notifications/public";
 import type { RunningTimerDocument } from "../time-tracking.model";
 import { LONG_TIMER_MS } from "../time-tracking.rules";
-import type { TimeTrackingMongo } from "./time-tracking.service";
+import type { TimeTrackingMongo } from "../time-tracking.types";
 
 // Tells the owners of the timers of one organisation that have run long: once
 // per timer, claimed in the transaction that writes the notice, so a run may be

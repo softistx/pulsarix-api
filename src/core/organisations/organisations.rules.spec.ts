@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { organisationChanges, replacedLogo } from "./organisations.rules";
+import {
+  billingRefusal,
+  organisationChanges,
+  replacedLogo,
+} from "./organisations.rules";
 
 describe("organisationChanges", () => {
   test("a field left out stays", () => {
@@ -43,5 +47,38 @@ describe("replacedLogo", () => {
     expect(replacedLogo(before, { logoKey: "old" })).toBeNull();
     expect(replacedLogo(before, {})).toBeNull();
     expect(replacedLogo({ logoKey: null }, { logoKey: null })).toBeNull();
+  });
+});
+
+describe("billingRefusal", () => {
+  const off = {};
+  const on = { billing: true, timeTracking: true, currency: "EUR" };
+
+  test("billing needs time tracking and a currency", () => {
+    expect(billingRefusal(off, { billing: true })).toBe("needs-time-tracking");
+    expect(billingRefusal({ timeTracking: true }, { billing: true })).toBe(
+      "needs-currency",
+    );
+    expect(
+      billingRefusal(
+        { timeTracking: true },
+        { billing: true, currency: "EUR" },
+      ),
+    ).toBeNull();
+  });
+
+  test("time tracking stays on while billing is on", () => {
+    expect(billingRefusal(on, { timeTracking: false })).toBe(
+      "needs-time-tracking",
+    );
+    expect(
+      billingRefusal(on, { timeTracking: false, billing: false }),
+    ).toBeNull();
+    expect(billingRefusal(off, { timeTracking: false })).toBeNull();
+  });
+
+  test("a currency that is not one is refused", () => {
+    expect(organisationChanges({ currency: "ZZZ" }).issues).toHaveLength(1);
+    expect(organisationChanges({ currency: "XAF" }).issues).toEqual([]);
   });
 });
