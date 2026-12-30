@@ -13,6 +13,18 @@ export const csvText = (rows: readonly (readonly string[])[]) =>
 
 export const decimalHours = (seconds: number) => (seconds / 3600).toFixed(2);
 
+// The names of the labels `ids` holds, in the order of `labels`.
+export const labelNames = (
+  labels: readonly { id: string; name: string }[],
+  ids: readonly { toHexString(): string }[],
+) => {
+  const held = new Set(ids.map((id) => id.toHexString()));
+  return labels
+    .filter((label) => held.has(label.id))
+    .map((label) => label.name)
+    .join(", ");
+};
+
 // The name of the export: the word, then the days asked for.
 export const csvFileName = (
   word: string,

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { dbOf } from "@softistx/alxia-tenancy";
 import { ObjectId } from "mongodb";
 import { codeOf } from "~/http";
+import { CreateLabel } from "~/projects";
 import { tracked } from "~/time-entries";
 import { Csv, type CsvData } from "~/time-reports";
 import { tenancy } from "../../../config/db";
@@ -31,11 +32,28 @@ describe("the CSV export", () => {
     expect(timeCsv.content.startsWith("﻿")).toBe(true);
     const [header, row] = lines(timeCsv.content);
     expect(header).toBe(
-      '"Date","Projet","Ticket","Titre","Personne","Heures","Note","Origine"',
+      '"Date","Projet","Ticket","Titre","Étiquettes","Personne","Heures","Note","Origine"',
     );
-    expect(row).toStartWith('"2026-01-02","ABC","ABC-1","An issue",');
+    expect(row).toStartWith('"2026-01-02","ABC","ABC-1","An issue","",');
     expect(row).toEndWith(`,"1.50","'=HYPERLINK(""x"")","Saisie"`);
     expect(row).not.toContain("@");
+  });
+
+  test("names each ticket's labels, by name, in one column", async () => {
+    const { asOwner, projectId, make, log } = await tracked();
+    const label = async (name: string) =>
+      (
+        await asOwner.call<{ createLabel: { id: string } }>(CreateLabel, {
+          input: { projectId, name, colour: "#ff0000" },
+        })
+      ).createLabel.id;
+    const labelIds = [await label("urgent"), await label("Billing")];
+    await log(asOwner, await make({ labelIds }), { date: "2026-01-03" });
+    await log(asOwner, await make(), { date: "2026-01-02" });
+    const { timeCsv } = await asOwner.call<CsvData>(Csv);
+    const [, labelled, bare] = lines(timeCsv.content);
+    expect(labelled).toContain('"Work","Billing, urgent",');
+    expect(bare).toContain('"Work","",');
   });
 
   test("holds 5000 rows at most and says when it cut", async () => {

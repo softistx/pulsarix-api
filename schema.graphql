@@ -3917,7 +3917,10 @@ type Query {
   """
   sprints(projectId: ID!, states: [SprintState!]): [Sprint!]!
   textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
-  """The same entries as a CSV file."""
+  """
+  The same entries as a CSV file: date, project, ticket, title, the ticket's
+  labels, person, hours, note and source.
+  """
   timeCsv(filter: TimeFilter): TimeCsv!
   """Time entries (`time:read`, on an organisation that tracks time)."""
   timeEntries(after: String, filter: TimeFilter, first: Int = 50): TimeEntryConnection!
