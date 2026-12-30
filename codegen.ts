@@ -72,6 +72,14 @@ const config: CodegenConfig = {
           RoadmapRow:
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
           IssueLink: "@/modules/links/links.utils#IssueLinkView",
+          TimeEntry: "@/modules/time-tracking/public#TimeEntryDocument",
+          TimeEntryConnection: "@/modules/time-tracking/public#TimeEntryPage",
+          TimeSummary: "@/modules/time-tracking/public#TimeSummaryView",
+          TimeSummaryRow: "@/modules/time-tracking/public#TimeSummaryRowView",
+          TimeWeek: "@/modules/time-tracking/public#TimeWeekView",
+          Timer: "@/modules/time-tracking/public#RunningTimerDocument",
+          StoppedTimer: "@/modules/time-tracking/public#StoppedTimerView",
+          StartedTimer: "@/modules/time-tracking/public#StartedTimerView",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           Attachment:
@@ -83,7 +91,6 @@ const config: CodegenConfig = {
           ClientReportFile: "@/modules/intake/models#ClientReportFileDocument",
           ClientReportConnection: "@/modules/intake/intake.types#ReportPage",
           Dashboard: "@/modules/dashboard/services#DashboardParent",
-          TimeSpent: "@/modules/time/time.model#TimeSpentParent",
           AcceptInvitationPayload:
             "@/core/invitations/invitations.acceptance#AcceptedInvitation",
         },

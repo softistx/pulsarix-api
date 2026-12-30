@@ -12,6 +12,8 @@ type Organisation {
   until they enrol (`enrollSecondFactor`, `activateSecondFactor`).
   """
   requireSecondFactor: Boolean!
+  "Whether members log time on issues; off by default."
+  timeTracking: Boolean!
   """
   The key of its logo, read at `GET /media/logos/<key>` by its members. Null
   without one.
@@ -54,7 +56,7 @@ input CreateOrganisationInput {
 }
 
 """
-A field left out stays as it is. For `name` and `timeZone` null is refused (400
+A field left out stays as it is. For `name`, `timeZone` and `timeTracking` null is refused (400
 `validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
 Setting one of the two clears the other; both at once is 400
 `organisations.errors.logo-and-icon`.
@@ -62,6 +64,8 @@ Setting one of the two clears the other; both at once is 400
 input UpdateOrganisationInput {
   name: String @constraint(minLength: 1, maxLength: 200)
   timeZone: String @constraint(maxLength: 64)
+  "Turning it off refuses every time operation and keeps the entries."
+  timeTracking: Boolean
   """
   The key `PUT /media/logos` answered, uploaded for this organisation (404
   `organisations.errors.logo-not-found` otherwise; 503

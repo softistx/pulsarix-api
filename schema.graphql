@@ -1881,9 +1881,7 @@ type Issue {
   """How `description` is written. The API sets it; no input takes it."""
   descriptionFormat: TextFormat!
   dueDate: DateTime
-  """
-  The estimate in hours, or null. The time spent is `timeSpent` (chronix).
-  """
+  """The estimate in hours, or null. The time spent is `time`."""
   estimateHours: Float
   """
   Its custom field values: only those of fields (active or archived) that apply
@@ -1933,10 +1931,7 @@ type Issue {
   Goes up by 1 each time `title` or `description` changes. Send it back in `UpdateIssueInput.textVersion`.
   """
   textVersion: Int!
-  """
-  Time spent on the issue (chronix). Never null, never an error: see `TimeSpent.status`.
-  """
-  timeSpent: TimeSpent!
+  time: IssueTime
   title: String!
   """
   Where the transition rules let this issue go, its own status excluded, in the project's order.
@@ -2197,13 +2192,21 @@ input IssueTemplateInput {
   priority: IssuePriority
 }
 
-"""A timer started on an issue."""
-type IssueTimer {
-  startedAt: DateTime!
+"""
+The time logged on an issue, in seconds. Null on an issue when the organisation
+does not track time, or the viewer may not read it (`time:read`).
+"""
+type IssueTime {
+  """The viewer's own share of `ownSeconds`."""
+  mySeconds: Int!
+  """Logged on the issue itself, all members."""
+  ownSeconds: Int!
   """
-  On `startIssueTimer`: the seconds of the timer this one replaced (chronix saves it), null when none ran. Always null on `myRunningTimer`.
+  The estimate less `ownSeconds`: null without an estimate, 0 once exceeded.
   """
-  stoppedSeconds: Int
+  remainingSeconds: Int
+  """Logged on the issue and on every issue under it."""
+  totalSeconds: Int!
 }
 
 """
@@ -2275,23 +2278,15 @@ input LocalizedTextInput {
   language: Locale!
 }
 
-input LogIssueTimeInput {
-  """Defaults to the chronix project's setting."""
-  billable: Boolean
-  """YYYY-MM-DD, in the chronix organisation's time zone."""
-  date: String! @constraint(format: "date")
-  description: String @constraint(maxLength: 2000)
-  """60 to 86400."""
+input LogTimeInput {
+  """
+  Another member whose time this is (`time:manage`); the viewer when left out.
+  """
+  accountId: ID
+  """Not after today in the organisation's time zone."""
+  date: Date!
   durationSeconds: Int! @constraint(min: 60, max: 86400)
-}
-
-"""A time entry logged on an issue."""
-type LoggedTime {
-  billable: Boolean!
-  date: String!
-  description: String
-  durationSeconds: Int!
-  id: ID!
+  note: String @constraint(maxLength: 2000)
 }
 
 """
@@ -2425,7 +2420,7 @@ type Mutation {
   Hides the project from the default list and makes it read-only: changes to
   it, its settings and its issues are refused with 409
   `issues.errors.project-archived` (forms answer `forms.errors.project-archived`,
-  time entries `time.errors.pulsarix-project-archived`). Nothing is deleted.
+  time entries too). Nothing is deleted.
   Needs `project:manage`.
   """
   archiveProject(id: ID!): Project!
@@ -2652,6 +2647,8 @@ type Mutation {
   another one is refused with 409 `projects.errors.wrong-project`.
   """
   deleteStatus(id: ID!, projectId: ID!): ID!
+  """The entry's own member, or `time:manage`. Answers the entry's id."""
+  deleteTimeEntry(id: ID!): ID!
   """
   Removes the second factor and its recovery codes. Needs a recent proof of
   identity (403 `auth.errors.step-up-required`).
@@ -2661,6 +2658,8 @@ type Mutation {
   Brings the draft back to the published version. 409 `forms.errors.not-published`.
   """
   discardFormDraft(id: ID!): Form!
+  """Drops the timer without saving; false when none was running."""
+  discardTimer: Boolean!
   """
   A copy of a form's draft, not published nor linked. Refused as `createForm`.
   """
@@ -2705,15 +2704,6 @@ type Mutation {
   """An owner, with a recent sign-in."""
   inviteOperator(email: String! @constraint(format: "email", maxLength: 254), role: OperatorRole!): OperatorInvitation!
   """
-  Links the organisation to chronix with a link key (`chx_link_...`, made by an
-  admin in chronix). The key is checked, sealed and stored; it is never
-  returned. Needs `time:manage` (admin, owner) and a fresh session (403
-  `auth.errors.step-up-required`). 400 `time.errors.invalid-key`; 422
-  `time.errors.key-mismatch` (the key is another application's or another
-  organisation's); 503 `time.errors.unavailable`.
-  """
-  linkChronix(key: String! @constraint(minLength: 1, maxLength: 200)): TimeLink!
-  """
   Accepts a new report into an issue of the same project that already exists
   (a duplicate): no issue is made, the report follows the issue (its closing
   and reopening) and its files are released to it. Several reports may share
@@ -2733,15 +2723,9 @@ type Mutation {
   """
   linkForm(formId: ID!, projectId: ID!): ProjectForm!
   """
-  Logs time by hand on the issue. Needs `time:write`. 403
-  `time.errors.email-unverified`; 409
-  `time.errors.not-linked` or `time.errors.period-locked`; 422
-  `time.errors.project-not-mapped`; 403 `time.errors.forbidden`; 429
-  `time.errors.rate-limited`; 503 `time.errors.unavailable`.
-  The `projectId` is the project the caller works in: an issue of
-  another one is refused with 409 `time.errors.wrong-project`.
+  Refused when the organisation does not track time, on an archived project or for a future date.
   """
-  logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID!): LoggedTime!
+  logTime(input: LogTimeInput!, issueId: ID!): TimeEntry!
   """
   Marks the given notices of the viewer as read (an unknown or foreign id is
   ignored; at most 100), or every unread one when `ids` is left out. Answers how
@@ -2761,6 +2745,10 @@ type Mutation {
   project than `projectId`). Needs `issue:write`.
   """
   moveIssue(afterId: ID, beforeId: ID, id: ID!, projectId: ID!, statusId: ID!): Issue!
+  """
+  Moves all the time of an issue to another (`time:manage`). Answers the target.
+  """
+  moveIssueTime(fromIssueId: ID!, toIssueId: ID!): Issue!
   """
   Puts issues in a sprint (`sprintId` null: the backlog), after `afterId` and
   before `beforeId` (either or both left out; the end of the sprint with
@@ -2999,18 +2987,6 @@ type Mutation {
   """
   signUp(input: SignUpInput!): SignInPayload!
   """
-  Starts the viewer's timer on the issue (chronix stops and saves the one
-  running). Needs `time:write`. 403 `time.errors.email-unverified` (the
-  account's e-mail is not verified); 409 `time.errors.not-linked`; 422
-  `time.errors.project-not-mapped`; 403 `time.errors.forbidden`; 400
-  `time.errors.invalid-key` (chronix refused the stored key); 429
-  `time.errors.rate-limited`; 404 `issues.errors.not-found` (`issueId` unknown);
-  503 `time.errors.unavailable`.
-  The `projectId` is the project the caller works in: an issue of
-  another one is refused with 409 `time.errors.wrong-project`.
-  """
-  startIssueTimer(issueId: ID!, projectId: ID!): IssueTimer!
-  """
   Starts a planned sprint and snapshots its scope as `committedPoints`. Needs
   `sprint:write`. 404 `sprints.errors.not-found`; 409
   `sprints.errors.not-planned`, `sprints.errors.active-exists` (one active
@@ -3018,18 +2994,15 @@ type Mutation {
   """
   startSprint(id: ID!, input: StartSprintInput!, projectId: ID!): Sprint!
   """
-  Stops the viewer's running timer when it runs on this issue and returns the
-  entry chronix saved; null when none runs or it runs on another issue (it
-  keeps running: a stale tab never stops another issue's timer). Two chronix
-  calls, so a timer changed in between is accepted. `issueId` must exist. Needs `time:write`. Same errors as
-  `startIssueTimer` (403 `time.errors.email-unverified`, 409
-  `time.errors.not-linked`, 403 `time.errors.forbidden`, 400
-  `time.errors.invalid-key`, 429 `time.errors.rate-limited`, 404
-  `issues.errors.not-found`, 503 `time.errors.unavailable`).
-  The `projectId` is the project the caller works in: an issue of
-  another one is refused with 409 `time.errors.wrong-project`.
+  Starts a timer on the issue. One running on another issue is stopped and saved
+  in the same transaction; on the same issue nothing changes.
   """
-  stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
+  startTimer(issueId: ID!): StartedTimer!
+  """
+  Stops the timer and saves its time. Refused on an archived project: the timer
+  stays, to be stopped later or discarded.
+  """
+  stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
   """
   Records a device of the viewer's for push, for every organisation they belong
   to (each keeps its own preferences); the public key to subscribe with is
@@ -3068,10 +3041,6 @@ type Mutation {
   unarchiveCustomField(id: ID!, projectId: ID!): CustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
-  """
-  Forgets the key. Entries and references stay in chronix. Needs `time:manage` and a fresh session.
-  """
-  unlinkChronix: TimeLink!
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
@@ -3179,6 +3148,8 @@ type Mutation {
   another one is refused with 409 `projects.errors.wrong-project`.
   """
   updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID!): Status!
+  """The entry's own member, or `time:manage`."""
+  updateTimeEntry(id: ID!, input: UpdateTimeEntryInput!): TimeEntry!
   """
   Updates the signed-in account's preferred language; nothing else (the name and
   the photo are read-only here, they are changed at Clavix; not the e-mail, not
@@ -3352,6 +3323,10 @@ enum NotificationKind {
   A request arrived through a form of a project the viewer leads, or has no lead to triage it (owners and admins).
   """
   newRequest
+  """Someone logged time for the viewer on an issue."""
+  timeLogged
+  """The viewer's timer on an issue has run for 10 hours."""
+  timerRunning
   """An issue the viewer watches changed or was commented."""
   watchedChange
 }
@@ -3467,6 +3442,8 @@ type Organisation {
   suspendedAt: DateTime
   """Why the operators suspended it, when they said; null once restored."""
   suspensionReason: String
+  """Whether members log time on issues; off by default."""
+  timeTracking: Boolean!
   """An IANA time zone name, such as `Europe/Paris`; dates are shown in it."""
   timeZone: String!
   updatedAt: DateTime!
@@ -3850,6 +3827,10 @@ type Query {
   `auth.errors.unauthenticated`.
   """
   myOrganisations: [MyOrganisation!]!
+  """The viewer's running timer, readable with time tracking off."""
+  myTimer: Timer
+  """The viewer's own week holding `date`, Monday to Sunday."""
+  myWeek(date: Date!): TimeWeek!
   """
   The viewer's own notices, newest first, paged by cursor (`first` 1 to 50,
   default 20); `unread: true` keeps the unread ones. Needs organisation
@@ -3936,8 +3917,12 @@ type Query {
   """
   sprints(projectId: ID!, states: [SprintState!]): [Sprint!]!
   textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
-  """Whether the organisation is linked to chronix. Needs `time:read`."""
-  timeLink: TimeLink!
+  """The same entries as a CSV file."""
+  timeCsv(filter: TimeFilter): TimeCsv!
+  """Time entries (`time:read`, on an organisation that tracks time)."""
+  timeEntries(after: String, filter: TimeFilter, first: Int = 50): TimeEntryConnection!
+  """The same entries, grouped by ticket."""
+  timeSummary(filter: TimeFilter): TimeSummary!
   """This month's usage. Needs `organisation:manage`."""
   translationUsage: TranslationUsage!
   """
@@ -4256,6 +4241,12 @@ input StartSprintInput {
   startDate: DateTime!
 }
 
+type StartedTimer {
+  """The timer this start stopped; null when none was running elsewhere."""
+  stopped: StoppedTimer
+  timer: Timer!
+}
+
 """A step of a project's workflow."""
 type Status {
   category: StatusCategory!
@@ -4298,6 +4289,18 @@ type StepUpChallenge {
 enum StepUpVia {
   APP
   EMAIL
+}
+
+"""A timer that was running and is no more."""
+type StoppedTimer {
+  """
+  The entry saved, dated the day the timer started in the organisation's time zone.
+  """
+  entry: TimeEntry
+  issueId: ID!
+  outcome: TimerOutcome!
+  startedAt: DateTime!
+  stoppedAt: DateTime!
 }
 
 """
@@ -4364,54 +4367,152 @@ enum TextScope {
 """A time of day with its offset, such as 10:15:30Z (RFC 3339 full-time)."""
 scalar Time @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339#section-5.6")
 
-"""
-Whether the organisation tracks time through chronix. The link key is never
-returned: only whether it is linked and the chronix organisation's name.
-"""
-type TimeLink {
-  linked: Boolean!
-  """The chronix organisation, null when not linked."""
-  organisationName: String
+type TimeCsv {
+  """
+  RFC 4180 text behind a byte order mark, headers in the request's language.
+  """
+  content: String!
+  fileName: String!
+  rowCount: Int!
+  """
+  True when the filter holds more than 5000 entries: the newest are kept.
+  """
+  truncated: Boolean!
+}
+
+"""A time entry of an issue."""
+type TimeEntry {
+  """Whose time it is."""
+  accountId: ID!
+  createdAt: DateTime!
+  """A day in the organisation's time zone."""
+  date: Date!
+  durationSeconds: Int!
+  id: ID!
+  issueId: ID!
+  """Who wrote it down."""
+  loggedBy: ID!
+  note: String
+  projectId: ID!
+  source: TimeEntrySource!
+  updatedAt: DateTime!
+  version: Int!
+}
+
+"""The newest day first, then the newest written."""
+type TimeEntryConnection {
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [TimeEntry!]!
+}
+
+enum TimeEntrySource {
+  manual
+  timer
 }
 
 """
-The time spent on an issue, read from chronix. Every number is null unless
-`status` is AVAILABLE; a chronix outage is `UNAVAILABLE`, never an error.
+What a read of time entries is narrowed to; a list left out or empty narrows
+nothing. Without `time:manage` only the viewer's own entries are read, and
+naming another member is refused (403 `auth.errors.forbidden`).
 """
-type TimeSpent {
-  entryCount: Int
+input TimeFilter {
+  accountIds: [ID!] @constraint(maxItems: 100)
+  """From this day, included."""
+  from: Date
+  """These tickets only, without their sub-tickets."""
+  issueIds: [ID!] @constraint(maxItems: 100)
   """
-  The viewer's own running timer, when it runs on this issue. Null when none
-  does, when the viewer may not write time (`time:write`), when the organisation
-  is not linked, or when chronix does not answer.
+  Tickets carrying any of these labels; refused past 10 000 such tickets
+  (`time-tracking.errors.too-many-tickets`).
   """
-  myRunningTimer: IssueTimer
-  """Seconds, the viewer's own share."""
-  mySeconds: Int
-  """Whether someone's timer runs on the issue now."""
-  running: Boolean
-  status: TimeStatus!
-  """Seconds, all members."""
-  totalSeconds: Int
+  labelIds: [ID!] @constraint(maxItems: 100)
+  projectIds: [ID!] @constraint(maxItems: 100)
+  """Up to this day, included."""
+  to: Date
 }
 
-enum TimeStatus {
-  """`totalSeconds` and the rest are set."""
-  AVAILABLE
-  """
-  The viewer may not read time (`time:read`), has no verified e-mail, or is not a member of the chronix organisation.
-  """
-  FORBIDDEN
-  """
-  chronix did not answer (or refused the key): the issue works, its time is not shown.
-  """
-  UNAVAILABLE
-  """The organisation has no chronix link."""
-  UNLINKED
+type TimeSummary {
+  """By ticket, the longest first, 500 at most."""
+  rows: [TimeSummaryRow!]!
+  ticketCount: Int!
+  totalEntries: Int!
+  """The totals of the whole filter, rows left out included."""
+  totalSeconds: Int!
+  """True when `rows` does not list every ticket."""
+  truncated: Boolean!
+}
+
+type TimeSummaryRow {
+  entries: Int!
+  """Null when the ticket is gone."""
+  issue: Issue
+  issueId: ID!
+  seconds: Int!
+}
+
+type TimeWeek {
+  days: [TimeWeekDay!]!
+  """The Monday."""
+  from: Date!
+  rows: [TimeWeekRow!]!
+  """Tickets with time the week before and none in this one."""
+  suggestions: [TimeWeekSuggestion!]!
+  """The Sunday."""
+  to: Date!
+  totalSeconds: Int!
+}
+
+"""One ticket on one day: it may hold several entries."""
+type TimeWeekCell {
+  date: Date!
+  entries: [TimeEntry!]!
+  seconds: Int!
+}
+
+type TimeWeekDay {
+  date: Date!
+  seconds: Int!
+}
+
+type TimeWeekRow {
+  """The seven days, Monday first."""
+  days: [TimeWeekCell!]!
+  issue: Issue
+  issueId: ID!
+  totalSeconds: Int!
+}
+
+type TimeWeekSuggestion {
+  issue: Issue
+  issueId: ID!
 }
 
 """An IANA time zone name, such as Europe/Paris."""
 scalar TimeZone @specifiedBy(url: "https://www.iana.org/time-zones")
+
+"""
+The viewer's running timer on an issue: at most one per person in an
+organisation. The time elapsed is read from `startedAt`.
+"""
+type Timer {
+  id: ID!
+  """Null when the issue is gone."""
+  issue: Issue
+  issueId: ID!
+  startedAt: DateTime!
+}
+
+enum TimerOutcome {
+  """An entry was saved, capped at 24 hours: the timer had run longer."""
+  capped
+  """An entry of source `timer` was saved."""
+  saved
+  """Under a minute: nothing was saved."""
+  tooShort
+  """The issue is gone or its project archived: nothing was saved."""
+  unsaved
+}
 
 """
 An instant, as an integer number of milliseconds since 1970-01-01T00:00:00Z.
@@ -4535,7 +4636,7 @@ input UpdateLabelInput {
 }
 
 """
-A field left out stays as it is. For `name` and `timeZone` null is refused (400
+A field left out stays as it is. For `name`, `timeZone` and `timeTracking` null is refused (400
 `validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
 Setting one of the two clears the other; both at once is 400
 `organisations.errors.logo-and-icon`.
@@ -4550,6 +4651,8 @@ input UpdateOrganisationInput {
   """
   logoKey: String @constraint(maxLength: 200)
   name: String @constraint(minLength: 1, maxLength: 200)
+  """Turning it off refuses every time operation and keeps the entries."""
+  timeTracking: Boolean
   timeZone: String @constraint(maxLength: 64)
 }
 
@@ -4593,6 +4696,17 @@ input UpdateStatusInput {
   When only the category changes and the status still wears the old category's default, it follows the new category's.
   """
   publicState: PublicState
+}
+
+"""A field left out stays; a blank or null `note` clears it."""
+input UpdateTimeEntryInput {
+  date: Date
+  durationSeconds: Int @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  """
+  The version read: refused with `time-tracking.errors.stale-version` if it moved.
+  """
+  version: Int
 }
 
 input UpdateViewerInput {

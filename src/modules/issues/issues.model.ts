@@ -80,7 +80,7 @@ export const issues = defineCollection({
     parentId: objectId().nullable().default(null),
     startDate: z.date().nullable().default(null),
     dueDate: z.date().nullable().default(null),
-    // The estimate in hours (time tracking, P1); the time spent is chronix's.
+    // The estimate in hours; the time spent is the time entries' (time-tracking).
     estimateHours: z.number().min(0).max(100_000).nullable().default(null),
     // Story points (plan §20.5): Fibonacci 1 to 21 (`pointScale`), on a Story,
     // a Task or a Bug only; null is none. Issues stored before lack it.

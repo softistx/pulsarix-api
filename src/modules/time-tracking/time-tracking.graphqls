@@ -1,0 +1,238 @@
+"""
+The time logged on an issue, in seconds. Null on an issue when the organisation
+does not track time, or the viewer may not read it (`time:read`).
+"""
+type IssueTime {
+  "Logged on the issue itself, all members."
+  ownSeconds: Int!
+  "Logged on the issue and on every issue under it."
+  totalSeconds: Int!
+  "The viewer's own share of `ownSeconds`."
+  mySeconds: Int!
+  "The estimate less `ownSeconds`: null without an estimate, 0 once exceeded."
+  remainingSeconds: Int
+}
+
+extend type Issue {
+  time: IssueTime
+}
+
+enum TimeEntrySource {
+  manual
+  timer
+}
+
+"A time entry of an issue."
+type TimeEntry {
+  id: ID!
+  issueId: ID!
+  projectId: ID!
+  "Whose time it is."
+  accountId: ID!
+  "Who wrote it down."
+  loggedBy: ID!
+  "A day in the organisation's time zone."
+  date: Date!
+  durationSeconds: Int!
+  note: String
+  source: TimeEntrySource!
+  version: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input LogTimeInput {
+  "Not after today in the organisation's time zone."
+  date: Date!
+  durationSeconds: Int! @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  "Another member whose time this is (`time:manage`); the viewer when left out."
+  accountId: ID
+}
+
+"A field left out stays; a blank or null `note` clears it."
+input UpdateTimeEntryInput {
+  date: Date
+  durationSeconds: Int @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  "The version read: refused with `time-tracking.errors.stale-version` if it moved."
+  version: Int
+}
+
+extend type Mutation {
+  "Refused when the organisation does not track time, on an archived project or for a future date."
+  logTime(issueId: ID!, input: LogTimeInput!): TimeEntry!
+  "The entry's own member, or `time:manage`."
+  updateTimeEntry(id: ID!, input: UpdateTimeEntryInput!): TimeEntry!
+  "The entry's own member, or `time:manage`. Answers the entry's id."
+  deleteTimeEntry(id: ID!): ID!
+  "Moves all the time of an issue to another (`time:manage`). Answers the target."
+  moveIssueTime(fromIssueId: ID!, toIssueId: ID!): Issue!
+}
+
+"""
+The viewer's running timer on an issue: at most one per person in an
+organisation. The time elapsed is read from `startedAt`.
+"""
+type Timer {
+  id: ID!
+  issueId: ID!
+  "Null when the issue is gone."
+  issue: Issue
+  startedAt: DateTime!
+}
+
+enum TimerOutcome {
+  "An entry of source `timer` was saved."
+  saved
+  "An entry was saved, capped at 24 hours: the timer had run longer."
+  capped
+  "Under a minute: nothing was saved."
+  tooShort
+  "The issue is gone or its project archived: nothing was saved."
+  unsaved
+}
+
+"A timer that was running and is no more."
+type StoppedTimer {
+  issueId: ID!
+  startedAt: DateTime!
+  stoppedAt: DateTime!
+  outcome: TimerOutcome!
+  "The entry saved, dated the day the timer started in the organisation's time zone."
+  entry: TimeEntry
+}
+
+type StartedTimer {
+  timer: Timer!
+  "The timer this start stopped; null when none was running elsewhere."
+  stopped: StoppedTimer
+}
+
+extend type Query {
+  "The viewer's running timer, readable with time tracking off."
+  myTimer: Timer
+}
+
+extend type Mutation {
+  """
+  Starts a timer on the issue. One running on another issue is stopped and saved
+  in the same transaction; on the same issue nothing changes.
+  """
+  startTimer(issueId: ID!): StartedTimer!
+  """
+  Stops the timer and saves its time. Refused on an archived project: the timer
+  stays, to be stopped later or discarded.
+  """
+  stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
+  "Drops the timer without saving; false when none was running."
+  discardTimer: Boolean!
+}
+
+"""
+What a read of time entries is narrowed to; a list left out or empty narrows
+nothing. Without `time:manage` only the viewer's own entries are read, and
+naming another member is refused (403 `auth.errors.forbidden`).
+"""
+input TimeFilter {
+  projectIds: [ID!] @constraint(maxItems: 100)
+  accountIds: [ID!] @constraint(maxItems: 100)
+  "These tickets only, without their sub-tickets."
+  issueIds: [ID!] @constraint(maxItems: 100)
+  "From this day, included."
+  from: Date
+  "Up to this day, included."
+  to: Date
+  """
+  Tickets carrying any of these labels; refused past 10 000 such tickets
+  (`time-tracking.errors.too-many-tickets`).
+  """
+  labelIds: [ID!] @constraint(maxItems: 100)
+}
+
+"The newest day first, then the newest written."
+type TimeEntryConnection {
+  nodes: [TimeEntry!]!
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type TimeSummaryRow {
+  issueId: ID!
+  "Null when the ticket is gone."
+  issue: Issue
+  seconds: Int!
+  entries: Int!
+}
+
+type TimeSummary {
+  "By ticket, the longest first, 500 at most."
+  rows: [TimeSummaryRow!]!
+  "The totals of the whole filter, rows left out included."
+  totalSeconds: Int!
+  totalEntries: Int!
+  ticketCount: Int!
+  "True when `rows` does not list every ticket."
+  truncated: Boolean!
+}
+
+type TimeWeekDay {
+  date: Date!
+  seconds: Int!
+}
+
+"One ticket on one day: it may hold several entries."
+type TimeWeekCell {
+  date: Date!
+  seconds: Int!
+  entries: [TimeEntry!]!
+}
+
+type TimeWeekRow {
+  issueId: ID!
+  issue: Issue
+  totalSeconds: Int!
+  "The seven days, Monday first."
+  days: [TimeWeekCell!]!
+}
+
+type TimeWeekSuggestion {
+  issueId: ID!
+  issue: Issue
+}
+
+type TimeWeek {
+  "The Monday."
+  from: Date!
+  "The Sunday."
+  to: Date!
+  days: [TimeWeekDay!]!
+  totalSeconds: Int!
+  rows: [TimeWeekRow!]!
+  "Tickets with time the week before and none in this one."
+  suggestions: [TimeWeekSuggestion!]!
+}
+
+type TimeCsv {
+  fileName: String!
+  "RFC 4180 text behind a byte order mark, headers in the request's language."
+  content: String!
+  rowCount: Int!
+  "True when the filter holds more than 5000 entries: the newest are kept."
+  truncated: Boolean!
+}
+
+extend type Query {
+  "Time entries (`time:read`, on an organisation that tracks time)."
+  timeEntries(
+    filter: TimeFilter
+    first: Int = 50
+    after: String
+  ): TimeEntryConnection!
+  "The same entries, grouped by ticket."
+  timeSummary(filter: TimeFilter): TimeSummary!
+  "The viewer's own week holding `date`, Monday to Sunday."
+  myWeek(date: Date!): TimeWeek!
+  "The same entries as a CSV file."
+  timeCsv(filter: TimeFilter): TimeCsv!
+}

@@ -49,6 +49,7 @@ export const organisations: Resolvers = {
     id: (organisation) => organisation.id,
     requireSecondFactor: (organisation) =>
       organisation.requireSecondFactor ?? false,
+    timeTracking: (organisation) => organisation.timeTracking ?? false,
     // The viewer's role in THIS organisation, never the request's scope.
     viewerPermissions: async (organisation, _, ctx) => [
       ...ctx.access.permissionsOf(await ctx.memberships.in(organisation.id)),

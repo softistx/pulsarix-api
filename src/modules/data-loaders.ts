@@ -10,8 +10,7 @@ import { issuesLoaders } from "./issues/issues.data-loader";
 import { linksLoaders } from "./links/links.data-loader";
 import { projectsLoaders } from "./projects/projects.data-loader";
 import { sprintsLoaders } from "./sprints/sprints.data-loader";
-import { scoped as timeScoped } from "./time/public";
-import { timeLoaders } from "./time/time.data-loader";
+import { timeTrackingLoaders } from "./time-tracking/time-tracking.data-loader";
 import { workflowLoaders } from "./workflow/workflow.data-loader";
 
 // THE per-request loaders of the modules (DataLoader): built on first use for
@@ -76,16 +75,11 @@ function build(ctx: Context) {
         return { core, organisationId: tenant._id };
       },
     ),
-    time: timeLoaders({
-      totals: async () =>
-        (await can(ctx, "time:read"))
-          ? (await timeScoped(ctx, "time:read")).totals
-          : null,
-      timer: async () => {
-        if (!(await can(ctx, "time:write"))) return null;
-        const { tracking } = await timeScoped(ctx, "time:write");
-        return () => tracking.runningTimer();
-      },
+    timeTracking: timeTrackingLoaders(async () => {
+      if (!(await can(ctx, "time:read"))) return null;
+      const { mongo, tenant } = await requirePermission(ctx, "time:read");
+      if (!tenant.timeTracking) return null;
+      return { mongo, viewerId: requireViewer(ctx).id };
     }),
   };
 }

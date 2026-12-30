@@ -12,7 +12,6 @@ import { createAuth, janusViewer } from "../src/core/auth";
 import type { Media } from "../src/modules/attachments/attachments.store";
 import type { TranslationSetup } from "../src/modules/forms/public";
 import type { PublicIntake } from "../src/modules/intake/services";
-import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
 import { linksIn, uiOrigin } from "./auth-links";
 import { type ClavixChange, clavixOver } from "./clavix-viewer";
 import { type Http, http } from "./http";
@@ -36,7 +35,6 @@ export function authApp(
     intake?: PublicIntake;
     magicLink?: boolean;
     limits?: AppOptions["limits"];
-    chronix?: ChronixLinkFactory;
     translation?: TranslationSetup;
     // The viewer as a Clavix resource reads it, each changing janus's: once
     // per request (`opened`), then by a stream's check (`reread`).
@@ -71,7 +69,6 @@ export function authApp(
     ...("media" in options && { media: options.media }),
     ...(options.intake && { intake: options.intake }),
     ...("limits" in options && { limits: options.limits }),
-    ...(options.chronix && { chronix: options.chronix }),
     ...(options.translation && { translation: options.translation }),
   });
   return {

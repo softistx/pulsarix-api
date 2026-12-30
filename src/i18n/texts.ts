@@ -8,6 +8,7 @@ import { noticesTexts } from "./texts.notices";
 import { platformTexts } from "./texts.platform";
 import { projectsTexts } from "./texts.projects";
 import { sprintsTexts } from "./texts.sprints";
+import { timeTrackingTexts } from "./texts.time-tracking";
 import { workflowTexts } from "./texts.workflow";
 
 // The text of every error code in each language (ICU messages, interpolating
@@ -26,6 +27,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...sprintsTexts.en,
     ...platformTexts.en,
     ...workflowTexts.en,
+    ...timeTrackingTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
     "auth.errors.unauthenticated": "Sign in to continue.",
@@ -65,33 +67,6 @@ export const texts: Record<string, Record<string, string>> = {
     "validation.errors.too-long":
       "At most {max, plural, one {# character} other {# characters}} are allowed.",
     "validation.errors.out-of-range": "This value is out of range.",
-    "time.errors.not-linked":
-      "This organisation is not linked to chronix: an admin links it first.",
-    "time.errors.invalid-key": "chronix refused this link key.",
-    "time.errors.unavailable":
-      "Time tracking is unavailable right now. Try again in a moment.",
-    "time.errors.forbidden":
-      "You may not track time in the linked chronix organisation.",
-    "time.errors.email-unverified":
-      "Your e-mail address is not verified, so time tracking is unavailable. Verify it first, for example by resetting your password.",
-    "time.errors.key-mismatch":
-      "This chronix key was not made for this organisation of Pulsarix. Create a link key for it in chronix.",
-    "time.errors.project-not-mapped":
-      "This issue's project is not mapped to a chronix project yet.",
-    "time.errors.period-locked": "This date is in a locked chronix period.",
-    "time.errors.pulsarix-project-archived":
-      "This issue's project is archived: no timer can start and no time can be logged on it.",
-    "time.errors.project-archived":
-      "The chronix project of this issue's project is archived.",
-    "time.errors.project-mapped":
-      "This chronix project is already mapped to another project.",
-    "time.errors.archived":
-      "The project or task of this entry was archived in chronix.",
-    "time.errors.catalogue-project-not-found":
-      "This chronix project does not exist.",
-    "time.errors.rate-limited":
-      "Too many time entries: try again in {retryAfter} seconds.",
-    "time.errors.wrong-project": "This issue belongs to another project.",
     "comments.errors.not-found": "This comment does not exist.",
     "comments.errors.wrong-project": "This issue belongs to another project.",
     "comments.errors.not-yours":
@@ -152,6 +127,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...sprintsTexts.fr,
     ...platformTexts.fr,
     ...workflowTexts.fr,
+    ...timeTrackingTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",
     "auth.errors.unauthenticated": "Connectez-vous pour continuer.",
@@ -192,34 +168,6 @@ export const texts: Record<string, Record<string, string>> = {
     "validation.errors.too-long":
       "{max, plural, one {# caractère} other {# caractères}} au maximum.",
     "validation.errors.out-of-range": "Cette valeur est hors limites.",
-    "time.errors.not-linked":
-      "Cette organisation n'est pas reliée à chronix : un administrateur doit d'abord la relier.",
-    "time.errors.invalid-key": "chronix a refusé cette clé de liaison.",
-    "time.errors.unavailable":
-      "Le suivi du temps est indisponible pour le moment. Réessayez dans un instant.",
-    "time.errors.forbidden":
-      "Vous ne pouvez pas saisir de temps dans l'organisation chronix reliée.",
-    "time.errors.email-unverified":
-      "Votre adresse e-mail n'est pas vérifiée : le suivi du temps est indisponible. Vérifiez-la d'abord, par exemple en réinitialisant votre mot de passe.",
-    "time.errors.key-mismatch":
-      "Cette clé chronix n'a pas été créée pour cette organisation de Pulsarix. Créez-en une pour elle dans chronix.",
-    "time.errors.project-not-mapped":
-      "Le projet de ce ticket n'est pas encore associé à un projet chronix.",
-    "time.errors.period-locked":
-      "Cette date appartient à une période chronix verrouillée.",
-    "time.errors.pulsarix-project-archived":
-      "Le projet de ce ticket est archivé : aucun minuteur ne peut démarrer et aucun temps ne peut y être saisi.",
-    "time.errors.project-archived":
-      "Le projet chronix associé au projet de ce ticket est archivé.",
-    "time.errors.project-mapped":
-      "Ce projet chronix est déjà associé à un autre projet.",
-    "time.errors.archived":
-      "Le projet ou la tâche de cette saisie a été archivé dans chronix.",
-    "time.errors.catalogue-project-not-found":
-      "Ce projet chronix n'existe pas.",
-    "time.errors.rate-limited":
-      "Trop de saisies de temps : réessayez dans {retryAfter} secondes.",
-    "time.errors.wrong-project": "Ce ticket appartient à un autre projet.",
     "comments.errors.not-found": "Ce commentaire n'existe pas.",
     "comments.errors.wrong-project": "Ce ticket appartient à un autre projet.",
     "comments.errors.not-yours":

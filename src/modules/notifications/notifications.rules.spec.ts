@@ -77,6 +77,23 @@ describe("who is told of an event", () => {
     });
   });
 
+  test("time logged for someone else tells that member, and no watcher", () => {
+    const changes = [
+      { field: "time", from: null, to: "2026-01-05 600s" },
+      { field: "timeAccountId", from: null, to: "a" },
+    ];
+    expect(of({ verb: "updated", changes, watcherIds: ["w"] })).toEqual({
+      a: "timeLogged",
+    });
+    expect(
+      of({
+        verb: "updated",
+        changes: [{ field: "time", from: "x", to: null }],
+        watcherIds: ["w"],
+      }),
+    ).toEqual({});
+  });
+
   test("unassigning tells nobody they were assigned", () => {
     expect(
       of({
