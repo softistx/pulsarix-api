@@ -253,7 +253,9 @@ export function createApp(options: AppOptions = {}) {
       // forwards this one path to the API (deploy/docker-compose.yaml).
       .plugin((group) =>
         webhookSecret.secret || webhookSecret.secretFile
-          ? group.plugin(clavixWebhookPlugin(auth, webhookSecret, profiles))
+          ? group.plugin(
+              clavixWebhookPlugin(auth, webhookSecret, profiles, machine),
+            )
           : group,
       )
       // The widget's endpoint and the tracking page's: the one unauthenticated

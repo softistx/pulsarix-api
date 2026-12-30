@@ -22,6 +22,8 @@ Clavix's access tokens; janus stays for the accounts and the organisation member
   case-folded, read at first sight), and `emailVerified` is the janus flag, turned on from the
   machine read's `emailVerified` only when Clavix's address equals the janus one (an unverified
   account is re-read at most once a minute; a Clavix outage leaves it unverified, never a 503).
+  When that re-read finds another, verified address, the account takes it. A verified account is
+  not re-read: a changed address reaches it through `user.emailChanged` (below).
 - The live stream re-checks the token every 30 s (`streamViewer`); a revoked sign-in ends it.
 
 ## Invitations
@@ -35,7 +37,14 @@ Clavix's access tokens; janus stays for the accounts and the organisation member
 `POST /webhooks/clavix` (Standard Webhooks, signed) exists once `CLAVIX_WEBHOOK_SECRET_FILE` is
 set; the UI host forwards that path to the API (Traefik). `user.disabled` and `user.deleted`
 deactivate the local account, `user.enabled` reactivates it. A deleted user's data is never erased
-by an event.
+by an event. `user.profileUpdated`, `user.avatarChanged` and `user.avatarRemoved` only drop the
+cached profile.
+
+`user.emailChanged` carries no address: the account is read with the machine client, and takes the
+new address once Clavix says it is verified, so an invitation sent to it can be accepted. An
+address held by another account is left to it (a warning with the `sub`, never the address); a
+Clavix outage answers 500, so Clavix sends the event again. The Clavix webhook endpoint must be
+subscribed to the event: a verified account follows no other way.
 
 ## Environment
 

@@ -1,8 +1,9 @@
-import type { Recipient } from "@softistx/notify";
+import { NotifyError, type Recipient } from "@softistx/notify";
 import type { ObjectId } from "mongodb";
 import type { CoreMongo } from "../../../config/db";
 import { realtime } from "../../../config/redis";
 import { runAfterCommit } from "../../../core/shared/after-commit";
+import { boundDelivery } from "../notifications.delivery";
 import { stillMembers } from "../notifications.members";
 import type { NotificationDocument } from "../notifications.model";
 import { inCall, noticeCentre } from "../notifications.notices";
@@ -48,13 +49,24 @@ async function deliver(
   row: NotificationDocument,
 ) {
   await core.db.notifyNotices.raw.deleteMany({ _id: row.id });
-  await inCall({ id: row.id, at: row.createdAt }, () =>
-    noticeCentre(core).notify(recipient, {
-      type: row.kind,
-      ref: row.id,
-      data: noticeData(row),
-    }),
-  );
+  try {
+    await inCall({ id: row.id, at: row.createdAt }, () =>
+      noticeCentre(core).notify(recipient, {
+        type: row.kind,
+        ref: row.id,
+        data: noticeData(row),
+      }),
+    );
+  } catch (error) {
+    // The notice is stored and some of its jobs were not queued: those are
+    // queued again. Should that fail too, the sweep takes the row up later.
+    if (!(error instanceof NotifyError && error.code === "enqueue-failed")) {
+      throw error;
+    }
+    for (const job of error.failedJobs ?? []) {
+      await boundDelivery().dispatcher.enqueue(job);
+    }
+  }
 }
 
 // Read before its notice existed ("mark all"): the notice says so too. Then
