@@ -34,13 +34,7 @@ registerIssueChange(async (mongo, { verb, issue, changes }) => {
 // The time logged on issues, and who may read, log and manage it.
 export const timeTrackingModule = defineModule({
   name: "time-tracking",
-  dependsOn: [
-    "access",
-    "organisations",
-    "projects",
-    "issues",
-    "notifications",
-  ],
+  dependsOn: ["access", "organisations", "projects", "issues", "notifications"],
   collections: { timeEntries, runningTimers },
   typeDefs: [timeTrackingTypeDefs],
   resolvers: timeTrackingResolvers as never,
