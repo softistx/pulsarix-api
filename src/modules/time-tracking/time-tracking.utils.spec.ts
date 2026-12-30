@@ -4,6 +4,7 @@ import {
   csvFileName,
   csvText,
   decimalHours,
+  labelNames,
 } from "./time-tracking.utils";
 
 describe("CSV", () => {
@@ -30,5 +31,23 @@ describe("CSV", () => {
       "temps-2026-12-01.csv",
     );
     expect(csvFileName("time", null, undefined)).toBe("time.csv");
+  });
+});
+
+describe("labelNames", () => {
+  const labels = [
+    { id: "a", name: "Billing" },
+    { id: "b", name: "Design" },
+    { id: "c", name: "urgent" },
+  ];
+  const id = (hex: string) => ({ toHexString: () => hex });
+
+  test("joins the names a ticket holds, in the order of the labels", () => {
+    expect(labelNames(labels, [id("c"), id("a")])).toBe("Billing, urgent");
+  });
+
+  test("is empty with no label, or one that no longer exists", () => {
+    expect(labelNames(labels, [])).toBe("");
+    expect(labelNames(labels, [id("z")])).toBe("");
   });
 });

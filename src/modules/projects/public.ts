@@ -24,6 +24,7 @@ export {
   templateType,
 } from "./projects.model";
 export {
+  labelsByIds,
   type ProjectReads,
   projectExists,
   statusesOfProject,

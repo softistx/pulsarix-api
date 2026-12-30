@@ -233,6 +233,9 @@ extend type Query {
   timeSummary(filter: TimeFilter): TimeSummary!
   "The viewer's own week holding `date`, Monday to Sunday."
   myWeek(date: Date!): TimeWeek!
-  "The same entries as a CSV file."
+  """
+  The same entries as a CSV file: date, project, ticket, title, the ticket's
+  labels, person, hours, note and source.
+  """
   timeCsv(filter: TimeFilter): TimeCsv!
 }

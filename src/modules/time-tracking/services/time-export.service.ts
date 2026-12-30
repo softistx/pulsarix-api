@@ -1,12 +1,18 @@
 import { say } from "../../../i18n/say";
 import { issuesByIds, splitIssueKey } from "../../issues/public";
+import { labelsByIds } from "../../projects/public";
 import type { TimeEntryDocument } from "../time-tracking.model";
 import {
   entryMatch,
   type TimeFilter,
   type TimeViewer,
 } from "../time-tracking.search";
-import { csvFileName, csvText, decimalHours } from "../time-tracking.utils";
+import {
+  csvFileName,
+  csvText,
+  decimalHours,
+  labelNames,
+} from "../time-tracking.utils";
 import type { TimeTrackingMongo } from "./time-tracking.service";
 
 // The most entries one file holds: the newest are kept.
@@ -27,6 +33,7 @@ const COLUMNS = [
   "project",
   "ticket",
   "title",
+  "labels",
   "person",
   "hours",
   "note",
@@ -72,6 +79,10 @@ export class TimeExportService {
     );
     const found = await issuesByIds(this.mongo, [...issueIds.values()]);
     const issues = new Map(found.map((issue) => [issue.id, issue]));
+    const labels = await labelsByIds(
+      this.mongo,
+      found.flatMap((issue) => issue.labelIds),
+    );
     const names = await this.namesOf([
       ...new Set(entries.map((entry) => entry.accountId)),
     ]);
@@ -83,6 +94,7 @@ export class TimeExportService {
         splitIssueKey(key)?.projectKey ?? "",
         key,
         issue?.title ?? "",
+        labelNames(labels, issue?.labelIds ?? []),
         names.get(entry.accountId) || someone,
         decimalHours(entry.durationSeconds),
         entry.note ?? "",
