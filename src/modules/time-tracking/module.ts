@@ -56,5 +56,6 @@ export const timeTrackingModule = defineModule({
     "same-issue",
     "stale-version",
     "no-timer",
+    "too-many-tickets",
   ]),
 });

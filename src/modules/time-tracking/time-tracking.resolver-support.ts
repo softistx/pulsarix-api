@@ -7,6 +7,8 @@ import {
 } from "../../core/access";
 import type { Context } from "../../http/context";
 import {
+  TimeExportService,
+  TimeReportsService,
   TimerService,
   type TimeTrackingMongo,
   TimeTrackingService,
@@ -44,4 +46,33 @@ export async function scoped(ctx: Context) {
 // timer is never stuck behind a lost right or the option switched off.
 export async function ownTimer(ctx: Context) {
   return (await services(ctx, await requireMember(ctx))).timer;
+}
+
+// The names people show: their live profile's, else their account's.
+const namesOf = (ctx: Context) => async (accountIds: string[]) => {
+  const [accounts, profiles] = await Promise.all([
+    ctx.services.accountsOf(accountIds),
+    ctx.profiles.profiles(accountIds),
+  ]);
+  return new Map(
+    accounts.map((account) => [
+      account.id,
+      profiles.get(account.id)?.name || account.name,
+    ]),
+  );
+};
+
+// What reads logged time: `time:read` on an organisation that tracks it. What
+// each viewer sees of it is `entryMatch`'s to settle.
+export async function reading(ctx: Context) {
+  const { mongo, tenant } = await requirePermission(ctx, "time:read");
+  if (!tenant.timeTracking) throw trackingDisabled();
+  const viewer = {
+    viewerId: requireViewer(ctx).id,
+    manages: await can(ctx, "time:manage"),
+  };
+  return {
+    reports: new TimeReportsService(mongo, viewer),
+    exports: new TimeExportService(mongo, viewer, namesOf(ctx)),
+  };
 }

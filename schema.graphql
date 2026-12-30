@@ -3911,6 +3911,8 @@ type Query {
   myOrganisations: [MyOrganisation!]!
   """The viewer's running timer, readable with time tracking off."""
   myTimer: Timer
+  """The viewer's own week holding `date`, Monday to Sunday."""
+  myWeek(date: Date!): TimeWeek!
   """
   The viewer's own notices, newest first, paged by cursor (`first` 1 to 50,
   default 20); `unread: true` keeps the unread ones. Needs organisation
@@ -3997,8 +3999,14 @@ type Query {
   """
   sprints(projectId: ID!, states: [SprintState!]): [Sprint!]!
   textCatalogue(language: Locale!, scope: TextScope!): TextCatalogue!
+  """The same entries as a CSV file."""
+  timeCsv(filter: TimeFilter): TimeCsv!
+  """Time entries (`time:read`, on an organisation that tracks time)."""
+  timeEntries(after: String, filter: TimeFilter, first: Int = 50): TimeEntryConnection!
   """Whether the organisation is linked to chronix. Needs `time:read`."""
   timeLink: TimeLink!
+  """The same entries, grouped by ticket."""
+  timeSummary(filter: TimeFilter): TimeSummary!
   """This month's usage. Needs `organisation:manage`."""
   translationUsage: TranslationUsage!
   """
@@ -4443,6 +4451,19 @@ enum TextScope {
 """A time of day with its offset, such as 10:15:30Z (RFC 3339 full-time)."""
 scalar Time @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339#section-5.6")
 
+type TimeCsv {
+  """
+  RFC 4180 text behind a byte order mark, headers in the request's language.
+  """
+  content: String!
+  fileName: String!
+  rowCount: Int!
+  """
+  True when the filter holds more than 5000 entries: the newest are kept.
+  """
+  truncated: Boolean!
+}
+
 """A time entry of an issue."""
 type TimeEntry {
   """Whose time it is."""
@@ -4462,9 +4483,35 @@ type TimeEntry {
   version: Int!
 }
 
+"""The newest day first, then the newest written."""
+type TimeEntryConnection {
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [TimeEntry!]!
+}
+
 enum TimeEntrySource {
   manual
   timer
+}
+
+"""
+What a read of time entries is narrowed to; a list left out or empty narrows
+nothing. Without `time:manage` only the viewer's own entries are read, and
+naming another member is refused (403 `auth.errors.forbidden`).
+"""
+input TimeFilter {
+  accountIds: [ID!] @constraint(maxItems: 100)
+  """From this day, included."""
+  from: Date
+  """
+  Tickets carrying any of these labels; refused past 10 000 such tickets
+  (`time-tracking.errors.too-many-tickets`).
+  """
+  labelIds: [ID!] @constraint(maxItems: 100)
+  projectIds: [ID!] @constraint(maxItems: 100)
+  """Up to this day, included."""
+  to: Date
 }
 
 """
@@ -4511,6 +4558,62 @@ enum TimeStatus {
   UNAVAILABLE
   """The organisation has no chronix link."""
   UNLINKED
+}
+
+type TimeSummary {
+  """By ticket, the longest first, 500 at most."""
+  rows: [TimeSummaryRow!]!
+  ticketCount: Int!
+  totalEntries: Int!
+  """The totals of the whole filter, rows left out included."""
+  totalSeconds: Int!
+  """True when `rows` does not list every ticket."""
+  truncated: Boolean!
+}
+
+type TimeSummaryRow {
+  entries: Int!
+  """Null when the ticket is gone."""
+  issue: Issue
+  issueId: ID!
+  seconds: Int!
+}
+
+type TimeWeek {
+  days: [TimeWeekDay!]!
+  """The Monday."""
+  from: Date!
+  rows: [TimeWeekRow!]!
+  """Tickets with time the week before and none in this one."""
+  suggestions: [TimeWeekSuggestion!]!
+  """The Sunday."""
+  to: Date!
+  totalSeconds: Int!
+}
+
+"""One ticket on one day: it may hold several entries."""
+type TimeWeekCell {
+  date: Date!
+  entries: [TimeEntry!]!
+  seconds: Int!
+}
+
+type TimeWeekDay {
+  date: Date!
+  seconds: Int!
+}
+
+type TimeWeekRow {
+  """The seven days, Monday first."""
+  days: [TimeWeekCell!]!
+  issue: Issue
+  issueId: ID!
+  totalSeconds: Int!
+}
+
+type TimeWeekSuggestion {
+  issue: Issue
+  issueId: ID!
 }
 
 """An IANA time zone name, such as Europe/Paris."""

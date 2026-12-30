@@ -39,3 +39,7 @@ export const notYourTime = () =>
 
 export const noTimer = () =>
   fail("time-tracking.errors.no-timer", { status: 404 });
+
+// The label filter matches more tickets than one query takes.
+export const tooManyTickets = () =>
+  fail("time-tracking.errors.too-many-tickets", { status: 409 });

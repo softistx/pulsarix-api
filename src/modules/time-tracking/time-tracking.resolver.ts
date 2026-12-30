@@ -1,12 +1,25 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { can, requireViewer } from "../../core/access";
+import type { Context } from "../../http/context";
+import { localeOfRequest } from "../../i18n/locale";
 import { dataLoaders } from "../data-loaders";
-import { ownTimer, scoped } from "./time-tracking.resolver-support";
+import { ownTimer, reading, scoped } from "./time-tracking.resolver-support";
 import { redactedChanges, remainingSeconds } from "./time-tracking.rules";
+
+// The ticket of a row of a report, batched.
+const issueOfRow = (row: { issueId: string }, _: unknown, ctx: Context) =>
+  dataLoaders(ctx).issues.byId.load(row.issueId);
 
 export const timeTrackingResolvers: Resolvers = {
   Query: {
     myTimer: async (_, __, ctx) => (await ownTimer(ctx)).mine(),
+    timeEntries: async (_, args, ctx) =>
+      (await reading(ctx)).reports.list(args),
+    timeSummary: async (_, { filter }, ctx) =>
+      (await reading(ctx)).reports.summary(filter),
+    myWeek: async (_, { date }, ctx) => (await reading(ctx)).reports.week(date),
+    timeCsv: async (_, { filter }, ctx) =>
+      (await reading(ctx)).exports.csv(filter, localeOfRequest()),
   },
   Mutation: {
     startTimer: async (_, { issueId }, ctx) =>
@@ -29,6 +42,9 @@ export const timeTrackingResolvers: Resolvers = {
     issue: (timer, _, ctx) =>
       dataLoaders(ctx).issues.byId.load(timer.issueId.toHexString()),
   },
+  TimeSummaryRow: { issue: issueOfRow },
+  TimeWeekRow: { issue: issueOfRow },
+  TimeWeekSuggestion: { issue: issueOfRow },
   TimeEntry: {
     id: (entry) => entry.id,
     issueId: (entry) => entry.issueId.toHexString(),

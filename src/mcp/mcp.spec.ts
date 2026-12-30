@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { protectedResource } from "@softistx/janus-oauth";
 import { authApp, ownerWithOrganisation } from "~/auth";
+import { today, tracked } from "~/time-entries";
 import { createApp } from "../app";
 import { janusViewer } from "../core/auth";
 import { type McpAuth, scopesOf } from "./mcp.clavix";
@@ -202,5 +203,27 @@ describe("/mcp", () => {
     );
     expect(response.status).toBe(200);
     expect(await textOf(response)).toContain("ZZZ");
+  });
+
+  test("logs and reads time with the native operations, by scope", async () => {
+    const { owner, organisation, issue } = await tracked();
+    const target = `/mcp?organization=${organisation.id}`;
+    const mine = { authorization: `Bearer ${owner.token}` };
+    const log = call("graphql_mutate", {
+      query: `mutation { logTime(issueId: "${issue.id}", input: { date: "${today()}", durationSeconds: 600 }) { durationSeconds } }`,
+    });
+    const refused = await post(
+      log,
+      { ...mine, "x-spec-scopes": "mcp:read" },
+      target,
+    );
+    expect(refused.status).toBe(403);
+    expect(await textOf(await post(log, mine, target))).toContain("600");
+    const read = await post(
+      call("graphql_query", { query: "{ timeSummary { totalSeconds } }" }),
+      { ...mine, "x-spec-scopes": "mcp:read" },
+      target,
+    );
+    expect(await textOf(read)).toContain("600");
   });
 });

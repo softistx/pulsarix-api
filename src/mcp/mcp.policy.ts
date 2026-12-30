@@ -49,11 +49,6 @@ export const mcpExclusions: readonly string[] = [
     "createGlossaryTerm",
     "createOrganisation",
     "createWidgetKey",
-    // Time over MCP comes with its own tools, not with these yet.
-    "logTime",
-    "updateTimeEntry",
-    "deleteTimeEntry",
-    "moveIssueTime",
     "deleteGlossaryTerm",
     "disableSecondFactor",
     "enrollSecondFactor",

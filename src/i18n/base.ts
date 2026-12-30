@@ -2,6 +2,7 @@ import { texts } from "./texts";
 import { contentTexts } from "./texts.content";
 import { mailTexts } from "./texts.mails";
 import { noticeWords } from "./texts.notices";
+import { timeTrackingWords } from "./texts.time-tracking";
 import { conditionTexts } from "./texts.workflow";
 
 // Every word the API writes, in the languages the code ships: the base the
@@ -14,6 +15,7 @@ export const codeTexts: Record<"en" | "fr", Record<string, string>> = {
     ...texts["en"],
     ...mailTexts.en,
     ...noticeWords.en,
+    ...timeTrackingWords.en,
     ...contentTexts.en,
     ...conditionTexts.en,
   },
@@ -21,6 +23,7 @@ export const codeTexts: Record<"en" | "fr", Record<string, string>> = {
     ...texts["fr"],
     ...mailTexts.fr,
     ...noticeWords.fr,
+    ...timeTrackingWords.fr,
     ...contentTexts.fr,
     ...conditionTexts.fr,
   },
