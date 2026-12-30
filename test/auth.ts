@@ -13,28 +13,15 @@ import type { Media } from "../src/modules/attachments/attachments.store";
 import type { TranslationSetup } from "../src/modules/forms/public";
 import type { PublicIntake } from "../src/modules/intake/services";
 import type { ChronixLinkFactory } from "../src/modules/time/chronix.client";
+import { linksIn, uiOrigin } from "./auth-links";
 import { type ClavixChange, clavixOver } from "./clavix-viewer";
 import { type Http, http } from "./http";
 
-export const uiOrigin = "https://ui.pulsarix.test";
+export * from "./auth-accounts";
+export * from "./auth-links";
 
 // A development sealing key, the same as .env.example's fallback.
 const totpKeys = "spec:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
-
-let counter = 0;
-
-const nextSlug = () => {
-  counter += 1;
-  return `org-${Date.now().toString(36)}-${counter}`;
-};
-// An e-mail address no other spec uses: janus's accounts live in the run's one
-// core database and specs do not clear them.
-export const uniqueEmail = (name = "ada") => {
-  counter += 1;
-  return `${name}.${Date.now().toString(36)}.${counter}@pulsarix.test`;
-};
-
-export const specPassword = "a long password";
 
 // The app with the REAL janus, its stores in the test core database: a memory
 // mailer whose outbox a spec reads (`kit.sent` for the links in it), a fixed
@@ -120,154 +107,3 @@ export function authApp(
 
 export type AuthApp = ReturnType<typeof authApp>;
 export type { Http };
-
-export type LinkKind =
-  | "resetPassword"
-  | "magicLink"
-  | "invitation"
-  | "operatorInvitation"
-  | "verifyEmail";
-
-const paths: Record<LinkKind, string> = {
-  resetPassword: "/auth/reset-password",
-  magicLink: "/auth/magic-link",
-  invitation: "/invitations/accept",
-  operatorInvitation: "/platform/invitation",
-  verifyEmail: "/auth/verify-email",
-};
-
-export interface SentLink {
-  kind: LinkKind;
-  to: string;
-  subject: string;
-  link: string;
-  token: string;
-}
-
-const addressOf = (to: unknown): string[] =>
-  [to]
-    .flat()
-    .map((a) =>
-      typeof a === "string" ? a : (a as { address: string }).address,
-    );
-
-// The links in a memory mailer's outbox, oldest first: each mail whose text
-// holds a link of ours, with its kind (by path), recipient and token.
-export function linksIn(mailer: MemoryMailer): SentLink[] {
-  return mailer.sent.flatMap((mail) =>
-    (Object.keys(paths) as LinkKind[]).flatMap((kind) => {
-      const found = mail.text.match(
-        new RegExp(`(${uiOrigin}${paths[kind]}\\?token=(\\S+))`),
-      );
-      return found?.[1] && found[2]
-        ? addressOf(mail.to).map((to) => ({
-            kind,
-            to,
-            subject: mail.subject,
-            link: found[1] as string,
-            token: decodeURIComponent(found[2] as string),
-          }))
-        : [];
-    }),
-  );
-}
-
-// The token of the last link of `kind` sent to `to`.
-export function tokenSent(
-  kit: Pick<AuthApp, "sent">,
-  to: string,
-  kind: LinkKind,
-) {
-  const link = kit.sent.findLast(
-    (sent) => sent.to === to && sent.kind === kind,
-  );
-  if (!link) throw new Error(`no ${kind} link sent to ${to}`);
-  return link.token;
-}
-
-// The query pieces every spec repeats.
-export const signUpMutation = `mutation($input: SignUpInput!) {
-  signUp(input: $input) { status session { token viewer { id email } } }
-}`;
-
-// A new account through the API, signed in: its session token.
-export async function signedUp(
-  kit: AuthApp,
-  name = "Ada Lovelace",
-  address?: string,
-) {
-  const email = address ?? uniqueEmail();
-  const data = await kit.client().call<{
-    signUp: { session: { token: string; viewer: { id: string } } };
-  }>(signUpMutation, { input: { email, password: specPassword, name } });
-  return {
-    email,
-    name,
-    id: data.signUp.session.viewer.id,
-    token: data.signUp.session.token,
-  };
-}
-
-export type SpecAccount = Awaited<ReturnType<typeof signedUp>>;
-
-// A new account that creates an organisation and so owns it.
-export async function ownerWithOrganisation(kit: AuthApp, name = "North Star") {
-  const owner = await signedUp(kit);
-  const data = await kit.client(owner.token).call<{
-    createOrganisation: { organisation: { id: string; slug: string } };
-  }>(
-    `mutation($input: CreateOrganisationInput!) {
-      createOrganisation(input: $input) { role organisation { id slug } }
-    }`,
-    {
-      input: { name, slug: nextSlug() },
-    },
-  );
-  return { owner, organisation: data.createOrganisation.organisation };
-}
-
-export const InviteMember = `mutation($input: InviteMemberInput!) { inviteMember(input: $input) { id } }`;
-export const AcceptInvitation = `mutation($token: String!) {
-  acceptInvitation(token: $token) { linked }
-}`;
-const ConfirmEmail = `mutation($t: String!) {
-  confirmEmailVerification(token: $t) { id }
-}`;
-
-// A member of the organisation with `role`, invited by the owner: the invitee
-// signs up, proves the address and accepts as the signed-in viewer. Their id
-// and session token.
-export async function memberWith(
-  kit: AuthApp,
-  organisation: string,
-  ownerToken: string,
-  role: "owner" | "admin" | "member" | "viewer",
-) {
-  const email = uniqueEmail(role);
-  await kit.client(ownerToken, { organisation }).call(InviteMember, {
-    input: { email, name: role, role },
-  });
-  await kit.settled();
-  const account = await signedUp(kit, role, email);
-  const asAccount = kit.client(account.token);
-  await asAccount.call(`mutation { requestEmailVerification }`);
-  await kit.settled();
-  await asAccount.call(ConfirmEmail, {
-    t: tokenSent(kit, email, "verifyEmail"),
-  });
-  await asAccount.call(AcceptInvitation, {
-    token: tokenSent(kit, email, "invitation"),
-  });
-  return { id: account.id, token: account.token, email };
-}
-
-// Proves an account's e-mail the way a mailed link does, server side: a second
-// factor is only set up after it (`auth.errors.email-unverified`).
-export async function proveEmail(kit: AuthApp, email: string) {
-  const users = kit.auth.accounts.user;
-  const user = await users.findByEmail(email);
-  if (!user) throw new Error(`no account for ${email}`);
-  if (user.emailVerified) return;
-  const { token } = await users.verifyEmail.send(user);
-  await users.verifyEmail.confirm(token);
-}

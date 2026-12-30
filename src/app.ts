@@ -195,11 +195,12 @@ export function createApp(options: AppOptions = {}) {
   // The live Clavix profile reads (cached 5 minutes per account): a spec's
   // reader gets a cache of its own.
   const { clavixReader } = options;
+  const machine = clavixReader ?? serverMachine;
   const profiles = clavixReader
     ? liveProfiles(() => (query) => clavixReader().user(query))
     : serverProfiles();
   const pictures = pictureRoutes({
-    machine: () => (clavixReader ?? serverMachine)(),
+    machine,
     issuer: () => clavixEnv({ resource: true }).issuer,
     membership: auth.membership,
     isOperator: async (accountId) =>
@@ -212,7 +213,7 @@ export function createApp(options: AppOptions = {}) {
   let pictureOf: ReturnType<typeof clavixPictureHandler> | undefined;
   const handlerPicture = (request: Request, accountId: string) => {
     pictureOf ??= clavixPictureHandler({
-      machine: (clavixReader ?? serverMachine)(),
+      machine: machine(),
       issuer: clavixEnv({ resource: true }).issuer,
       authorize: () => true,
       ...(options.pictureFetch && { fetch: options.pictureFetch }),
