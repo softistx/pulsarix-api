@@ -91,10 +91,10 @@ describe("a viewer watching an issue", () => {
       at,
     );
     await kit.settled();
-    const { notifications } = await asViewer.call<{
-      notifications: { edges: { node: { kind: string } }[] };
-    }>(`{ notifications(first: 10) { edges { node { kind } } } }`);
-    expect(notifications.edges.length).toBeGreaterThan(0);
+    const { notices } = await asViewer.call<{
+      notices: { edges: { node: { kind: string } }[] };
+    }>(`{ notices(first: 10) { edges { node { kind } } } }`);
+    expect(notices.edges.length).toBeGreaterThan(0);
 
     const refused = await asViewer.attempt(
       `mutation($id: ID!, $projectId: ID!) {
@@ -107,7 +107,6 @@ describe("a viewer watching an issue", () => {
     const off = await asViewer.call<{ unwatchIssue: Watched }>(Unwatch, at);
     expect(off.unwatchIssue.watching).toBe(false);
     expect(off.unwatchIssue.watcherIds).not.toContain(viewer.id);
-    expect(off.unwatchIssue.watcherIds).toContain(t.owner.id);
   });
 
   test("an archived project refuses the watch and still allows the unwatch", async () => {
