@@ -29,6 +29,8 @@ type ProjectBillingSettings {
   memberRates: [MemberRate!]!
   "What billed time is rounded up to: 0 (not rounded), 6, 15 or 30 minutes."
   roundingMinutes: Int!
+  "Who its time is billed to; null when unset."
+  customer: BillingCustomer
 }
 
 input MemberRateInput {
@@ -53,13 +55,14 @@ input UpdateBillingSettingsInput {
 A field left out stays as it is. `hourlyRate` null clears it; null is refused
 for the others (400 `validation.errors.required`). `memberRates` replaces the
 whole list, 200 at most, each account once, and an account added must be a
-member (422 `billing.errors.unknown-member`).
+member (422 `billing.errors.unknown-member`). `customer` null clears it.
 """
 input UpdateProjectBillingSettingsInput {
   billable: Boolean
   hourlyRate: Int
   memberRates: [MemberRateInput!]
   roundingMinutes: Int
+  customer: BillingCustomerInput
 }
 
 extend type Query {

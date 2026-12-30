@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  csvCell,
-  csvFileName,
-  csvText,
-  decimalHours,
-} from "./time-tracking.utils";
+import { csvCell, csvFileName, csvText, decimalHours } from "./csv";
 
 describe("CSV", () => {
   test("quotes every field and doubles its quotes", () => {

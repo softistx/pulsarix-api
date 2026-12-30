@@ -2,8 +2,10 @@ import { defineModule } from "@softistx/alxia-modules";
 import { toObjectId } from "@softistx/mongo";
 import { registerCurrencyLock } from "../../core/organisations";
 import { defineCodes } from "../../i18n/define-codes";
+import { registerBillableTime } from "../billing/public";
 import { registerIssueChange, registerIssueRemoval } from "../issues/public";
-import { issueHoldsTime } from "./time-tracking.errors";
+import { billableTimeEntries } from "./time-tracking.billable";
+import { entryBilled, issueHoldsTime } from "./time-tracking.errors";
 import timeTrackingTypeDefs from "./time-tracking.graphqls" with {
   type: "text",
 };
@@ -21,16 +23,26 @@ registerIssueRemoval(async (mongo, issueId) => {
   await mongo.db.runningTimers.deleteMany({ issueId: toObjectId(issueId) });
 });
 
-// A rate frozen on an entry is in the organisation's currency, which then
-// cannot change.
+registerBillableTime(billableTimeEntries);
+
+// A rate frozen on an entry, or a billing that locks one, is in the
+// organisation's currency, which then cannot change.
 registerCurrencyLock((mongo) =>
-  mongo.db.timeEntries.exists({ rate: { $ne: null } }),
+  mongo.db.timeEntries.exists({
+    $or: [{ rate: { $ne: null } }, { billingId: { $ne: null } }],
+  }),
 );
 
-// An issue that changes project takes its entries, in the same transaction.
+// An issue that changes project takes its entries, in the same transaction;
+// one with billed time stays (the refusal rolls the change back).
 registerIssueChange(async (mongo, { verb, issue, changes }) => {
   if (verb === "created" || verb === "deleted") return undefined;
   if (!changes.some((change) => change.field === "projectId")) return undefined;
+  const billed = await mongo.db.timeEntries.exists({
+    issueId: issue._id,
+    billingId: { $ne: null },
+  });
+  if (billed) throw entryBilled();
   await mongo.db.timeEntries.updateMany(
     { issueId: issue._id },
     { $set: { projectId: issue.projectId } },
@@ -68,5 +80,6 @@ export const timeTrackingModule = defineModule({
     "stale-version",
     "no-timer",
     "too-many-tickets",
+    "entry-billed",
   ]),
 });

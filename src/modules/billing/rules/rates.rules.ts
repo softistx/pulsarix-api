@@ -1,4 +1,4 @@
-import type { FieldIssue } from "../../core/shared/errors";
+import type { FieldIssue } from "../../../core/shared/errors";
 
 export const MAX_RATE = 1_000_000_000;
 export const MAX_MEMBER_RATES = 200;

@@ -1,20 +1,23 @@
-import type { ModuleMongo } from "../../config/db";
-import { invalid, required } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
+import type { ModuleMongo } from "../../../config/db";
+import { invalid, required } from "../../../core/shared/errors";
+import { idOrInvalid } from "../../../core/shared/ids";
 import {
   lockWritableProject,
   projectExists,
   projectNotFound,
-} from "../projects/public";
-import { unknownBilledMember } from "./billing.errors";
+} from "../../projects/public";
+import { unknownBilledMember } from "../billing.errors";
 import {
+  type Customer,
+  type CustomerInput,
+  customerIssues,
   isRounding,
   type MemberRate,
   memberRateIssues,
   type RoundingMinutes,
   rateIssues,
-} from "./billing.rules";
-import { projectSettingsChanges, projectSettingsView } from "./billing.utils";
+} from "../rules";
+import { projectSettingsChanges, projectSettingsView } from "../utils";
 
 export type BillingMongo = ModuleMongo<"billing">;
 
@@ -23,6 +26,7 @@ export interface UpdateProjectBillingInput {
   hourlyRate?: number | null | undefined;
   memberRates?: MemberRate[] | null | undefined;
   roundingMinutes?: number | null | undefined;
+  customer?: CustomerInput | null | undefined;
 }
 
 export interface ProjectBillingView {
@@ -31,6 +35,7 @@ export interface ProjectBillingView {
   hourlyRate: number | null;
   memberRates: MemberRate[];
   roundingMinutes: RoundingMinutes;
+  customer: Customer | null;
 }
 
 // The billing rates of an organisation and of its projects.
@@ -91,7 +96,8 @@ export class BillingService {
       "memberRates",
       "roundingMinutes",
     ]);
-    const { hourlyRate, memberRates, roundingMinutes } = input;
+    const { hourlyRate, memberRates, roundingMinutes, customer } = input;
+    if (customer) issues.push(...customerIssues("customer", customer));
     if (typeof hourlyRate === "number") {
       issues.push(...rateIssues("hourlyRate", hourlyRate));
     }

@@ -5,6 +5,8 @@ const en: Record<string, string> = {
   "time-tracking.errors.future-date": "Time cannot be logged for a future day.",
   "time-tracking.errors.unknown-member":
     "This person is not a member of the organisation.",
+  "time-tracking.errors.entry-billed":
+    "This time is billed: release its billing first.",
   "time-tracking.errors.issue-holds-time":
     "This issue holds logged time: move the time to another issue, or cancel the issue instead.",
   "time-tracking.errors.same-issue":
@@ -24,6 +26,8 @@ const fr: Record<keyof typeof en, string> = {
     "Impossible de saisir du temps pour un jour à venir.",
   "time-tracking.errors.unknown-member":
     "Cette personne n'est pas membre de l'organisation.",
+  "time-tracking.errors.entry-billed":
+    "Ce temps est facturé : libérez d'abord sa facturation.",
   "time-tracking.errors.issue-holds-time":
     "Ce ticket contient du temps saisi : déplacez le temps vers un autre ticket, ou annulez le ticket.",
   "time-tracking.errors.same-issue":

@@ -1,3 +1,4 @@
+import { csvFileName, csvText, decimalHours } from "../../../core/shared/csv";
 import { say } from "../../../i18n/say";
 import { issuesByIds, splitIssueKey } from "../../issues/public";
 import type { TimeEntryDocument } from "../time-tracking.model";
@@ -7,7 +8,6 @@ import {
   type TimeViewer,
 } from "../time-tracking.search";
 import type { TimeTrackingMongo } from "../time-tracking.types";
-import { csvFileName, csvText, decimalHours } from "../time-tracking.utils";
 
 // The most entries one file holds: the newest are kept.
 export const MAX_CSV_ROWS = 5000;

@@ -29,6 +29,8 @@ export const timeEntries = defineCollection({
     // `rateCurrency`; null unpriced. Never in the schema.
     rate: z.number().int().min(0).nullable().default(null),
     rateCurrency: z.string().length(3).nullable().default(null),
+    // The billing that locks the entry; none while it may still change.
+    billingId: objectId().nullable().default(null),
   }),
   timestamps: true,
   optimisticLock: true,
@@ -45,6 +47,8 @@ export const timeEntries = defineCollection({
       key: { projectId: 1, date: 1, _id: 1 },
       name: "timeEntries_projectIdDateId",
     },
+    // Releasing a billing frees its entries.
+    { key: { billingId: 1 }, name: "timeEntries_billingId" },
   ],
 });
 export type TimeEntryDocument = ReadDocumentOf<typeof timeEntries>;

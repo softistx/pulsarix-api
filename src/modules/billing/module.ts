@@ -1,19 +1,33 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { defineCodes } from "../../i18n/define-codes";
-import billingTypeDefs from "./billing.graphqls" with { type: "text" };
-import { billingSettings, projectBilling } from "./billing.model";
+import { billingSettings, billings, projectBilling } from "./billing.model";
 import { billingResolvers } from "./billing.resolver";
+import billingsTypeDefs from "./graphql/billings.graphqls" with {
+  type: "text",
+};
+import settingsTypeDefs from "./graphql/settings.graphqls" with {
+  type: "text",
+};
 
-// What tracked time is worth: the rates, read and set by owners and admins.
+// What tracked time is worth and what was billed of it: owners and admins only.
 export const billingModule = defineModule({
   name: "billing",
-  dependsOn: ["access", "organisations", "projects"],
-  collections: { billingSettings, projectBilling },
-  typeDefs: [billingTypeDefs],
+  dependsOn: ["access", "organisations", "projects", "issues"],
+  collections: { billingSettings, projectBilling, billings },
+  typeDefs: [settingsTypeDefs, billingsTypeDefs],
   resolvers: billingResolvers as never,
   permissions: ["billing:manage"],
   defaultGrants: {
     admin: ["billing:manage"],
   },
-  codes: defineCodes("billing", ["disabled", "unknown-member"]),
+  codes: defineCodes("billing", [
+    "disabled",
+    "unknown-member",
+    "not-found",
+    "changed",
+    "nothing-to-bill",
+    "unpriced",
+    "too-large",
+    "already-released",
+  ]),
 });

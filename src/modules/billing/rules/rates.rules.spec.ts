@@ -7,7 +7,7 @@ import {
   memberRateIssues,
   rateIssues,
   resolveRate,
-} from "./billing.rules";
+} from "./rates.rules";
 
 const project = {
   hourlyRate: 200,
