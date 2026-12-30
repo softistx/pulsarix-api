@@ -24,7 +24,7 @@ const ENTRY_BILLED = "time-tracking.errors.entry-billed";
 describe("marking as invoiced", () => {
   test("stores the lines and locks the entries against every write", async () => {
     const base = await billable();
-    const { asOwner, asMember, asViewer, issue, make, logOn } = base;
+    const { asOwner, asMember, issue, make, logOn } = base;
     const entry = await logOn(issue.id, 1200);
     const found = await base.invoice();
     expect(found).toMatchObject({
@@ -40,7 +40,8 @@ describe("marking as invoiced", () => {
     expect((await base.billedEntries()).map((one) => one.billed)).toEqual([
       true,
     ]);
-    const seen = await asViewer.call<{
+    // Its author, with no billing right, reads that it is billed.
+    const seen = await asMember.call<{
       timeEntries: { nodes: { billed: boolean }[] };
     }>(`query { timeEntries { nodes { billed } } }`);
     expect(seen.timeEntries.nodes).toEqual([{ billed: true }]);
