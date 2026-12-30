@@ -61,6 +61,8 @@ const en = {
     "New request {reference} in {project}: {title}",
   "mail.digest.line.timeLogged":
     "{actor} logged time for you on {key}: {title}",
+  "mail.digest.line.timerRunning":
+    "Your timer on {key} has been running for 10 hours: {title}",
   "mail.digest.more": "And {count} more.",
   "mail.digest.action": "Open your notifications",
   "mail.operator.subject": "Invitation to operate pulsarix",
@@ -140,6 +142,8 @@ const fr: Record<keyof typeof en, string> = {
     "Nouvelle demande {reference} dans {project} : {title}",
   "mail.digest.line.timeLogged":
     "{actor} a saisi du temps pour vous sur {key} : {title}",
+  "mail.digest.line.timerRunning":
+    "Votre chrono sur {key} tourne depuis 10 heures : {title}",
   "mail.digest.more": "Et {count} de plus.",
   "mail.digest.action": "Ouvrir vos notifications",
   "mail.operator.subject": "Invitation à exploiter pulsarix",
