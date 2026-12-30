@@ -137,6 +137,8 @@ naming another member is refused (403 `auth.errors.forbidden`).
 input TimeFilter {
   projectIds: [ID!] @constraint(maxItems: 100)
   accountIds: [ID!] @constraint(maxItems: 100)
+  "These tickets only, without their sub-tickets."
+  issueIds: [ID!] @constraint(maxItems: 100)
   "From this day, included."
   from: Date
   "Up to this day, included."

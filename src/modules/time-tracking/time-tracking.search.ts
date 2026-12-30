@@ -43,6 +43,7 @@ export interface TimeFilter {
   from?: string | null | undefined;
   to?: string | null | undefined;
   labelIds?: readonly string[] | null | undefined;
+  issueIds?: readonly string[] | null | undefined;
 }
 
 // Who reads, and whether they hold `time:manage`.
@@ -94,13 +95,21 @@ export async function entryMatch(
   const projects = filter.projectIds?.length
     ? idsOf(filter.projectIds, "filter.projectIds")
     : null;
-  const issues = filter.labelIds?.length
+  const tickets = filter.issueIds?.length
+    ? idsOf(filter.issueIds, "filter.issueIds")
+    : null;
+  const labelled = filter.labelIds?.length
     ? await labelledIssues(
         mongo,
         idsOf(filter.labelIds, "filter.labelIds"),
         projects,
       )
     : null;
+  // Both asked: the tickets named that also carry a label.
+  const issues =
+    tickets && labelled
+      ? tickets.filter((id) => labelled.some((other) => other.equals(id)))
+      : (tickets ?? labelled);
   return {
     ...(accounts && { accountId: { $in: accounts } }),
     ...(projects && { projectId: { $in: projects } }),

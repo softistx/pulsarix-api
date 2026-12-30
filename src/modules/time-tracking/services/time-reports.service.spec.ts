@@ -104,6 +104,17 @@ describe("the list and the totals", () => {
     expect(byLabel.timeEntries.nodes.map((node) => node.id)).toEqual([
       middle.id,
     ]);
+    const byTicket = await asOwner.call<Page>(List, {
+      filter: { issueIds: [issue.id] },
+    });
+    expect(byTicket.timeEntries.nodes.map((node) => node.id)).toEqual([
+      latest.id,
+      old.id,
+    ]);
+    const neither = await asOwner.call<Page>(List, {
+      filter: { issueIds: [issue.id], labelIds: [createLabel.id] },
+    });
+    expect(neither.timeEntries.nodes).toEqual([]);
     const backwards = await asOwner.attempt(List, {
       filter: { from: "2026-01-02", to: "2026-01-01" },
     });

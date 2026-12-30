@@ -4504,6 +4504,8 @@ input TimeFilter {
   accountIds: [ID!] @constraint(maxItems: 100)
   """From this day, included."""
   from: Date
+  """These tickets only, without their sub-tickets."""
+  issueIds: [ID!] @constraint(maxItems: 100)
   """
   Tickets carrying any of these labels; refused past 10 000 such tickets
   (`time-tracking.errors.too-many-tickets`).
