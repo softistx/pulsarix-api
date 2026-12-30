@@ -1,13 +1,16 @@
 import { describe, expect, test } from "bun:test";
+import { memberWith } from "~/auth";
 import { codeOf } from "~/http";
-import { Create, CreateProject, type Issue, withProject } from "~/issues";
-
-const Watch = `mutation($id: ID!, $projectId: ID!) {
-  watchIssue(id: $id, projectId: $projectId) { watching }
-}`;
-const Unwatch = `mutation($id: ID!, $projectId: ID!) {
-  unwatchIssue(id: $id, projectId: $projectId) { watching }
-}`;
+import {
+  Create,
+  CreateProject,
+  type Issue,
+  kit,
+  Unwatch,
+  Watch,
+  withProject,
+} from "~/issues";
+import { Archive } from "~/projects";
 
 describe("the project of watchIssue and unwatchIssue", () => {
   test("a foreign project is refused and the watch stays as it was", async () => {
@@ -57,5 +60,89 @@ describe("the project of watchIssue and unwatchIssue", () => {
       projectId: t.project.id,
     });
     expect(codeOf(refused)).toBe("issues.errors.wrong-project");
+  });
+});
+
+type Watched = { watching: boolean; watcherIds: string[] };
+
+describe("a viewer watching an issue", () => {
+  test("watches and unwatches for themselves, and writes nothing else", async () => {
+    const t = await withProject("SWE");
+    const viewer = await memberWith(
+      kit,
+      t.organisation.id,
+      t.owner.token,
+      "viewer",
+    );
+    const asViewer = kit.client(viewer.token, {
+      organisation: t.organisation.id,
+    });
+    const issue = await t.make("Read only");
+    const at = { id: issue.id, projectId: t.project.id };
+
+    const on = await asViewer.call<{ watchIssue: Watched }>(Watch, at);
+    expect(on.watchIssue.watching).toBe(true);
+    expect(on.watchIssue.watcherIds).toContain(viewer.id);
+
+    await t.asOwner.call(
+      `mutation($id: ID!, $projectId: ID!) {
+        updateIssue(id: $id, projectId: $projectId, input: { title: "Changed" }) { id }
+      }`,
+      at,
+    );
+    await kit.settled();
+    const { notices } = await asViewer.call<{
+      notices: { edges: { node: { kind: string } }[] };
+    }>(`{ notices(first: 10) { edges { node { kind } } } }`);
+    expect(notices.edges.length).toBeGreaterThan(0);
+
+    const refused = await asViewer.attempt(
+      `mutation($id: ID!, $projectId: ID!) {
+        updateIssue(id: $id, projectId: $projectId, input: { title: "No" }) { id }
+      }`,
+      at,
+    );
+    expect(codeOf(refused)).toBe("auth.errors.forbidden");
+
+    const off = await asViewer.call<{ unwatchIssue: Watched }>(Unwatch, at);
+    expect(off.unwatchIssue.watching).toBe(false);
+    expect(off.unwatchIssue.watcherIds).not.toContain(viewer.id);
+  });
+
+  test("an archived project refuses the watch and still allows the unwatch", async () => {
+    const t = await withProject("SWF");
+    const viewer = await memberWith(
+      kit,
+      t.organisation.id,
+      t.owner.token,
+      "viewer",
+    );
+    const asViewer = kit.client(viewer.token, {
+      organisation: t.organisation.id,
+    });
+    const issue = await t.make("Archived");
+    const at = { id: issue.id, projectId: t.project.id };
+    await t.asOwner.call(Archive, { id: t.project.id });
+
+    const refused = await asViewer.attempt(Watch, at);
+    expect(codeOf(refused)).toBe("issues.errors.project-archived");
+    const off = await asViewer.call<{ unwatchIssue: Watched }>(Unwatch, at);
+    expect(off.unwatchIssue.watching).toBe(false);
+  });
+
+  test("an issue of another organisation is not found", async () => {
+    const theirs = await withProject("SWG");
+    const issue = await theirs.make("Theirs");
+    const mine = await withProject("SWH");
+    const viewer = await memberWith(
+      kit,
+      mine.organisation.id,
+      mine.owner.token,
+      "viewer",
+    );
+    const refused = await kit
+      .client(viewer.token, { organisation: mine.organisation.id })
+      .attempt(Watch, { id: issue.id, projectId: mine.project.id });
+    expect(codeOf(refused)).toBe("issues.errors.not-found");
   });
 });

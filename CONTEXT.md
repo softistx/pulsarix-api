@@ -74,6 +74,7 @@ join this table slice by slice.
 - **An `IssueTemplate`** (collection `issueTemplates`, unique on `projectId` + `type`) holds the `description`, `priority` and `labelIds` a new issue of that type takes for each field its creator leaves out. `Project.templates` lists them; `setIssueTemplate(projectId, type, input)` replaces the template of a type whole (a field left out is the empty one: no text, priority `none`, no label) and `clearIssueTemplate(projectId, type)` removes it (answers whether there was one). Both need `project:manage`; `Project.templates` needs `project:read`. A label that is not the project's is 404 `projects.errors.label-not-found`; an unknown project 404 `projects.errors.not-found`.
 - **`createIssue` applies the template of `type` (Task when left out)** inside the creation transaction: a description that is missing or blank takes the template's, a `priority` left out takes it, `labelIds` left out takes them (an empty list given stays empty). A description given keeps its own. The labels then go through the usual reference check. The same path serves a request accepted from intake (`acceptClientReport`, `createIssuesFromClientReport`): its issue gets its type's template, and the reporter's impact still sets the priority.
 - **Defaults:** a new project gets a Bug template (Steps to reproduce, Expected, Actual) and a Story template (As a... I want... so that..., Acceptance criteria), in the organisation's `defaultLocale` (EN or FR). They are plain text in the same string format as an issue's description. The data migration `2026-12-21-default-templates` adds them to existing projects and skips a type the project already has a template for, so a second run changes nothing.
+- **Name keys:** `nameKey` (forms, custom fields, automation rules) and `termKey` (glossary) are `searchKey` of the name. The data migration `2026-12-30-search-keys` recomputes the ones stored before `searchKey` folded letters such as đ, ø and ł; a key that would collide with another is left as it was.
 - **A deleted label leaves the templates** that named it, in the deleting transaction.
 
 ## Custom fields (A32)
@@ -201,6 +202,9 @@ permission: every signed-in account holds it (`src/core/access/account.ts`).
 | `attachment:write`                                    |  yes  |  yes  |  yes   |   -    |
 | `attachment:delete`                                   |  yes  |  yes  |   -    |   -    |
 | `intake:manage` (widget keys, reports)                |  yes  |  yes  |   -    |   -    |
+
+`watchIssue` and `unwatchIssue` need `issue:read` only: they add or remove the caller alone among
+the watchers, so a viewer follows the issues they read.
 
 Inviting, changing a role, removing a member and enrolling a second factor also ask for a recent
 proof of identity (10 minutes; 403 `auth.errors.step-up-required`, then `requestStepUp` /

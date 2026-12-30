@@ -13,6 +13,7 @@ import { redisDpopReplayStore } from "@softistx/alxia-redis";
 import { JanusError } from "@softistx/janus";
 import type { Auth } from "../core/auth";
 import { type LiveProfiles, liveProfiles } from "../core/auth/live-profile";
+import { recheckGate } from "../core/auth/recheck";
 import { type Viewer, viewerOf } from "../core/auth/viewer";
 import { realtime } from "./redis";
 
@@ -86,8 +87,7 @@ export function serverProfiles(): LiveProfiles {
 // Clavix access tokens carry no e-mail claim, so an address is proved by the
 // janus record or by the Clavix account (`emailVerified` of the machine read).
 // An unverified local account re-reads Clavix at most once per this delay.
-const RECHECK_MS = 60_000;
-const checkedAt = new Map<string, number>();
+const rechecks = recheckGate({ delayMs: 60_000 });
 
 // The janus account of a `sub`. A sign-up at Clavix has none: it is made now,
 // from the Clavix account (its address, case-folded, and its verification),
@@ -128,7 +128,7 @@ async function accountOf(
 }
 
 // An unverified account is read at Clavix again (at most once per
-// RECHECK_MS): the flag turns on locally only when Clavix says verified for
+// minute per account): the flag turns on locally only when Clavix says verified for
 // the very address janus holds, so a new address verified at Clavix never
 // vouches for an old unproved one. A Clavix outage leaves it unverified.
 async function provedOf(
@@ -136,10 +136,7 @@ async function provedOf(
   user: NonNullable<Awaited<ReturnType<Auth["accounts"]["user"]["find"]>>>,
   reader: MachineReader,
 ) {
-  if (user.emailVerified) return user;
-  const now = Date.now();
-  if (now - (checkedAt.get(user.id) ?? 0) < RECHECK_MS) return user;
-  checkedAt.set(user.id, now);
+  if (user.emailVerified || !rechecks.due(user.id)) return user;
   try {
     const remote = await reader.user({ id: user.id });
     const same =

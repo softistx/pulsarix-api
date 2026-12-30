@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { dayIn } from "@softistx/alxia";
 import { withSprints } from "~/sprints";
 import { tenancy } from "../../../config/db";
-import { addDays, dayIn } from "../../../core/shared/days";
+import { addDays } from "../../../core/shared/days";
 import { snapshotAll } from "../sprints.server";
 import type { SprintsMongo } from "../sprints.types";
 import { SprintSnapshots } from "./snapshots.service";

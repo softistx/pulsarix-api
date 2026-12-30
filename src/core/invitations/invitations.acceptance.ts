@@ -3,10 +3,10 @@ import type { CoreMongo } from "../../config/db";
 import { authCall } from "../accounts";
 import type { Auth } from "../auth";
 import type { Viewer } from "../auth/viewer";
-import { fail } from "../shared/errors";
 import { assertNotSuspended } from "../tenancy/suspension";
 import { alreadyMember, invalidInvitation } from "./invitations.errors";
 import type { InvitationDocument } from "./invitations.issue";
+import { checkViewer } from "./invitations.rules";
 import { sha256 } from "./invitations.token";
 
 // What `acceptInvitation` answers: `linked`, always true (the signed-in viewer
@@ -17,20 +17,6 @@ export interface AcceptedInvitation {
 }
 
 const linked: AcceptedInvitation = { linked: true, signIn: null };
-
-// The invitation must be the viewer's own: the address it was sent to is the
-// viewer's, which Clavix proves (verified).
-function checkViewer(
-  viewer: Pick<Viewer, "email" | "emailVerified">,
-  invitationEmail: string,
-) {
-  if (!viewer.emailVerified) {
-    throw fail("auth.errors.email-unverified", { status: 403 });
-  }
-  const same =
-    viewer.email.trim().toLowerCase() === invitationEmail.trim().toLowerCase();
-  if (!same) throw invalidInvitation();
-}
 
 // Accepting an invitation of an organisation, from its mail's link, by the
 // signed-in viewer (a new invitee signs up at Clavix first): the viewer's
