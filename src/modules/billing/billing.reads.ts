@@ -10,10 +10,12 @@ export async function priceOf(
   currency: string | null,
 ) {
   if (!currency) return { rate: null, rateCurrency: null };
-  const [settings, project] = await Promise.all([
-    mongo.db.billingSettings.findById("main"),
-    mongo.db.projectBilling.findFirst({ projectId: entry.projectId }),
-  ]);
+  // One after the other: this runs in the entry's transaction, and the driver
+  // does not support parallel operations there.
+  const settings = await mongo.db.billingSettings.findById("main");
+  const project = await mongo.db.projectBilling.findFirst({
+    projectId: entry.projectId,
+  });
   const rate = resolveRate(
     entry.accountId,
     project ?? null,

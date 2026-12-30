@@ -133,12 +133,16 @@ export class PreparationService {
       entries.map((entry) => [entry.issueId.toHexString(), entry.issueId]),
     );
     const projectIds = projects.map((project) => project.projectId);
-    const [issues, labels, names, settings] = await Promise.all([
-      issuesByIds(mongo as never, [...ids.values()]),
-      mongo.db.labels.findMany({ filter: { projectId: { $in: projectIds } } }),
-      mongo.db.projects.findMany({ filter: { _id: { $in: projectIds } } }),
-      mongo.db.billingSettings.findById("main"),
-    ]);
+    // One after the other: marking runs this in its transaction, and the driver
+    // does not support parallel operations there.
+    const issues = await issuesByIds(mongo as never, [...ids.values()]);
+    const labels = await mongo.db.labels.findMany({
+      filter: { projectId: { $in: projectIds } },
+    });
+    const names = await mongo.db.projects.findMany({
+      filter: { _id: { $in: projectIds } },
+    });
+    const settings = await mongo.db.billingSettings.findById("main");
     const priced = billableEntries(entries, {
       issues,
       labels,
