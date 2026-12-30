@@ -20,3 +20,18 @@ export const logoUnsupportedType = (types: readonly string[]) =>
   });
 export const logoUnavailable = () =>
   fail("organisations.errors.logo-unavailable", { status: 503 });
+
+export const billingNeedsTimeTracking = () =>
+  fail("organisations.errors.billing-needs-time-tracking", { status: 409 });
+
+export const billingNeedsCurrency = () =>
+  fail("organisations.errors.billing-needs-currency", {
+    status: 422,
+    field: "currency",
+  });
+
+export const currencyIsLocked = () =>
+  fail("organisations.errors.currency-locked", {
+    status: 409,
+    field: "currency",
+  });

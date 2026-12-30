@@ -1,4 +1,5 @@
 import { automationsTexts } from "./texts.automations";
+import { billingTexts } from "./texts.billing";
 import { fieldsTexts } from "./texts.fields";
 import { formsTexts } from "./texts.forms";
 import { glossaryTexts } from "./texts.glossary";
@@ -28,6 +29,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...platformTexts.en,
     ...workflowTexts.en,
     ...timeTrackingTexts.en,
+    ...billingTexts.en,
     "auth.errors.client-header-required":
       "The {header} header is required on every request.",
     "auth.errors.unauthenticated": "Sign in to continue.",
@@ -91,6 +93,12 @@ export const texts: Record<string, Record<string, string>> = {
       "File storage is temporarily unavailable. Try again shortly.",
     "organisations.errors.too-many":
       "An account can own at most {max, plural, one {# organisation} other {# organisations}}.",
+    "organisations.errors.billing-needs-time-tracking":
+      "Billing needs time tracking, which must stay on while billing is on.",
+    "organisations.errors.billing-needs-currency":
+      "Choose a currency before turning billing on.",
+    "organisations.errors.currency-locked":
+      "Time already holds a rate in this currency, which can no longer change.",
     "organisations.errors.logo-and-icon":
       "Choose either an image or a symbol, not both.",
     "organisations.errors.logo-not-found": "This logo does not exist.",
@@ -128,6 +136,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...platformTexts.fr,
     ...workflowTexts.fr,
     ...timeTrackingTexts.fr,
+    ...billingTexts.fr,
     "auth.errors.client-header-required":
       "L'en-tête {header} est obligatoire sur chaque requête.",
     "auth.errors.unauthenticated": "Connectez-vous pour continuer.",
@@ -192,6 +201,12 @@ export const texts: Record<string, Record<string, string>> = {
       "Le stockage des fichiers est momentanément indisponible. Réessayez dans un instant.",
     "organisations.errors.too-many":
       "Un compte peut posséder au plus {max, plural, one {# organisation} other {# organisations}}.",
+    "organisations.errors.billing-needs-time-tracking":
+      "La facturation s'appuie sur le suivi du temps, qui doit rester activé avec elle.",
+    "organisations.errors.billing-needs-currency":
+      "Choisissez une devise avant d'activer la facturation.",
+    "organisations.errors.currency-locked":
+      "Du temps porte déjà un tarif dans cette devise, qui ne peut plus changer.",
     "organisations.errors.logo-and-icon":
       "Choisissez une image ou un symbole, pas les deux.",
     "organisations.errors.logo-not-found": "Ce logo n'existe pas.",

@@ -10,6 +10,14 @@ export const mcpExclusions: readonly string[] = [
   "Query.widgetKeys",
   "Form.widgetKeys",
   "ProjectForm.publicLink",
+  // What time is billed at: rates and currency never reach a tool.
+  "Query.billingSettings",
+  "Query.projectBillingSettings",
+  "Mutation.updateBillingSettings",
+  "Mutation.updateProjectBillingSettings",
+  "OrganisationBillingSettings.*",
+  "ProjectBillingSettings.*",
+  "MemberRate.*",
   // The operators' console: a person's work in the browser, never a tool's.
   ...[
     "operatorRole",

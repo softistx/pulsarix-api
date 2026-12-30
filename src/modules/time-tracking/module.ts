@@ -1,5 +1,6 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { toObjectId } from "@softistx/mongo";
+import { registerCurrencyLock } from "../../core/organisations";
 import { defineCodes } from "../../i18n/define-codes";
 import { registerIssueChange, registerIssueRemoval } from "../issues/public";
 import { issueHoldsTime } from "./time-tracking.errors";
@@ -20,6 +21,12 @@ registerIssueRemoval(async (mongo, issueId) => {
   await mongo.db.runningTimers.deleteMany({ issueId: toObjectId(issueId) });
 });
 
+// A rate frozen on an entry is in the organisation's currency, which then
+// cannot change.
+registerCurrencyLock((mongo) =>
+  mongo.db.timeEntries.exists({ rate: { $ne: null } }),
+);
+
 // An issue that changes project takes its entries, in the same transaction.
 registerIssueChange(async (mongo, { verb, issue, changes }) => {
   if (verb === "created" || verb === "deleted") return undefined;
@@ -34,7 +41,14 @@ registerIssueChange(async (mongo, { verb, issue, changes }) => {
 // The time logged on issues, and who may read, log and manage it.
 export const timeTrackingModule = defineModule({
   name: "time-tracking",
-  dependsOn: ["access", "organisations", "projects", "issues", "notifications"],
+  dependsOn: [
+    "access",
+    "organisations",
+    "projects",
+    "issues",
+    "notifications",
+    "billing",
+  ],
   collections: { timeEntries, runningTimers },
   typeDefs: [timeTrackingTypeDefs],
   resolvers: timeTrackingResolvers as never,

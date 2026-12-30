@@ -17,7 +17,12 @@ import { trackingDisabled } from "./time-tracking.errors";
 
 interface Scope {
   mongo: TimeTrackingMongo;
-  tenant: { _id: ObjectId; timeZone: string };
+  tenant: {
+    _id: ObjectId;
+    timeZone: string;
+    billing?: boolean | undefined;
+    currency?: string | undefined;
+  };
 }
 
 // The services of the request's organisation for the viewer.
@@ -28,6 +33,7 @@ async function services(ctx: Context, { mongo, tenant }: Scope) {
     organisationId,
     timeZone: tenant.timeZone,
     manages: await can(ctx, "time:manage"),
+    currency: tenant.billing ? (tenant.currency ?? null) : null,
     isMember: async (accountId: string) =>
       (await ctx.services.roleOf(organisationId, accountId)) !== null,
   };

@@ -43,3 +43,24 @@ describe("time over MCP", () => {
     }
   });
 });
+
+describe("billing over MCP", () => {
+  test("no billing operation nor type is a tool", async () => {
+    const billing = await Bun.file(
+      new URL("../modules/billing/billing.graphqls", import.meta.url),
+    ).text();
+    const names = [...billing.matchAll(/^type (\w+)/gm)].map(
+      (match) => `${match[1]}.*`,
+    );
+    expect(names).toHaveLength(3);
+    for (const name of [
+      ...names,
+      "Query.billingSettings",
+      "Query.projectBillingSettings",
+      "Mutation.updateBillingSettings",
+      "Mutation.updateProjectBillingSettings",
+    ]) {
+      expect(mcpExclusions).toContain(name);
+    }
+  });
+});

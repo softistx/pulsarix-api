@@ -6,8 +6,8 @@ import {
   type TimeFilter,
   type TimeViewer,
 } from "../time-tracking.search";
+import type { TimeTrackingMongo } from "../time-tracking.types";
 import { csvFileName, csvText, decimalHours } from "../time-tracking.utils";
-import type { TimeTrackingMongo } from "./time-tracking.service";
 
 // The most entries one file holds: the newest are kept.
 export const MAX_CSV_ROWS = 5000;

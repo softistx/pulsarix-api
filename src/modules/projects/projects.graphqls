@@ -80,6 +80,11 @@ type Label {
   name: String!
   "`#rrggbb`."
   colour: String!
+  """
+  Whether its tickets are billed (true) or not (false); null leaves it to the
+  project. On a ticket, one label saying no wins over any saying yes.
+  """
+  billable: Boolean
 }
 
 """
@@ -153,12 +158,18 @@ input CreateLabelInput {
   projectId: ID!
   name: String! @constraint(minLength: 1, maxLength: 100)
   colour: String! @constraint(maxLength: 7)
+  "Left out or null: unset."
+  billable: Boolean
 }
 
-"A field left out stays as it is; null is refused."
+"""
+A field left out stays as it is; null is refused, but for `billable`, which it
+unsets.
+"""
 input UpdateLabelInput {
   name: String @constraint(minLength: 1, maxLength: 100)
   colour: String @constraint(maxLength: 7)
+  billable: Boolean
 }
 
 type Query {
