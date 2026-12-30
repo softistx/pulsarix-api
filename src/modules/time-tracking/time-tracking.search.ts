@@ -1,5 +1,5 @@
 import type { ObjectId } from "mongodb";
-import type { TimeTrackingMongo } from "./time-tracking.service";
+import type { TimeTrackingMongo } from "./services";
 
 // For each root, its id and those of every issue under it: one read per level
 // of the hierarchy for all the roots together.

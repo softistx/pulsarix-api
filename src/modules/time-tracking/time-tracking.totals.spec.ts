@@ -5,7 +5,7 @@ import { Delete } from "~/issues";
 import { Enable, Log, MoveTime, today, tracked } from "~/time-entries";
 import { tenancy } from "../../config/db";
 import { issueChanged } from "../issues/public";
-import type { TimeTrackingMongo } from "./time-tracking.service";
+import type { TimeTrackingMongo } from "./services";
 
 describe("time totals", () => {
   test("own, with sub-tickets, mine and what is left of the estimate", async () => {

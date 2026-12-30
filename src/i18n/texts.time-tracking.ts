@@ -11,6 +11,7 @@ const en: Record<string, string> = {
     "Choose another issue to move the time to.",
   "time-tracking.errors.stale-version":
     "This time entry changed in the meantime. Reload it and try again.",
+  "time-tracking.errors.no-timer": "No timer is running.",
 };
 
 const fr: Record<keyof typeof en, string> = {
@@ -27,6 +28,7 @@ const fr: Record<keyof typeof en, string> = {
     "Choisissez un autre ticket vers lequel déplacer le temps.",
   "time-tracking.errors.stale-version":
     "Cette saisie a changé entre-temps. Rechargez-la et réessayez.",
+  "time-tracking.errors.no-timer": "Aucun chrono n'est en cours.",
 };
 
 export const timeTrackingTexts = { en, fr };

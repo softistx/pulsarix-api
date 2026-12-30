@@ -1,8 +1,8 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
+import type { TimeTrackingMongo } from "./services";
 import type { TimeTotals } from "./time-tracking.rules";
 import { subtrees } from "./time-tracking.search";
-import type { TimeTrackingMongo } from "./time-tracking.service";
 
 export interface TimeReader {
   mongo: TimeTrackingMongo;

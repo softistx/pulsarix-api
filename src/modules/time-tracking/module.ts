@@ -6,7 +6,7 @@ import { issueHoldsTime } from "./time-tracking.errors";
 import timeTrackingTypeDefs from "./time-tracking.graphqls" with {
   type: "text",
 };
-import { timeEntries } from "./time-tracking.model";
+import { runningTimers, timeEntries } from "./time-tracking.model";
 import { timeTrackingResolvers } from "./time-tracking.resolver";
 
 // Time is never lost with its issue: an issue that holds some is not deleted
@@ -16,6 +16,8 @@ registerIssueRemoval(async (mongo, issueId) => {
     issueId: toObjectId(issueId),
   });
   if (held) throw issueHoldsTime();
+  // A timer holds no time yet: it goes with the issue.
+  await mongo.db.runningTimers.deleteMany({ issueId: toObjectId(issueId) });
 });
 
 // An issue that changes project takes its entries, in the same transaction.
@@ -34,8 +36,15 @@ registerIssueChange(async (mongo, { verb, issue, changes }) => {
 // outside time app; they move here when that module goes.
 export const timeTrackingModule = defineModule({
   name: "time-tracking",
-  dependsOn: ["access", "organisations", "projects", "issues", "time"],
-  collections: { timeEntries },
+  dependsOn: [
+    "access",
+    "organisations",
+    "projects",
+    "issues",
+    "notifications",
+    "time",
+  ],
+  collections: { timeEntries, runningTimers },
   typeDefs: [timeTrackingTypeDefs],
   resolvers: timeTrackingResolvers as never,
   codes: defineCodes("time-tracking", [
@@ -46,5 +55,6 @@ export const timeTrackingModule = defineModule({
     "issue-holds-time",
     "same-issue",
     "stale-version",
+    "no-timer",
   ]),
 });
