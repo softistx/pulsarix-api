@@ -69,10 +69,6 @@ import {
   useTriageTeam,
 } from "./modules/notifications/notifications.members";
 import { modules } from "./modules/registry";
-import {
-  type ChronixLinkFactory,
-  useChronix,
-} from "./modules/time/chronix.client";
 
 // The largest body /graphql reads.
 export const BODY_LIMIT = 100 * 1024;
@@ -107,9 +103,6 @@ export type AppOptions = BaseOptions & {
   limits?:
     | (KernelLimits & Partial<UploadLimits> & Partial<PushLimits>)
     | undefined;
-  // The chronix link client (the HTTP one by default, src/modules/time/chronix.client.ts);
-  // a spec gives a fake.
-  chronix?: ChronixLinkFactory;
   // The translator of the forms, its queue and monthly cap (no translator yet,
   // src/config/translation.ts); a spec gives a fake.
   translation?: TranslationSetup;
@@ -153,7 +146,6 @@ export function createApp(options: AppOptions = {}) {
   warnWithoutLimits(limits);
   const media = "media" in options ? options.media : serverMedia;
   useMedia(media);
-  useChronix(options.chronix);
   useTranslation(options.translation ?? serverTranslation);
   useRecipientMembers(membership);
   useTriageTeam({

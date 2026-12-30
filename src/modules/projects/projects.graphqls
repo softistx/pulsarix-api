@@ -188,7 +188,7 @@ type Mutation {
   Hides the project from the default list and makes it read-only: changes to
   it, its settings and its issues are refused with 409
   `issues.errors.project-archived` (forms answer `forms.errors.project-archived`,
-  time entries `time.errors.pulsarix-project-archived`). Nothing is deleted.
+  time entries too). Nothing is deleted.
   Needs `project:manage`.
   """
   archiveProject(id: ID!): Project!
