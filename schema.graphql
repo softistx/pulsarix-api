@@ -3090,7 +3090,7 @@ type Mutation {
   """
   unsubscribePush(endpoint: String!): Boolean!
   """
-  Removes the viewer from the watchers; repeatable. Needs `issue:write`.
+  Removes the viewer from the watchers; repeatable. Needs `issue:read`.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   Allowed in an archived project.
@@ -3194,7 +3194,8 @@ type Mutation {
   """
   updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID!): WidgetKey!
   """
-  Adds the viewer to the watchers; repeatable. Needs `issue:write`.
+  Adds the viewer to the watchers; repeatable. Needs `issue:read`: a
+  read-only member watches for themselves.
   The `projectId` is the project the caller works in: an issue of
   another one is refused with 409 `issues.errors.wrong-project`.
   An archived project refuses it (409 `issues.errors.project-archived`).

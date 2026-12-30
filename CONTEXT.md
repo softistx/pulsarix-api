@@ -202,6 +202,9 @@ permission: every signed-in account holds it (`src/core/access/account.ts`).
 | `attachment:delete`                                   |  yes  |  yes  |   -    |   -    |
 | `intake:manage` (widget keys, reports)                |  yes  |  yes  |   -    |   -    |
 
+`watchIssue` and `unwatchIssue` need `issue:read` only: they add or remove the caller alone among
+the watchers, so a viewer follows the issues they read.
+
 Inviting, changing a role, removing a member and enrolling a second factor also ask for a recent
 proof of identity (10 minutes; 403 `auth.errors.step-up-required`, then `requestStepUp` /
 `confirmStepUp`). Reading the pending invitations asks for none.
