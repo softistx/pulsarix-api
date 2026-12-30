@@ -1,0 +1,34 @@
+import { describe, expect, test } from "bun:test";
+import {
+  csvCell,
+  csvFileName,
+  csvText,
+  decimalHours,
+} from "./time-tracking.utils";
+
+describe("CSV", () => {
+  test("quotes every field and doubles its quotes", () => {
+    expect(csvCell("plain")).toBe('"plain"');
+    expect(csvCell('a "b", c\r\nd')).toBe('"a ""b"", c\r\nd"');
+  });
+
+  test("keeps a formula as text", () => {
+    for (const start of ["=", "+", "-", "@", "\t", "\r"]) {
+      expect(csvCell(`${start}1+1`)).toBe(`"'${start}1+1"`);
+    }
+    expect(csvCell("a=b")).toBe('"a=b"');
+  });
+
+  test("starts with a byte order mark and ends each row with CRLF", () => {
+    expect(csvText([["a", "é"], ["b"]])).toBe('\uFEFF"a","é"\r\n"b"\r\n');
+  });
+
+  test("hours are decimal, and the file is named for its days", () => {
+    expect(decimalHours(5400)).toBe("1.50");
+    expect(decimalHours(60)).toBe("0.02");
+    expect(csvFileName("temps", "2026-12-01", null)).toBe(
+      "temps-2026-12-01.csv",
+    );
+    expect(csvFileName("time", null, undefined)).toBe("time.csv");
+  });
+});

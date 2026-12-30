@@ -1,0 +1,21 @@
+// A cell a spreadsheet would read as a formula starts with one of these.
+const FORMULA = /^[=+\-@\t\r]/;
+
+// One CSV field (RFC 4180), always quoted; a formula is kept as text.
+export function csvCell(value: string): string {
+  const safe = FORMULA.test(value) ? `'${value}` : value;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+// The text of a CSV file, with the byte order mark Excel reads accents by.
+export const csvText = (rows: readonly (readonly string[])[]) =>
+  `\uFEFF${rows.map((row) => `${row.map(csvCell).join(",")}\r\n`).join("")}`;
+
+export const decimalHours = (seconds: number) => (seconds / 3600).toFixed(2);
+
+// The name of the export: the word, then the days asked for.
+export const csvFileName = (
+  word: string,
+  from: string | null | undefined,
+  to: string | null | undefined,
+) => `${[word, from, to].filter(Boolean).join("-")}.csv`;

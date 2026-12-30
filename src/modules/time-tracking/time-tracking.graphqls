@@ -128,3 +128,109 @@ extend type Mutation {
   "Drops the timer without saving; false when none was running."
   discardTimer: Boolean!
 }
+
+"""
+What a read of time entries is narrowed to; a list left out or empty narrows
+nothing. Without `time:manage` only the viewer's own entries are read, and
+naming another member is refused (403 `auth.errors.forbidden`).
+"""
+input TimeFilter {
+  projectIds: [ID!] @constraint(maxItems: 100)
+  accountIds: [ID!] @constraint(maxItems: 100)
+  "From this day, included."
+  from: Date
+  "Up to this day, included."
+  to: Date
+  """
+  Tickets carrying any of these labels; refused past 10 000 such tickets
+  (`time-tracking.errors.too-many-tickets`).
+  """
+  labelIds: [ID!] @constraint(maxItems: 100)
+}
+
+"The newest day first, then the newest written."
+type TimeEntryConnection {
+  nodes: [TimeEntry!]!
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type TimeSummaryRow {
+  issueId: ID!
+  "Null when the ticket is gone."
+  issue: Issue
+  seconds: Int!
+  entries: Int!
+}
+
+type TimeSummary {
+  "By ticket, the longest first, 500 at most."
+  rows: [TimeSummaryRow!]!
+  "The totals of the whole filter, rows left out included."
+  totalSeconds: Int!
+  totalEntries: Int!
+  ticketCount: Int!
+  "True when `rows` does not list every ticket."
+  truncated: Boolean!
+}
+
+type TimeWeekDay {
+  date: Date!
+  seconds: Int!
+}
+
+"One ticket on one day: it may hold several entries."
+type TimeWeekCell {
+  date: Date!
+  seconds: Int!
+  entries: [TimeEntry!]!
+}
+
+type TimeWeekRow {
+  issueId: ID!
+  issue: Issue
+  totalSeconds: Int!
+  "The seven days, Monday first."
+  days: [TimeWeekCell!]!
+}
+
+type TimeWeekSuggestion {
+  issueId: ID!
+  issue: Issue
+}
+
+type TimeWeek {
+  "The Monday."
+  from: Date!
+  "The Sunday."
+  to: Date!
+  days: [TimeWeekDay!]!
+  totalSeconds: Int!
+  rows: [TimeWeekRow!]!
+  "Tickets with time the week before and none in this one."
+  suggestions: [TimeWeekSuggestion!]!
+}
+
+type TimeCsv {
+  fileName: String!
+  "RFC 4180 text behind a byte order mark, headers in the request's language."
+  content: String!
+  rowCount: Int!
+  "True when the filter holds more than 5000 entries: the newest are kept."
+  truncated: Boolean!
+}
+
+extend type Query {
+  "Time entries (`time:read`, on an organisation that tracks time)."
+  timeEntries(
+    filter: TimeFilter
+    first: Int = 50
+    after: String
+  ): TimeEntryConnection!
+  "The same entries, grouped by ticket."
+  timeSummary(filter: TimeFilter): TimeSummary!
+  "The viewer's own week holding `date`, Monday to Sunday."
+  myWeek(date: Date!): TimeWeek!
+  "The same entries as a CSV file."
+  timeCsv(filter: TimeFilter): TimeCsv!
+}

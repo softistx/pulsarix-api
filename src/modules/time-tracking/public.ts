@@ -1,6 +1,12 @@
 // What other modules may import from time-tracking.
 
 export type {
+  TimeEntryPage,
+  TimeSummaryRowView,
+  TimeSummaryView,
+  TimeWeekView,
+} from "./services/time-reports.service";
+export type {
   StartedTimerView,
   StoppedTimerView,
 } from "./services/timer.service";

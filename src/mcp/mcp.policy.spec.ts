@@ -22,3 +22,24 @@ describe("the operators' console over MCP", () => {
     for (const type of types) expect(mcpExclusions).toContain(`${type}.*`);
   });
 });
+
+describe("time over MCP", () => {
+  test("every time operation is a tool", () => {
+    for (const name of [
+      "Query.myTimer",
+      "Query.timeEntries",
+      "Query.timeSummary",
+      "Query.myWeek",
+      "Query.timeCsv",
+      "Mutation.logTime",
+      "Mutation.updateTimeEntry",
+      "Mutation.deleteTimeEntry",
+      "Mutation.moveIssueTime",
+      "Mutation.startTimer",
+      "Mutation.stopTimer",
+      "Mutation.discardTimer",
+    ]) {
+      expect(mcpExclusions).not.toContain(name);
+    }
+  });
+});

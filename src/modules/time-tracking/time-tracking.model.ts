@@ -31,8 +31,16 @@ export const timeEntries = defineCollection({
   actors,
   indexes: [
     { key: { issueId: 1 }, name: "timeEntries_issueId" },
-    { key: { accountId: 1, date: 1 }, name: "timeEntries_accountIdDate" },
-    { key: { projectId: 1, date: 1 }, name: "timeEntries_projectIdDate" },
+    // The lists page along (date, _id), whole or narrowed to people or projects.
+    { key: { date: 1, _id: 1 }, name: "timeEntries_dateId" },
+    {
+      key: { accountId: 1, date: 1, _id: 1 },
+      name: "timeEntries_accountIdDateId",
+    },
+    {
+      key: { projectId: 1, date: 1, _id: 1 },
+      name: "timeEntries_projectIdDateId",
+    },
   ],
 });
 export type TimeEntryDocument = ReadDocumentOf<typeof timeEntries>;
