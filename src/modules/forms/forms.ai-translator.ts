@@ -1,4 +1,9 @@
-import { budgetExceeded, type ModelAdapter } from "@softistx/ai-core";
+import {
+  budgetExceeded,
+  errorUsage,
+  type ModelAdapter,
+  type Usage,
+} from "@softistx/ai-core";
 import { translate } from "@softistx/ai-core/translate";
 import type {
   Translator,
@@ -30,6 +35,11 @@ function meter(calls: number) {
   };
 }
 
+// No tokens reported by any call: what the meter holds is only the reservations
+// of calls of unknown usage.
+const unreported = (usage: Usage | undefined) =>
+  !usage || usage.inputTokens + usage.outputTokens === 0;
+
 async function answer(
   model: ModelAdapter,
   request: TranslatorRequest,
@@ -57,8 +67,8 @@ async function answer(
         }
       },
     });
-    // Nothing billed, nothing translated: a throw, so that the job retries.
-    if (result.error && budget.billed() === 0 && done.size === 0)
+    // Nothing reported, nothing translated: a throw, so that the job retries.
+    if (result.error && done.size === 0 && unreported(result.usage))
       throw result.error;
     return {
       translations: collected(),
@@ -70,7 +80,7 @@ async function answer(
     };
   } catch (error) {
     // What was billed must be answered, not thrown.
-    if (budget.billed() === 0) throw error;
+    if (done.size === 0 && unreported(errorUsage(error))) throw error;
     return {
       translations: collected(),
       failures: texts
