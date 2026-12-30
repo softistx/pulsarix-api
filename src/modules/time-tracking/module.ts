@@ -31,22 +31,19 @@ registerIssueChange(async (mongo, { verb, issue, changes }) => {
   return undefined;
 });
 
-// The time logged on issues. Its permissions (`time:read`, `time:write`,
-// `time:manage`) are still declared by the `time` module, the link to an
-// outside time app; they move here when that module goes.
+// The time logged on issues, and who may read, log and manage it.
 export const timeTrackingModule = defineModule({
   name: "time-tracking",
-  dependsOn: [
-    "access",
-    "organisations",
-    "projects",
-    "issues",
-    "notifications",
-    "time",
-  ],
+  dependsOn: ["access", "organisations", "projects", "issues", "notifications"],
   collections: { timeEntries, runningTimers },
   typeDefs: [timeTrackingTypeDefs],
   resolvers: timeTrackingResolvers as never,
+  permissions: ["time:read", "time:write", "time:manage"],
+  defaultGrants: {
+    admin: ["time:read", "time:write", "time:manage"],
+    member: ["time:read", "time:write"],
+    viewer: ["time:read"],
+  },
   codes: defineCodes("time-tracking", [
     "disabled",
     "entry-not-found",

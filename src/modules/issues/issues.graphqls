@@ -77,7 +77,7 @@ type Issue {
   progress: IssueProgress!
   startDate: DateTime
   dueDate: DateTime
-  "The estimate in hours, or null. The time spent is `timeSpent` (chronix)."
+  "The estimate in hours, or null. The time spent is `time`."
   estimateHours: Float
   "Story points (1, 2, 3, 5, 8, 13 or 21) on a Story, Task or Bug; null for none. An Epic's own are always null: read `progress.points`."
   points: Int

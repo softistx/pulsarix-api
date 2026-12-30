@@ -25,7 +25,6 @@
         "@softistx/alxia-tenancy": "^0.8.2",
         "@softistx/captcha": "^0.1.0",
         "@softistx/captcha-redis": "^0.1.0",
-        "@softistx/chronix-react": "^0.3.7",
         "@softistx/graphql-scalars": "^0.8.1",
         "@softistx/graphql-validation": "^0.12.0",
         "@softistx/graxia": "^0.20.2",
@@ -334,8 +333,6 @@
     "@softistx/captcha": ["@softistx/captcha@0.1.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-cqwVh5Wn4S5yBMDb26YFd+1ITfyl2m39Z7SnY6vm/ej4lX0t6hdrympckUKsLnRN5Eb1sLLB94MIc+2taC44wQ=="],
 
     "@softistx/captcha-redis": ["@softistx/captcha-redis@0.1.0", "", { "peerDependencies": { "@softistx/captcha": "^0.1.0", "@softistx/redis": ">=0.24.0 <1", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-URMmmHt9hEDq5sXUNIAU27ZYaiNgJ9D137uI5RNSe6hMHIv6+z5Qz0s0SI/5qLJD3+COX2L80D42JyaEaEyqiw=="],
-
-    "@softistx/chronix-react": ["@softistx/chronix-react@0.3.7", "", {}, "sha512-JxSyO17ujpFrhq58ow6BJ/suwucZnOfS6GQhow2ZNO4+RMszPCYzq35zrKo8cfYIFMyUsfeFx2sqLh0CUPkFUA=="],
 
     "@softistx/graphql-codegen-zod": ["@softistx/graphql-codegen-zod@0.6.3", "", { "dependencies": { "@softistx/graphql-validation": "^0.12.0", "change-case": "^5.4.4" }, "peerDependencies": { "graphql": "^16.11.0 || ^17.0.0", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-knknSiIMMGBONPE0+kMFMNtyXBGMczfz6NSHG6uptfUaHnUVJqQLXiXg75u2DKfnzET/04RGnaAR5A5d2OiNcA=="],
 

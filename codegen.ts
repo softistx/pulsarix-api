@@ -91,7 +91,6 @@ const config: CodegenConfig = {
           ClientReportFile: "@/modules/intake/models#ClientReportFileDocument",
           ClientReportConnection: "@/modules/intake/intake.types#ReportPage",
           Dashboard: "@/modules/dashboard/services#DashboardParent",
-          TimeSpent: "@/modules/time/time.model#TimeSpentParent",
           AcceptInvitationPayload:
             "@/core/invitations/invitations.acceptance#AcceptedInvitation",
         },
