@@ -5,4 +5,5 @@ export * from "../modules/forms/forms.queues";
 export * from "../modules/intake/intake.queues";
 export * from "../modules/notifications/notifications.queues";
 export * from "../modules/sprints/sprints.queues";
+export * from "../modules/time-tracking/time-tracking.queues";
 export * from "../modules/workflow/workflow.queues";

@@ -22,6 +22,8 @@ const strength: Record<NotificationKind, number> = {
   clientReopened: 2,
   automation: 2,
   timeLogged: 2,
+  // Not a change to an issue: the timer sweep of time-tracking.
+  timerRunning: 0,
   watchedChange: 1,
   // Not a change to an issue: `requestRecipientsOf`.
   newRequest: 0,

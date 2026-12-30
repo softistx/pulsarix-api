@@ -38,6 +38,8 @@ const wordsEn = {
   "notice.title.automation": "An automation notified you on {key}",
   "notice.title.newRequest": "New request {reference} in {project}",
   "notice.title.timeLogged": "{actor} logged time for you on {key}",
+  "notice.title.timerRunning":
+    "Your timer on {key} has been running for 10 hours",
   "notice.someone": "Someone",
 };
 
@@ -51,6 +53,8 @@ const wordsFr: Record<keyof typeof wordsEn, string> = {
   "notice.title.automation": "Une automatisation vous a notifié sur {key}",
   "notice.title.newRequest": "Nouvelle demande {reference} dans {project}",
   "notice.title.timeLogged": "{actor} a saisi du temps pour vous sur {key}",
+  "notice.title.timerRunning":
+    "Votre minuteur sur {key} tourne depuis 10 heures",
   "notice.someone": "Quelqu'un",
 };
 

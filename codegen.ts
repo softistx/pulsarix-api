@@ -73,6 +73,9 @@ const config: CodegenConfig = {
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
           IssueLink: "@/modules/links/links.utils#IssueLinkView",
           TimeEntry: "@/modules/time-tracking/public#TimeEntryDocument",
+          Timer: "@/modules/time-tracking/public#RunningTimerDocument",
+          StoppedTimer: "@/modules/time-tracking/public#StoppedTimerView",
+          StartedTimer: "@/modules/time-tracking/public#StartedTimerView",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           Attachment:

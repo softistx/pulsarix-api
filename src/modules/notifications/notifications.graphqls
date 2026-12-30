@@ -15,6 +15,8 @@ enum NotificationKind {
   automation
   "Someone logged time for the viewer on an issue."
   timeLogged
+  "The viewer's timer on an issue has run for 10 hours."
+  timerRunning
   "A request arrived through a form of a project the viewer leads, or has no lead to triage it (owners and admins)."
   newRequest
 }

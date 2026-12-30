@@ -69,3 +69,62 @@ extend type Mutation {
   "Moves all the time of an issue to another (`time:manage`). Answers the target."
   moveIssueTime(fromIssueId: ID!, toIssueId: ID!): Issue!
 }
+
+"""
+The viewer's running timer on an issue: at most one per person in an
+organisation. The time elapsed is read from `startedAt`.
+"""
+type Timer {
+  id: ID!
+  issueId: ID!
+  "Null when the issue is gone."
+  issue: Issue
+  startedAt: DateTime!
+}
+
+enum TimerOutcome {
+  "An entry of source `timer` was saved."
+  saved
+  "An entry was saved, capped at 24 hours: the timer had run longer."
+  capped
+  "Under a minute: nothing was saved."
+  tooShort
+  "The issue is gone or its project archived: nothing was saved."
+  unsaved
+}
+
+"A timer that was running and is no more."
+type StoppedTimer {
+  issueId: ID!
+  startedAt: DateTime!
+  stoppedAt: DateTime!
+  outcome: TimerOutcome!
+  "The entry saved, dated the day the timer started in the organisation's time zone."
+  entry: TimeEntry
+}
+
+type StartedTimer {
+  timer: Timer!
+  "The timer this start stopped; null when none was running elsewhere."
+  stopped: StoppedTimer
+}
+
+extend type Query {
+  "The viewer's running timer, readable with time tracking off."
+  myTimer: Timer
+}
+
+extend type Mutation {
+  """
+  Starts a timer on the issue. One running on another issue is stopped and saved
+  in the same transaction; on the same issue nothing changes.
+  """
+  startTimer(issueId: ID!): StartedTimer!
+  """
+  Stops the timer and saves its time. Refused on an archived project: the timer
+  stays, to be stopped later or discarded.
+  """
+  stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
+  "Drops the timer without saving; false when none was running."
+  discardTimer: Boolean!
+}

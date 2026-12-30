@@ -1,19 +1,22 @@
 import { dayIn } from "@softistx/alxia";
-import type { ModuleMongo } from "../../config/db";
+import type { ModuleMongo } from "../../../config/db";
 import {
   type AfterCommit,
   runAfterCommit,
-} from "../../core/shared/after-commit";
-import type { FieldChange } from "../../core/shared/changes";
-import { exhausted, invalid, required } from "../../core/shared/errors";
-import { idOrInvalid } from "../../core/shared/ids";
-import { retryWriteConflicts } from "../../core/shared/locked";
+} from "../../../core/shared/after-commit";
+import type { FieldChange } from "../../../core/shared/changes";
+import { exhausted, invalid, required } from "../../../core/shared/errors";
+import { idOrInvalid } from "../../../core/shared/ids";
+import {
+  type RetryOptions,
+  retryWriteConflicts,
+} from "../../../core/shared/locked";
 import {
   assertProjectWritable,
   type IssueDocument,
   issueChanged,
   issueNotFound,
-} from "../issues/public";
+} from "../../issues/public";
 import {
   entryNotFound,
   futureDate,
@@ -21,9 +24,12 @@ import {
   sameIssue,
   staleEntry,
   unknownMember,
-} from "./time-tracking.errors";
-import type { TimeEntryDocument } from "./time-tracking.model";
-import { entryChanges, movedChanges, noteOf } from "./time-tracking.rules";
+} from "../time-tracking.errors";
+import type {
+  TimeEntryDocument,
+  TimeEntrySource,
+} from "../time-tracking.model";
+import { entryChanges, movedChanges, noteOf } from "../time-tracking.rules";
 
 export type TimeTrackingMongo = ModuleMongo<"time-tracking">;
 
@@ -32,6 +38,15 @@ export interface LogTimeInput {
   durationSeconds: number;
   note?: string | null | undefined;
   accountId?: string | null | undefined;
+}
+
+// An entry to write, once the rights over it are settled.
+export interface NewEntry {
+  accountId: string;
+  date: string;
+  durationSeconds: number;
+  note: string | null;
+  source: TimeEntrySource;
 }
 
 export interface UpdateTimeEntryInput {
@@ -70,18 +85,13 @@ export class TimeTrackingService {
     this.assertPast(input.date);
     return this.write(async (tx, later) => {
       const issue = await this.writableIssue(tx, target);
-      const entry = await tx.db.timeEntries.create({
-        issueId: issue._id,
-        projectId: issue.projectId,
+      return this.record(tx, later, issue, {
         accountId,
-        loggedBy: viewerId,
         date: input.date,
         durationSeconds: input.durationSeconds,
         note: noteOf(input.note),
         source: "manual",
       });
-      later.push(...(await this.journal(tx, issue, entryChanges(null, entry))));
-      return entry;
     });
   }
 
@@ -154,10 +164,28 @@ export class TimeTrackingService {
     });
   }
 
+  // Writes one entry with its history row, inside `write`.
+  async record(
+    tx: TimeTrackingMongo,
+    later: AfterCommit[],
+    issue: IssueDocument,
+    values: NewEntry,
+  ): Promise<TimeEntryDocument> {
+    const entry = await tx.db.timeEntries.create({
+      issueId: issue._id,
+      projectId: issue.projectId,
+      loggedBy: this.writer.viewerId,
+      ...values,
+    });
+    later.push(...(await this.journal(tx, issue, entryChanges(null, entry))));
+    return entry;
+  }
+
   // Runs `work` in a transaction; the live events it collects in `later` go
   // out once it has committed.
-  private async write<T>(
+  async write<T>(
     work: (tx: TimeTrackingMongo, later: AfterCommit[]) => Promise<T>,
+    options?: RetryOptions,
   ): Promise<T> {
     let later: AfterCommit[] = [];
     const result = await retryWriteConflicts(
@@ -167,6 +195,7 @@ export class TimeTrackingService {
           return work(tx as TimeTrackingMongo, later);
         }),
       exhausted,
+      options,
     );
     await runAfterCommit(later);
     return result;
@@ -187,7 +216,7 @@ export class TimeTrackingService {
   }
 
   // The issue, of a project that takes writes (an archived one refuses, 409).
-  private async writableIssue(
+  async writableIssue(
     tx: TimeTrackingMongo,
     id: IssueDocument["_id"],
   ): Promise<IssueDocument> {

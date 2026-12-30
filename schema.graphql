@@ -2692,6 +2692,8 @@ type Mutation {
   Brings the draft back to the published version. 409 `forms.errors.not-published`.
   """
   discardFormDraft(id: ID!): Form!
+  """Drops the timer without saving; false when none was running."""
+  discardTimer: Boolean!
   """
   A copy of a form's draft, not published nor linked. Refused as `createForm`.
   """
@@ -3057,6 +3059,11 @@ type Mutation {
   """
   startSprint(id: ID!, input: StartSprintInput!, projectId: ID!): Sprint!
   """
+  Starts a timer on the issue. One running on another issue is stopped and saved
+  in the same transaction; on the same issue nothing changes.
+  """
+  startTimer(issueId: ID!): StartedTimer!
+  """
   Stops the viewer's running timer when it runs on this issue and returns the
   entry chronix saved; null when none runs or it runs on another issue (it
   keeps running: a stale tab never stops another issue's timer). Two chronix
@@ -3069,6 +3076,11 @@ type Mutation {
   another one is refused with 409 `time.errors.wrong-project`.
   """
   stopIssueTimer(issueId: ID!, projectId: ID!): LoggedTime
+  """
+  Stops the timer and saves its time. Refused on an archived project: the timer
+  stays, to be stopped later or discarded.
+  """
+  stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
   """
   Records a device of the viewer's for push, for every organisation they belong
   to (each keeps its own preferences); the public key to subscribe with is
@@ -3395,6 +3407,8 @@ enum NotificationKind {
   newRequest
   """Someone logged time for the viewer on an issue."""
   timeLogged
+  """The viewer's timer on an issue has run for 10 hours."""
+  timerRunning
   """An issue the viewer watches changed or was commented."""
   watchedChange
 }
@@ -3895,6 +3909,8 @@ type Query {
   `auth.errors.unauthenticated`.
   """
   myOrganisations: [MyOrganisation!]!
+  """The viewer's running timer, readable with time tracking off."""
+  myTimer: Timer
   """
   The viewer's own notices, newest first, paged by cursor (`first` 1 to 50,
   default 20); `unread: true` keeps the unread ones. Needs organisation
@@ -4301,6 +4317,12 @@ input StartSprintInput {
   startDate: DateTime!
 }
 
+type StartedTimer {
+  """The timer this start stopped; null when none was running elsewhere."""
+  stopped: StoppedTimer
+  timer: Timer!
+}
+
 """A step of a project's workflow."""
 type Status {
   category: StatusCategory!
@@ -4343,6 +4365,18 @@ type StepUpChallenge {
 enum StepUpVia {
   APP
   EMAIL
+}
+
+"""A timer that was running and is no more."""
+type StoppedTimer {
+  """
+  The entry saved, dated the day the timer started in the organisation's time zone.
+  """
+  entry: TimeEntry
+  issueId: ID!
+  outcome: TimerOutcome!
+  startedAt: DateTime!
+  stoppedAt: DateTime!
 }
 
 """
@@ -4481,6 +4515,29 @@ enum TimeStatus {
 
 """An IANA time zone name, such as Europe/Paris."""
 scalar TimeZone @specifiedBy(url: "https://www.iana.org/time-zones")
+
+"""
+The viewer's running timer on an issue: at most one per person in an
+organisation. The time elapsed is read from `startedAt`.
+"""
+type Timer {
+  id: ID!
+  """Null when the issue is gone."""
+  issue: Issue
+  issueId: ID!
+  startedAt: DateTime!
+}
+
+enum TimerOutcome {
+  """An entry was saved, capped at 24 hours: the timer had run longer."""
+  capped
+  """An entry of source `timer` was saved."""
+  saved
+  """Under a minute: nothing was saved."""
+  tooShort
+  """The issue is gone or its project archived: nothing was saved."""
+  unsaved
+}
 
 """
 An instant, as an integer number of milliseconds since 1970-01-01T00:00:00Z.

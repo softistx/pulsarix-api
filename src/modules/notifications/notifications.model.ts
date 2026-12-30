@@ -12,6 +12,7 @@ import { accountId, actors } from "../../core/shared/actors";
 // the thread of a client report of the issue) is told to its assignee and
 // watchers. `newRequest` (a request arrived through a form) is about a client
 // report, not an issue. `timeLogged`: someone logged time for the member.
+// `timerRunning`: the member's own timer has run for 10 hours.
 export const notificationKind = z.enum([
   "mention",
   "assigned",
@@ -22,6 +23,7 @@ export const notificationKind = z.enum([
   "automation",
   "newRequest",
   "timeLogged",
+  "timerRunning",
 ]);
 export type NotificationKind = z.infer<typeof notificationKind>;
 

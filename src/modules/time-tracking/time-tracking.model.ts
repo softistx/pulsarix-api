@@ -36,3 +36,33 @@ export const timeEntries = defineCollection({
   ],
 });
 export type TimeEntryDocument = ReadDocumentOf<typeof timeEntries>;
+
+export type TimeEntrySource = z.infer<typeof timeEntrySource>;
+
+// A timer that runs: it holds no time until it is stopped. The unique index
+// keeps one per person in the organisation's database.
+export const runningTimers = defineCollection({
+  name: "runningTimers",
+  schema: z.object({
+    _id: id(),
+    issueId: objectId(),
+    accountId,
+    startedAt: z.date(),
+    // When its owner was told it has run long: once per timer.
+    remindedAt: z.date().nullable().default(null),
+  }),
+  indexes: [
+    {
+      key: { accountId: 1 },
+      name: "runningTimers_accountId",
+      unique: true,
+    },
+    { key: { issueId: 1 }, name: "runningTimers_issueId" },
+    {
+      key: { remindedAt: 1, startedAt: 1 },
+      name: "runningTimers_remindedAtStartedAt",
+    },
+  ],
+});
+
+export type RunningTimerDocument = z.infer<typeof runningTimers.schema>;

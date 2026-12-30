@@ -27,6 +27,7 @@ import {
   startNoticeDelivery,
 } from "./modules/notifications/public";
 import { startSnapshotWorker } from "./modules/sprints/public";
+import { startTimerReminderWorker } from "./modules/time-tracking/public";
 import { startWorkflowWorker } from "./modules/workflow/public";
 
 // Janus and core validators/indexes reach production here, before any request.
@@ -72,6 +73,7 @@ if (mailTransport.kind === "bumail") {
 await startNoticeDelivery();
 await startHandOverWorker(tenancy);
 await startAutomationWorker();
+await startTimerReminderWorker();
 await startWorkflowWorker();
 await startTranslationWorker(serverTranslation);
 startRetentionWorker(tenancy);

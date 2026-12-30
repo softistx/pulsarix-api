@@ -36,3 +36,6 @@ export const notYourTime = () =>
     status: 403,
     params: { permission: "time:manage" },
   });
+
+export const noTimer = () =>
+  fail("time-tracking.errors.no-timer", { status: 404 });
