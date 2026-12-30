@@ -30,6 +30,7 @@ const config: CodegenConfig = {
           Member: "@/core/members/members.service#MemberView",
           Operator: "@/core/platform/platform.port#OperatorModel",
           PlatformLogEntry: "@softistx/alxia-operators#LogEntry",
+          PlatformLogPage: "@/core/platform/platform.port#PlatformLogPageModel",
           PlatformOrganisation:
             "@/core/organisations/organisations.model#OrganisationDocument",
           Invitation: "@/core/invitations/invitations.issue#InvitationDocument",
