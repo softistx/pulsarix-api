@@ -143,7 +143,7 @@ const fr: Record<keyof typeof en, string> = {
   "mail.digest.line.timeLogged":
     "{actor} a saisi du temps pour vous sur {key} : {title}",
   "mail.digest.line.timerRunning":
-    "Votre chrono sur {key} tourne depuis 10 heures : {title}",
+    "Votre minuteur sur {key} tourne depuis 10 heures : {title}",
   "mail.digest.more": "Et {count} de plus.",
   "mail.digest.action": "Ouvrir vos notifications",
   "mail.operator.subject": "Invitation à exploiter pulsarix",
