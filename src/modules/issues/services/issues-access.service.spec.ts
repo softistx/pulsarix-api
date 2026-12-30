@@ -14,7 +14,6 @@ import {
   type Listing,
   Move,
   Update,
-  Watch,
   withProject,
 } from "~/issues";
 
@@ -76,7 +75,6 @@ describe("who may do what", () => {
       [Create, { input: { projectId: t.project.id, title: "X" } }],
       [Update, { id: issue.id, input: { title: "X" } }],
       [Move, { id: issue.id, statusId: t.todo }],
-      [Watch, { id: issue.id }],
       [Delete, { id: issue.id }],
     ] as const) {
       expect(codeOf(await viewer.attempt(query, variables))).toBe(
