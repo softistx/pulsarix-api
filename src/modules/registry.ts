@@ -26,6 +26,7 @@ import { projectsModule } from "./projects/module";
 import { searchModule } from "./search/module";
 import { sprintsModule } from "./sprints/module";
 import { timeModule } from "./time/module";
+import { timeTrackingModule } from "./time-tracking/module";
 import { workflowModule } from "./workflow/module";
 
 // THE list of modules: adding one is one line here. Dependency order is
@@ -54,6 +55,7 @@ const registered = [
   dashboardModule,
   intakeModule,
   timeModule,
+  timeTrackingModule,
   sprintsModule,
   automationsModule,
   workflowModule,

@@ -72,6 +72,7 @@ const config: CodegenConfig = {
           RoadmapRow:
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
           IssueLink: "@/modules/links/links.utils#IssueLinkView",
+          TimeEntry: "@/modules/time-tracking/public#TimeEntryDocument",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           Attachment:

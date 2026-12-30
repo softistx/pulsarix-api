@@ -55,6 +55,9 @@ export const organisations = defineCollection({
     // Every member must have an active TOTP second factor (A1b): one without it
     // reads nothing of the organisation until they enrol.
     requireSecondFactor: z.boolean().default(false),
+    // Whether members log time on issues. Absent means off; turning it off
+    // keeps the entries.
+    timeTracking: z.boolean().optional(),
     // Set by the operators' console: the organisation is then read-only
     // (core/tenancy/suspension.ts).
     suspendedAt: z.date().nullable().optional(),

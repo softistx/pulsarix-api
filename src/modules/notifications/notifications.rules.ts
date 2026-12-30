@@ -21,10 +21,21 @@ const strength: Record<NotificationKind, number> = {
   clientResolved: 2,
   clientReopened: 2,
   automation: 2,
+  timeLogged: 2,
   watchedChange: 1,
   // Not a change to an issue: `requestRecipientsOf`.
   newRequest: 0,
 };
+
+const TIME_FIELDS = new Set(["time", "timeAccountId"]);
+
+const timeOnly = (changes: readonly FieldChange[]) =>
+  changes.length > 0 && changes.every(({ field }) => TIME_FIELDS.has(field));
+
+// The member a new time entry is for.
+const loggedFor = (changes: readonly FieldChange[]) =>
+  changes.find(({ field, from }) => field === "timeAccountId" && from === null)
+    ?.to ?? null;
 
 // Who is told of an event, and why: at most one kind per recipient (the
 // strongest), and never the actor.
@@ -36,6 +47,8 @@ const strength: Record<NotificationKind, number> = {
 // - a reporter's message in a request thread: the assignee and the watchers,
 //   as `clientReplied`; a reporter who resolves or reopens a request: the same
 //   people, as `clientResolved` or `clientReopened`;
+// - time logged for someone else: that member, as `timeLogged`; a change of
+//   time alone tells no watcher;
 // - a deleted issue or comment: nobody.
 export function recipientsOf(
   event: NotifyEvent,
@@ -62,6 +75,8 @@ export function recipientsOf(
       if (event.changes.some((change) => change.field === "assigneeId")) {
         tell(event.assigneeId, "assigned");
       }
+      tell(loggedFor(event.changes), "timeLogged");
+      if (timeOnly(event.changes)) break;
       for (const id of event.watcherIds) tell(id, "watchedChange");
       break;
     case "clientReplied":

@@ -1933,6 +1933,7 @@ type Issue {
   Goes up by 1 each time `title` or `description` changes. Send it back in `UpdateIssueInput.textVersion`.
   """
   textVersion: Int!
+  time: IssueTime
   """
   Time spent on the issue (chronix). Never null, never an error: see `TimeSpent.status`.
   """
@@ -2197,6 +2198,23 @@ input IssueTemplateInput {
   priority: IssuePriority
 }
 
+"""
+The time logged on an issue, in seconds. Null on an issue when the organisation
+does not track time, or the viewer may not read it (`time:read`).
+"""
+type IssueTime {
+  """The viewer's own share of `ownSeconds`."""
+  mySeconds: Int!
+  """Logged on the issue itself, all members."""
+  ownSeconds: Int!
+  """
+  The estimate less `ownSeconds`: null without an estimate, 0 once exceeded.
+  """
+  remainingSeconds: Int
+  """Logged on the issue and on every issue under it."""
+  totalSeconds: Int!
+}
+
 """A timer started on an issue."""
 type IssueTimer {
   startedAt: DateTime!
@@ -2283,6 +2301,17 @@ input LogIssueTimeInput {
   description: String @constraint(maxLength: 2000)
   """60 to 86400."""
   durationSeconds: Int! @constraint(min: 60, max: 86400)
+}
+
+input LogTimeInput {
+  """
+  Another member whose time this is (`time:manage`); the viewer when left out.
+  """
+  accountId: ID
+  """Not after today in the organisation's time zone."""
+  date: Date!
+  durationSeconds: Int! @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
 }
 
 """A time entry logged on an issue."""
@@ -2652,6 +2681,8 @@ type Mutation {
   another one is refused with 409 `projects.errors.wrong-project`.
   """
   deleteStatus(id: ID!, projectId: ID!): ID!
+  """The entry's own member, or `time:manage`. Answers the entry's id."""
+  deleteTimeEntry(id: ID!): ID!
   """
   Removes the second factor and its recovery codes. Needs a recent proof of
   identity (403 `auth.errors.step-up-required`).
@@ -2743,6 +2774,10 @@ type Mutation {
   """
   logIssueTime(input: LogIssueTimeInput!, issueId: ID!, projectId: ID!): LoggedTime!
   """
+  Refused when the organisation does not track time, on an archived project or for a future date.
+  """
+  logTime(input: LogTimeInput!, issueId: ID!): TimeEntry!
+  """
   Marks the given notices of the viewer as read (an unknown or foreign id is
   ignored; at most 100), or every unread one when `ids` is left out. Answers how
   many it marked. Needs organisation membership.
@@ -2761,6 +2796,10 @@ type Mutation {
   project than `projectId`). Needs `issue:write`.
   """
   moveIssue(afterId: ID, beforeId: ID, id: ID!, projectId: ID!, statusId: ID!): Issue!
+  """
+  Moves all the time of an issue to another (`time:manage`). Answers the target.
+  """
+  moveIssueTime(fromIssueId: ID!, toIssueId: ID!): Issue!
   """
   Puts issues in a sprint (`sprintId` null: the backlog), after `afterId` and
   before `beforeId` (either or both left out; the end of the sprint with
@@ -3179,6 +3218,8 @@ type Mutation {
   another one is refused with 409 `projects.errors.wrong-project`.
   """
   updateStatus(id: ID!, input: UpdateStatusInput!, projectId: ID!): Status!
+  """The entry's own member, or `time:manage`."""
+  updateTimeEntry(id: ID!, input: UpdateTimeEntryInput!): TimeEntry!
   """
   Updates the signed-in account's preferred language; nothing else (the name and
   the photo are read-only here, they are changed at Clavix; not the e-mail, not
@@ -3352,6 +3393,8 @@ enum NotificationKind {
   A request arrived through a form of a project the viewer leads, or has no lead to triage it (owners and admins).
   """
   newRequest
+  """Someone logged time for the viewer on an issue."""
+  timeLogged
   """An issue the viewer watches changed or was commented."""
   watchedChange
 }
@@ -3467,6 +3510,8 @@ type Organisation {
   suspendedAt: DateTime
   """Why the operators suspended it, when they said; null once restored."""
   suspensionReason: String
+  """Whether members log time on issues; off by default."""
+  timeTracking: Boolean!
   """An IANA time zone name, such as `Europe/Paris`; dates are shown in it."""
   timeZone: String!
   updatedAt: DateTime!
@@ -4364,6 +4409,30 @@ enum TextScope {
 """A time of day with its offset, such as 10:15:30Z (RFC 3339 full-time)."""
 scalar Time @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339#section-5.6")
 
+"""A time entry of an issue."""
+type TimeEntry {
+  """Whose time it is."""
+  accountId: ID!
+  createdAt: DateTime!
+  """A day in the organisation's time zone."""
+  date: Date!
+  durationSeconds: Int!
+  id: ID!
+  issueId: ID!
+  """Who wrote it down."""
+  loggedBy: ID!
+  note: String
+  projectId: ID!
+  source: TimeEntrySource!
+  updatedAt: DateTime!
+  version: Int!
+}
+
+enum TimeEntrySource {
+  manual
+  timer
+}
+
 """
 Whether the organisation tracks time through chronix. The link key is never
 returned: only whether it is linked and the chronix organisation's name.
@@ -4535,7 +4604,7 @@ input UpdateLabelInput {
 }
 
 """
-A field left out stays as it is. For `name` and `timeZone` null is refused (400
+A field left out stays as it is. For `name`, `timeZone` and `timeTracking` null is refused (400
 `validation.errors.required`); for `logoKey` and `iconName` it removes the mark.
 Setting one of the two clears the other; both at once is 400
 `organisations.errors.logo-and-icon`.
@@ -4550,6 +4619,8 @@ input UpdateOrganisationInput {
   """
   logoKey: String @constraint(maxLength: 200)
   name: String @constraint(minLength: 1, maxLength: 200)
+  """Turning it off refuses every time operation and keeps the entries."""
+  timeTracking: Boolean
   timeZone: String @constraint(maxLength: 64)
 }
 
@@ -4593,6 +4664,17 @@ input UpdateStatusInput {
   When only the category changes and the status still wears the old category's default, it follows the new category's.
   """
   publicState: PublicState
+}
+
+"""A field left out stays; a blank or null `note` clears it."""
+input UpdateTimeEntryInput {
+  date: Date
+  durationSeconds: Int @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  """
+  The version read: refused with `time-tracking.errors.stale-version` if it moved.
+  """
+  version: Int
 }
 
 input UpdateViewerInput {

@@ -9,6 +9,7 @@ import {
 export interface OrganisationChanges {
   name?: string;
   timeZone?: string;
+  timeTracking?: boolean;
   logoKey?: string | null;
   iconName?: string | null;
 }
@@ -25,7 +26,11 @@ function markChanges({ logoKey, iconName }: UpdateOrganisationInput) {
 
 // What `updateOrganisation` asks to change, and what is wrong with it.
 export function organisationChanges(input: UpdateOrganisationInput) {
-  const issues: FieldIssue[] = required(input, ["name", "timeZone"]);
+  const issues: FieldIssue[] = required(input, [
+    "name",
+    "timeZone",
+    "timeTracking",
+  ]);
   const name = input.name?.trim();
   const zone = input.timeZone?.trim();
   if (name === "")
@@ -44,6 +49,9 @@ export function organisationChanges(input: UpdateOrganisationInput) {
     ...(name && { name }),
     ...(zone && { timeZone: zone }),
     ...markChanges(input),
+    ...(typeof input.timeTracking === "boolean" && {
+      timeTracking: input.timeTracking,
+    }),
   };
   const bothMarks =
     typeof input.logoKey === "string" && typeof iconName === "string";

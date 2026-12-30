@@ -1,0 +1,71 @@
+"""
+The time logged on an issue, in seconds. Null on an issue when the organisation
+does not track time, or the viewer may not read it (`time:read`).
+"""
+type IssueTime {
+  "Logged on the issue itself, all members."
+  ownSeconds: Int!
+  "Logged on the issue and on every issue under it."
+  totalSeconds: Int!
+  "The viewer's own share of `ownSeconds`."
+  mySeconds: Int!
+  "The estimate less `ownSeconds`: null without an estimate, 0 once exceeded."
+  remainingSeconds: Int
+}
+
+extend type Issue {
+  time: IssueTime
+}
+
+enum TimeEntrySource {
+  manual
+  timer
+}
+
+"A time entry of an issue."
+type TimeEntry {
+  id: ID!
+  issueId: ID!
+  projectId: ID!
+  "Whose time it is."
+  accountId: ID!
+  "Who wrote it down."
+  loggedBy: ID!
+  "A day in the organisation's time zone."
+  date: Date!
+  durationSeconds: Int!
+  note: String
+  source: TimeEntrySource!
+  version: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input LogTimeInput {
+  "Not after today in the organisation's time zone."
+  date: Date!
+  durationSeconds: Int! @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  "Another member whose time this is (`time:manage`); the viewer when left out."
+  accountId: ID
+}
+
+"A field left out stays; a blank or null `note` clears it."
+input UpdateTimeEntryInput {
+  date: Date
+  durationSeconds: Int @constraint(min: 60, max: 86400)
+  note: String @constraint(maxLength: 2000)
+  "The version read: refused with `time-tracking.errors.stale-version` if it moved."
+  version: Int
+}
+
+extend type Mutation {
+  "Refused when the organisation does not track time, on an archived project or for a future date."
+  logTime(issueId: ID!, input: LogTimeInput!): TimeEntry!
+  "The entry's own member, or `time:manage`."
+  updateTimeEntry(id: ID!, input: UpdateTimeEntryInput!): TimeEntry!
+  "The entry's own member, or `time:manage`. Answers the entry's id."
+  deleteTimeEntry(id: ID!): ID!
+  "Moves all the time of an issue to another (`time:manage`). Answers the target."
+  moveIssueTime(fromIssueId: ID!, toIssueId: ID!): Issue!
+}
