@@ -1,5 +1,6 @@
 // Calendar days in an IANA time zone, for what "today" means to an
-// organisation (its `timeZone`), not to the server.
+// organisation (its `timeZone`), not to the server. `dayIn` and `startOfDayIn`
+// are @softistx/alxia's; here is what it does not export.
 
 // Milliseconds in a day (UTC calendar arithmetic only).
 export const MS_PER_DAY = 86_400_000;
@@ -44,22 +45,6 @@ function wallClockAsUtc(timeZone: string, instant: number): number {
 // How far the zone is ahead of UTC at `instant`, in milliseconds.
 const offsetAt = (timeZone: string, instant: number) =>
   wallClockAsUtc(timeZone, instant) - Math.floor(instant / 1000) * 1000;
-
-// The day `now` falls in, in `timeZone`, as `YYYY-MM-DD`.
-export function dayIn(timeZone: string, now: Date): string {
-  return new Date(wallClockAsUtc(timeZone, now.getTime()))
-    .toISOString()
-    .slice(0, 10);
-}
-
-// The instant the day `now` falls in began in `timeZone`: its local midnight.
-// The offset is read twice, since the one at `now` may differ from the one at
-// midnight when the clocks changed in between.
-export function startOfDayIn(timeZone: string, now: Date): Date {
-  const local = Date.parse(`${dayIn(timeZone, now)}T00:00:00Z`);
-  const first = local - offsetAt(timeZone, now.getTime());
-  return new Date(local - offsetAt(timeZone, first));
-}
 
 // The instant the `YYYY-MM-DD` day began in `timeZone`: its local midnight.
 export function startOfDay(timeZone: string, day: string): Date {

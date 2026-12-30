@@ -1,6 +1,7 @@
+import { dayIn } from "@softistx/alxia";
 import { ObjectId } from "mongodb";
 import type { AppTenancy } from "../../config/db";
-import { addDays, dayIn, startOfDay } from "../../core/shared/days";
+import { addDays, startOfDay } from "../../core/shared/days";
 import { enqueueOrRetry } from "../../core/shared/enqueue";
 import { type AutomationJob, automationQueue } from "./automations.matcher";
 import type { AutomationRuleDocument } from "./automations.model";

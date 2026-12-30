@@ -1,6 +1,6 @@
+import { startOfDayIn } from "@softistx/alxia";
 import { ObjectId } from "mongodb";
 import { tenancy } from "../src/config/db";
-import { startOfDayIn } from "../src/core/shared/days";
 import { authApp, memberWith, signedUp } from "./auth";
 
 // What the dashboard specs share: an organisation (in any time zone), its

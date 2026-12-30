@@ -1,9 +1,5 @@
-import {
-  addDays,
-  dayIn,
-  daysBetween,
-  laterDay,
-} from "../../../core/shared/days";
+import { dayIn } from "@softistx/alxia";
+import { addDays, daysBetween, laterDay } from "../../../core/shared/days";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { projectExists, projectNotFound } from "../../projects/public";
 import type { SprintBurndown, Velocity } from "../sprints.types";

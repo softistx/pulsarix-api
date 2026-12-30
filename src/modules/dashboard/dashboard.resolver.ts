@@ -1,3 +1,4 @@
+import { dayIn, startOfDayIn } from "@softistx/alxia";
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import {
   can,
@@ -5,7 +6,6 @@ import {
   requirePermission,
   requireViewer,
 } from "../../core/access";
-import { dayIn, startOfDayIn } from "../../core/shared/days";
 import { viewerNotices } from "../notifications/public";
 import {
   assignedPage,

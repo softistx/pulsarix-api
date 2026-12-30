@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { dayIn } from "@softistx/alxia";
 import {
   automationsOn,
   engineDeps,
@@ -8,7 +9,7 @@ import {
 import { withProject } from "~/issues";
 import { Archive } from "~/projects";
 import { tenancy } from "../../config/db";
-import { addDays, dayIn } from "../../core/shared/days";
+import { addDays } from "../../core/shared/days";
 import { enqueueDue } from "./automations.due";
 import { runAutomations } from "./automations.engine";
 import type { AutomationsMongo } from "./automations.validation";

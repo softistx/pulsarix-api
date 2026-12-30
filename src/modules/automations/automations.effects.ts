@@ -1,7 +1,8 @@
+import { dayIn } from "@softistx/alxia";
 import { GraphQLError } from "graphql";
 import type { ObjectId } from "mongodb";
 import type { AnyDb } from "../../config/db";
-import { addDays, dayIn, startOfDay } from "../../core/shared/days";
+import { addDays, startOfDay } from "../../core/shared/days";
 import { CommentsService } from "../comments/public";
 import type { ValueInput } from "../fields/public";
 import { IssuesService } from "../issues/public";

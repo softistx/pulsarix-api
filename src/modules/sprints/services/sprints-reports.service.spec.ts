@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { dayIn } from "@softistx/alxia";
 import { codeOf } from "~/http";
 import { Move } from "~/issues";
 import { SprintBurndown, Velocity, withSprints } from "~/sprints";
 import { tenancy } from "../../../config/db";
-import { addDays, dayIn } from "../../../core/shared/days";
+import { addDays } from "../../../core/shared/days";
 import type { SprintsMongo } from "../sprints.types";
 import { SprintLifecycle } from "./lifecycle.service";
 import { SprintReports } from "./reports.service";

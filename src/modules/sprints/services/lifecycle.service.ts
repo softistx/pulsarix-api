@@ -1,6 +1,7 @@
+import { dayIn } from "@softistx/alxia";
 import type { ObjectId } from "mongodb";
 import { changesBetween } from "../../../core/shared/changes";
-import { dayIn, earlierDay } from "../../../core/shared/days";
+import { earlierDay } from "../../../core/shared/days";
 import { invalid } from "../../../core/shared/errors";
 import { idOrInvalid } from "../../../core/shared/ids";
 import { wholeDb } from "../../../core/shared/whole-db";

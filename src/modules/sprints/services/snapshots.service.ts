@@ -1,5 +1,6 @@
+import { dayIn, startOfDayIn } from "@softistx/alxia";
 import { ConflictError } from "@softistx/mongo";
-import { addDays, dayIn, startOfDayIn } from "../../../core/shared/days";
+import { addDays } from "../../../core/shared/days";
 import { issuesOfSprint } from "../../issues/public";
 import { statusesOfProject } from "../../projects/public";
 import type {

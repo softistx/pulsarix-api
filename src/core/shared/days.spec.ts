@@ -1,13 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  addDays,
-  addDaysIn,
-  dayIn,
-  daysBetween,
-  earlierDay,
-  laterDay,
-  startOfDayIn,
-} from "./days";
+import { dayIn, startOfDayIn } from "@softistx/alxia";
+import { addDays, addDaysIn, daysBetween, earlierDay, laterDay } from "./days";
 
 const iso = (date: Date) => date.toISOString();
 

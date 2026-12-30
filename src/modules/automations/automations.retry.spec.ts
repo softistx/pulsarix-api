@@ -7,13 +7,14 @@ import {
   test,
 } from "bun:test";
 import { existsSync } from "node:fs";
+import { dayIn } from "@softistx/alxia";
 import { bindQueue } from "@softistx/redis";
 import { startTestRedis, type TestRedis } from "@softistx/redis/testing";
 import { RedisClient } from "bun";
 import { automationsOn, CreateRule, engineDeps } from "~/automations";
 import { withProject } from "~/issues";
 import { tenancy } from "../../config/db";
-import { addDays, dayIn } from "../../core/shared/days";
+import { addDays } from "../../core/shared/days";
 import { enqueueDue } from "./automations.due";
 import { type EngineDeps, runAutomations } from "./automations.engine";
 import { useAutomationQueue } from "./automations.matcher";
