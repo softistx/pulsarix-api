@@ -12,6 +12,7 @@ export const platformResolvers: Resolvers = {
     ...platformOrganisationsResolvers.Mutation,
   },
   Operator: operatorsResolvers.Operator,
+  PlatformLogPage: operatorsResolvers.PlatformLogPage,
   PlatformLogEntry: operatorsResolvers.PlatformLogEntry,
   PlatformLogTarget: operatorsResolvers.PlatformLogTarget,
   PlatformOrganisation: platformOrganisationsResolvers.PlatformOrganisation,

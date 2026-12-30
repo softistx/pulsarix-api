@@ -3394,7 +3394,7 @@ type Operator {
   """
   accountId: ID!
   """
-  The operator as the platform log names it: `platformLog(actor:)` lists what they did.
+  The operator as the platform log names it: `platformLog(actors:)` lists what they did.
   """
   actor: String!
   createdAt: DateTime!
@@ -3513,6 +3513,8 @@ type PlatformLogEntry {
 type PlatformLogPage {
   items: [PlatformLogEntry!]!
   nextCursor: String
+  """How many entries the filters match, on every page."""
+  totalCount: Int!
 }
 
 type PlatformLogTarget {
@@ -3867,7 +3869,26 @@ type Query {
   (unknown, or the viewer is no member: the same answer).
   """
   organisation: Organisation!
-  platformLog(action: String @constraint(maxLength: 100), actor: String @constraint(maxLength: 600), after: String @constraint(maxLength: 500), limit: Int! = 20 @constraint(min: 1, max: 100), tenantId: String @constraint(maxLength: 64)): PlatformLogPage!
+  """The platform log, newest first. The filters narrow it together."""
+  platformLog(
+    action: String @constraint(maxLength: 100) @deprecated(reason: "Use `actions`.")
+    """
+    Any of these actions; an empty list filters nothing. Given, `action` is ignored.
+    """
+    actions: [String!] @constraint(maxItems: 100, maxLength: 100)
+    actor: String @constraint(maxLength: 600) @deprecated(reason: "Use `actors`.")
+    """
+    Any of these actors; an empty list filters nothing. Given, `actor` is ignored.
+    """
+    actors: [String!] @constraint(maxItems: 100, maxLength: 600)
+    after: String @constraint(maxLength: 500)
+    limit: Int! = 20 @constraint(min: 1, max: 100)
+    tenantId: String @constraint(maxLength: 64) @deprecated(reason: "Use `tenantIds`.")
+    """
+    Any of these organisations; an empty list filters nothing. Given, `tenantId` is ignored.
+    """
+    tenantIds: [String!] @constraint(maxItems: 100, maxLength: 64)
+  ): PlatformLogPage!
   platformOrganisation(id: ID!): PlatformOrganisation!
   """Newest first."""
   platformOrganisations(after: String @constraint(maxLength: 500), filter: PlatformOrganisationFilter, first: Int! = 50 @constraint(min: 1, max: 100)): PlatformOrganisationPage!

@@ -20,7 +20,7 @@ type Operator {
   accountId: ID!
   email: String!
   name: String
-  "The operator as the platform log names it: `platformLog(actor:)` lists what they did."
+  "The operator as the platform log names it: `platformLog(actors:)` lists what they did."
   actor: String!
   """
   The version of the picture of the operator's profile at Clavix, read live (the `v` of
@@ -67,6 +67,8 @@ type PlatformLogEntry {
 type PlatformLogPage {
   items: [PlatformLogEntry!]!
   nextCursor: String
+  "How many entries the filters match, on every page."
+  totalCount: Int!
 }
 
 enum PlatformOrganisationStatus {
@@ -113,10 +115,23 @@ extend type Query {
   operators: [Operator!]!
   "The invitations still waiting."
   operatorInvitations: [OperatorInvitation!]!
+  "The platform log, newest first. The filters narrow it together."
   platformLog(
-    actor: String @constraint(maxLength: 600)
-    action: String @constraint(maxLength: 100)
-    tenantId: String @constraint(maxLength: 64)
+    actor: String
+      @constraint(maxLength: 600)
+      @deprecated(reason: "Use `actors`.")
+    action: String
+      @constraint(maxLength: 100)
+      @deprecated(reason: "Use `actions`.")
+    tenantId: String
+      @constraint(maxLength: 64)
+      @deprecated(reason: "Use `tenantIds`.")
+    "Any of these actors; an empty list filters nothing. Given, `actor` is ignored."
+    actors: [String!] @constraint(maxItems: 100, maxLength: 600)
+    "Any of these actions; an empty list filters nothing. Given, `action` is ignored."
+    actions: [String!] @constraint(maxItems: 100, maxLength: 100)
+    "Any of these organisations; an empty list filters nothing. Given, `tenantId` is ignored."
+    tenantIds: [String!] @constraint(maxItems: 100, maxLength: 64)
     after: String @constraint(maxLength: 500)
     limit: Int! = 20 @constraint(min: 1, max: 100)
   ): PlatformLogPage!

@@ -14,6 +14,7 @@ import {
   requireFreshManager,
   requireOperator,
 } from "../platform.resolver-support";
+import { logFilterOf } from "../platform.utils";
 
 export const operatorsResolvers = {
   Query: {
@@ -29,16 +30,12 @@ export const operatorsResolvers = {
     },
     platformLog: async (_, args, ctx) => {
       await requireOperator(ctx, "view");
-      const { actor, action, tenantId, after, limit } = args;
-      return answered(() =>
-        ctx.operators.log.page({
-          ...(actor && { actor }),
-          ...(action && { action }),
-          ...(tenantId && { tenantId }),
-          ...(after && { after }),
-          limit,
-        }),
+      const { after, limit } = args;
+      const filter = logFilterOf(args);
+      const page = await answered(() =>
+        ctx.operators.log.page({ ...filter, ...(after && { after }), limit }),
       );
+      return { ...page, filter };
     },
   },
   Mutation: {
@@ -74,6 +71,9 @@ export const operatorsResolvers = {
       const { key } = await requireFreshManager(ctx);
       return answered(() => ctx.operators.revoke(key, id));
     },
+  },
+  PlatformLogPage: {
+    totalCount: ({ filter }, _, ctx) => ctx.operators.log.count(filter),
   },
   Operator: {
     actor: (operator) => actorOf(operator),
