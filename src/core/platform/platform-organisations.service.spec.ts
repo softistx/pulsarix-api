@@ -133,4 +133,64 @@ describe("the console's organisations", () => {
       "tenant.suspend",
     ]);
   });
+
+  test("several statuses filter at once, and win over the single one", async () => {
+    const both = [cafe.organisation.id, other.organisation.id].sort();
+    const found = await idsOf({
+      search: mark,
+      status: "archived",
+      statuses: ["active", "archived"],
+    });
+    expect(found.sort()).toEqual(both);
+    expect(await idsOf({ search: mark, statuses: ["archived"] })).toEqual([]);
+    expect((await idsOf({ search: mark, statuses: [] })).sort()).toEqual(both);
+  });
+
+  test("a reason is read by the members until the restore", async () => {
+    const id = cafe.organisation.id;
+    const client = kit.client(operator.token);
+    const read = async () =>
+      (
+        await kit
+          .client(cafe.owner.token, { organisation: id })
+          .call<{ organisation: { suspensionReason: string | null } }>(
+            `{ organisation { suspensionReason } }`,
+          )
+      ).organisation.suspensionReason;
+    const suspend = (reason: string) =>
+      client.call<{
+        suspendOrganisation: { suspensionReason: string | null };
+      }>(Suspend, { id, reason });
+    const first = await suspend("  Unpaid invoice  ");
+    expect(first.suspendOrganisation.suspensionReason).toBe("Unpaid invoice");
+    await suspend("Another");
+    expect(await read()).toBe("Unpaid invoice");
+    await client.call(Restore, { id });
+    expect(await read()).toBeNull();
+    const blank = await suspend("   ");
+    expect(blank.suspendOrganisation.suspensionReason).toBeNull();
+    await client.call(Restore, { id });
+    const long = await client.attempt(Suspend, { id, reason: "x".repeat(501) });
+    expect(codeOf(long)).toBe("validation.errors.invalid-input");
+  });
+
+  test("an operator's `actor` lists what they did", async () => {
+    const client = kit.client(operator.token);
+    const { operators } = await client.call<{
+      operators: { actor: string; isSelf: boolean }[];
+    }>(`{ operators { actor isSelf } }`);
+    const actor = operators.find((entry) => entry.isSelf)?.actor;
+    const { platformLog } = await client.call<{
+      platformLog: { items: { actor: string }[] };
+    }>(
+      `query($actor: String) { platformLog(actor: $actor) { items { actor } } }`,
+      {
+        actor,
+      },
+    );
+    expect(platformLog.items.length).toBeGreaterThan(0);
+    expect(platformLog.items.every((entry) => entry.actor === actor)).toBe(
+      true,
+    );
+  });
 });

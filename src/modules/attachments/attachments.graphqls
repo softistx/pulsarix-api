@@ -25,6 +25,14 @@ type Attachment {
   createdAt: DateTime!
 }
 
+extend type Issue {
+  """
+  How many files `issueAttachments` lists for it: its own and its comments'.
+  Null without `attachment:read`.
+  """
+  attachmentCount: Int
+}
+
 type Query {
   """
   The files of an issue or a comment, oldest first. Needs `attachment:read`.

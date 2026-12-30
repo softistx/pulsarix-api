@@ -21,6 +21,8 @@ type Organisation {
   iconName: String
   "Set while the operators have suspended it: it is then read-only."
   suspendedAt: DateTime
+  "Why the operators suspended it, when they said; null once restored."
+  suspensionReason: String
   createdAt: DateTime!
   updatedAt: DateTime!
   """

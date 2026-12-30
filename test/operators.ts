@@ -21,8 +21,8 @@ export async function operatorAccount(
   return account;
 }
 
-export const Suspend = `mutation($id: ID!) {
-  suspendOrganisation(id: $id) { id suspendedAt }
+export const Suspend = `mutation($id: ID!, $reason: String) {
+  suspendOrganisation(id: $id, reason: $reason) { id suspendedAt suspensionReason }
 }`;
 export const Restore = `mutation($id: ID!) {
   restoreOrganisation(id: $id) { id suspendedAt }

@@ -14,13 +14,20 @@ export interface PlatformOrganisationsDeps {
   clock: () => Date;
 }
 
+type OrganisationStatus = "provisioning" | "active" | "archived";
+
 export interface PlatformOrganisationsQuery {
-  status?: "provisioning" | "active" | "archived" | null | undefined;
+  status?: OrganisationStatus | null | undefined;
+  statuses?: readonly OrganisationStatus[] | null | undefined;
   suspended?: boolean | null | undefined;
   search?: string | null | undefined;
   first: number;
   after?: string | null | undefined;
 }
+
+type Suspension =
+  | { suspendedAt: Date; suspensionReason: string | null }
+  | { suspendedAt: null; suspensionReason: null };
 
 const unknown = () =>
   fail("tenancy.errors.unknown-organization", { status: 404 });
@@ -32,13 +39,20 @@ export class PlatformOrganisationsService {
 
   async list({
     status,
+    statuses,
     suspended,
     search,
     first,
     after,
   }: PlatformOrganisationsQuery) {
+    // Sorted and deduplicated, so the same choice keeps the same cursor.
+    const chosen = statuses?.length
+      ? [...new Set(statuses)].sort()
+      : status
+        ? [status]
+        : [];
     const filter = {
-      ...(status && { status }),
+      ...(chosen.length > 0 && { status: { $in: chosen } }),
       ...(suspended === true && { suspendedAt: { $ne: null } }),
       ...(suspended === false && { suspendedAt: null }),
       ...(search && wordsFilter(search, ["name", "slug"])),
@@ -76,23 +90,30 @@ export class PlatformOrganisationsService {
     return this.deps.countMembers(organisationId);
   }
 
-  async suspend(actor: string, id: string) {
+  async suspend(actor: string, id: string, reason?: string | null) {
     await this.get(id);
-    await this.mark(actor, id, this.deps.clock());
+    await this.mark(actor, id, {
+      suspendedAt: this.deps.clock(),
+      suspensionReason: reason?.trim() || null,
+    });
     return this.get(id);
   }
 
   async restore(actor: string, id: string) {
     await this.get(id);
-    const changed = await this.mark(actor, id, null);
+    const changed = await this.mark(actor, id, {
+      suspendedAt: null,
+      suspensionReason: null,
+    });
     if (changed) await this.deps.restored(id);
     return this.get(id);
   }
 
   // The change and its log entry in one transaction; a repeat changes and logs
   // nothing.
-  private async mark(actor: string, id: string, suspendedAt: Date | null) {
+  private async mark(actor: string, id: string, change: Suspension) {
     const { core, log, clock } = this.deps;
+    const { suspendedAt } = change;
     await log.prepare();
     return core.transaction(async (tx) => {
       const { matchedCount } = await tx.db.organisations.raw.updateOne(
@@ -100,7 +121,7 @@ export class PlatformOrganisationsService {
           _id: tryObjectId(id) as never,
           suspendedAt: suspendedAt ? null : { $ne: null },
         },
-        { $set: { suspendedAt, updatedAt: clock() } },
+        { $set: { ...change, updatedAt: clock() } },
         { ...(tx.session && { session: tx.session }) },
       );
       if (matchedCount === 0) return false;

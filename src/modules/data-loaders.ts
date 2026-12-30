@@ -1,6 +1,8 @@
 import { can, requirePermission, requireViewer } from "../core/access";
 import type { Context } from "../http/context";
+import { attachmentsLoaders } from "./attachments/attachments.data-loader";
 import { automationsLoaders } from "./automations/automations.data-loader";
+import { commentsLoaders } from "./comments/comments.data-loader";
 import { fieldsLoaders } from "./fields/fields.data-loader";
 import { formsLoaders } from "./forms/forms.data-loader";
 import { intakeLoaders } from "./intake/data-loaders";
@@ -40,6 +42,16 @@ function build(ctx: Context) {
         const viewerId = requireViewer(ctx).id;
         return ctx.services.roleOf(tenant._id.toHexString(), viewerId);
       },
+    ),
+    comments: commentsLoaders(async () =>
+      (await can(ctx, "comment:read"))
+        ? (await requirePermission(ctx, "comment:read")).mongo
+        : null,
+    ),
+    attachments: attachmentsLoaders(async () =>
+      (await can(ctx, "attachment:read"))
+        ? (await requirePermission(ctx, "attachment:read")).mongo
+        : null,
     ),
     links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,

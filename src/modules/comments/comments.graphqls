@@ -60,6 +60,14 @@ input EditCommentInput {
   public: Boolean
 }
 
+extend type Issue {
+  """
+  How many entries `comments` lists for it, its `CLIENT` entries included. Null
+  without `comment:read`.
+  """
+  commentCount: Int
+}
+
 type Query {
   """
   The comments of an issue, oldest first, paged by cursor (`first` 1 to 100,

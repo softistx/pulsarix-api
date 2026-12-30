@@ -35,10 +35,15 @@ export interface SourceQuery {
   limit: number;
 }
 
-export type CommentSource = (
-  mongo: AnyDb,
-  query: SourceQuery,
-) => Promise<ClientEntry[]>;
+export interface CommentSource {
+  entries(mongo: AnyDb, query: SourceQuery): Promise<ClientEntry[]>;
+  // How many entries each issue has in all, keyed by its hex id; an issue with
+  // none may be absent.
+  counts(
+    mongo: AnyDb,
+    issueIds: readonly ObjectId[],
+  ): Promise<ReadonlyMap<string, number>>;
+}
 
 const sources = new Set<CommentSource>();
 
@@ -67,9 +72,35 @@ export async function mergedEntries(
     limit: query.limit,
   });
   const extra = await Promise.all(
-    [...sources].map((source) => source(mongo as AnyDb, query)),
+    [...sources].map((source) => source.entries(mongo as AnyDb, query)),
   );
   return [...stored, ...extra.flat()]
     .sort((a, b) => a._id.toHexString().localeCompare(b._id.toHexString()))
     .slice(0, query.limit);
+}
+
+// How many entries `mergedEntries` lists for each issue, in all: one grouped
+// read of the stored comments and each source's own.
+export async function mergedCounts(
+  mongo: ModuleMongo<"comments">,
+  issueIds: readonly ObjectId[],
+): Promise<Map<string, number>> {
+  const [stored, ...extra] = await Promise.all([
+    mongo.db.comments.raw
+      .aggregate<{ _id: ObjectId; count: number }>([
+        { $match: { issueId: { $in: [...issueIds] } } },
+        { $group: { _id: "$issueId", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+    ...[...sources].map((source) => source.counts(mongo as AnyDb, issueIds)),
+  ]);
+  const found = new Map(
+    stored.map((row) => [row._id.toHexString(), row.count]),
+  );
+  for (const counts of extra) {
+    for (const [id, count] of counts) {
+      found.set(id, (found.get(id) ?? 0) + count);
+    }
+  }
+  return found;
 }

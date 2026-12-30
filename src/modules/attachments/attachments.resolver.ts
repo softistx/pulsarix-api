@@ -1,4 +1,5 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
+import { dataLoaders } from "../data-loaders";
 import { previewSize } from "./attachments.kinds";
 import { scoped } from "./attachments.resolver-support";
 import { urlOf } from "./attachments.utils";
@@ -13,6 +14,10 @@ export const attachmentsResolvers: Resolvers = {
   Mutation: {
     deleteAttachment: async (_, { id, projectId }, ctx) =>
       (await scoped(ctx, "attachment:write")).delete(id, projectId),
+  },
+  Issue: {
+    attachmentCount: (issue, _, ctx) =>
+      dataLoaders(ctx).attachments.count.load(issue.id),
   },
   Attachment: {
     id: (attachment) => attachment.id,

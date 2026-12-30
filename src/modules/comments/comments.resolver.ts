@@ -1,4 +1,5 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
+import { dataLoaders } from "../data-loaders";
 import { scoped } from "./comments.resolver-support";
 import { isClientEntry } from "./comments.sources";
 
@@ -16,6 +17,10 @@ export const commentsResolvers: Resolvers = {
     // made a viewer since) and an admin or an owner, no one else.
     deleteComment: async (_, { id, projectId }, ctx) =>
       (await scoped(ctx, "comment:read")).delete(id, projectId),
+  },
+  Issue: {
+    commentCount: (issue, _, ctx) =>
+      dataLoaders(ctx).comments.count.load(issue.id),
   },
   Comment: {
     id: (comment) => comment.id,
