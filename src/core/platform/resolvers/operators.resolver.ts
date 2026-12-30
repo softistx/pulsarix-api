@@ -1,3 +1,4 @@
+import { actorOf } from "@softistx/alxia-operators";
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { requireViewer } from "../../access";
 import { throttleIp } from "../../shared/throttle";
@@ -75,6 +76,7 @@ export const operatorsResolvers = {
     },
   },
   Operator: {
+    actor: (operator) => actorOf(operator),
     accountId: (operator) => operator.subject,
     pictureVersion: (operator, _, ctx) =>
       pictureVersionOfAccount(ctx, operator.subject),

@@ -58,6 +58,8 @@ export const organisations = defineCollection({
     // Set by the operators' console: the organisation is then read-only
     // (core/tenancy/suspension.ts).
     suspendedAt: z.date().nullable().optional(),
+    // What the operator gave as the reason, while it is suspended.
+    suspensionReason: z.string().max(500).nullable().optional(),
     // Its own mark, one of the two at most: an uploaded image (the key of the
     // `logos` file kind) or a symbol. Neither: the app's mark.
     logoKey: z.string().nullable().optional(),

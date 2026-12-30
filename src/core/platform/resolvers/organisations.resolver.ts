@@ -26,9 +26,9 @@ export const platformOrganisationsResolvers = {
     },
   },
   Mutation: {
-    suspendOrganisation: async (_, { id }, ctx) => {
+    suspendOrganisation: async (_, { id, reason }, ctx) => {
       const { key } = await requireOperator(ctx, "tenants");
-      return ctx.operators.organisations.suspend(actorOf(key), id);
+      return ctx.operators.organisations.suspend(actorOf(key), id, reason);
     },
     restoreOrganisation: async (_, { id }, ctx) => {
       const { key } = await requireOperator(ctx, "tenants");
@@ -38,6 +38,7 @@ export const platformOrganisationsResolvers = {
   PlatformOrganisation: {
     id: (organisation) => organisation.id,
     suspendedAt: (organisation) => organisation.suspendedAt ?? null,
+    suspensionReason: (organisation) => organisation.suspensionReason ?? null,
     memberCount: (organisation, _, ctx) =>
       ctx.operators.organisations.memberCount(organisation.id),
   },

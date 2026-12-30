@@ -20,6 +20,8 @@ type Operator {
   accountId: ID!
   email: String!
   name: String
+  "The operator as the platform log names it: `platformLog(actor:)` lists what they did."
+  actor: String!
   """
   The version of the picture of the operator's profile at Clavix, read live (the `v` of
   `GET /media/accounts/{accountId}/picture`); null without a picture.
@@ -83,6 +85,8 @@ type PlatformOrganisation {
   status: PlatformOrganisationStatus!
   "Set while the organisation is suspended (read-only)."
   suspendedAt: DateTime
+  "What the operator who suspended it gave as the reason; null without one, or when not suspended."
+  suspensionReason: String
   "Its members, removed ones excluded."
   memberCount: Int!
   createdAt: DateTime!
@@ -95,7 +99,9 @@ type PlatformOrganisationPage {
 }
 
 input PlatformOrganisationFilter {
-  status: PlatformOrganisationStatus
+  status: PlatformOrganisationStatus @deprecated(reason: "Use `statuses`.")
+  "Any of these statuses; an empty list filters nothing. Given, `status` is ignored."
+  statuses: [PlatformOrganisationStatus!] @constraint(maxItems: 3)
   suspended: Boolean
   "Up to four words, each anywhere in the name or the slug, without case or accents."
   search: String @constraint(maxLength: 100)
@@ -141,8 +147,15 @@ extend type Mutation {
   changeOperatorRole(id: ID!, role: OperatorRole!): Operator!
   "An owner, with a recent sign-in."
   revokeOperator(id: ID!): Boolean!
-  "An admin or an owner. The organisation becomes read-only; a repeat changes nothing."
-  suspendOrganisation(id: ID!): PlatformOrganisation!
+  """
+  An admin or an owner. The organisation becomes read-only; a repeat changes
+  nothing, the reason included. `reason` is trimmed, a blank one is none; the
+  organisation's members read it (`Organisation.suspensionReason`).
+  """
+  suspendOrganisation(
+    id: ID!
+    reason: String @constraint(maxLength: 500)
+  ): PlatformOrganisation!
   "An admin or an owner. A repeat changes nothing."
   restoreOrganisation(id: ID!): PlatformOrganisation!
 }
