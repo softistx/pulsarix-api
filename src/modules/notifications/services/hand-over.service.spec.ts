@@ -8,6 +8,7 @@ import {
   setup,
 } from "~/notifications";
 import { coreMongo, tenancy } from "../../../config/db";
+import { noDelivery, useDelivery } from "../notifications.delivery";
 import {
   CLAIM_LEASE_MS,
   handOver,
@@ -18,6 +19,25 @@ import {
 
 const kit = authApp();
 const later = () => new Date(Date.now() + SWEEP_AFTER_MS + 60_000);
+
+// A queue that refuses its first `refusals` jobs.
+function refusing(refusals: number) {
+  const queued: string[] = [];
+  let left = refusals;
+  const restore = useDelivery({
+    ...noDelivery,
+    dispatcher: {
+      enqueue: async (job) => {
+        if (left > 0) {
+          left -= 1;
+          throw new Error("queue down");
+        }
+        queued.push(JSON.stringify(job));
+      },
+    },
+  });
+  return { queued, restore };
+}
 
 // A row as a crash between the commit and the hand-over leaves it: written,
 // with no notice.
@@ -92,6 +112,39 @@ describe("the hand-over to the notice centre", () => {
       { handedAt: null, claimedAt: null },
     );
     expect(await handOver(deps, row._id, lapsed)).toBe(true);
+    expect(await notices()).toBe(1);
+  });
+
+  test("a job the queue refused is queued again, on the same notice", async () => {
+    const { deps, row, notices } = await crashed();
+    const queue = refusing(1);
+    try {
+      expect(await handOver(deps, row._id, later())).toBe(true);
+    } finally {
+      queue.restore();
+    }
+    expect(queue.queued).toHaveLength(1);
+    expect(await notices()).toBe(1);
+    const handed = await deps.mongo.db.notifications.findById(row._id);
+    expect(handed?.handedAt).not.toBeNull();
+  });
+
+  test("a queue that stays down leaves the row for the sweep, with one notice", async () => {
+    const { deps, row, notices } = await crashed();
+    const claimedAt = later();
+    const queue = refusing(2);
+    try {
+      await expect(handOver(deps, row._id, claimedAt)).rejects.toThrow(
+        "queue down",
+      );
+      const left = await deps.mongo.db.notifications.findById(row._id);
+      expect(left?.handedAt ?? null).toBeNull();
+      const lapsed = new Date(claimedAt.getTime() + CLAIM_LEASE_MS + 1);
+      expect(await handOver(deps, row._id, lapsed)).toBe(true);
+    } finally {
+      queue.restore();
+    }
+    expect(queue.queued).toHaveLength(1);
     expect(await notices()).toBe(1);
   });
 
