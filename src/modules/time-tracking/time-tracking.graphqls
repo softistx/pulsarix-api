@@ -39,6 +39,11 @@ type TimeEntry {
   version: Int!
   createdAt: DateTime!
   updatedAt: DateTime!
+  """
+  Whether a billing locks it: it then refuses a change, a move and a deletion
+  (409 `time-tracking.errors.entry-billed`) until the billing is released.
+  """
+  billed: Boolean!
 }
 
 input LogTimeInput {

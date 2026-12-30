@@ -46,19 +46,32 @@ describe("time over MCP", () => {
 
 describe("billing over MCP", () => {
   test("no billing operation nor type is a tool", async () => {
-    const billing = await Bun.file(
-      new URL("../modules/billing/billing.graphqls", import.meta.url),
-    ).text();
-    const names = [...billing.matchAll(/^type (\w+)/gm)].map(
+    const sdl = await Promise.all(
+      ["settings", "billings"].map((name) =>
+        Bun.file(
+          new URL(
+            `../modules/billing/graphql/${name}.graphqls`,
+            import.meta.url,
+          ),
+        ).text(),
+      ),
+    );
+    const names = [...sdl.join("\n").matchAll(/^type (\w+)/gm)].map(
       (match) => `${match[1]}.*`,
     );
-    expect(names).toHaveLength(3);
+    expect(names).toHaveLength(10);
     for (const name of [
       ...names,
       "Query.billingSettings",
       "Query.projectBillingSettings",
       "Mutation.updateBillingSettings",
       "Mutation.updateProjectBillingSettings",
+      "Query.billingCustomers",
+      "Query.billingPreview",
+      "Query.billings",
+      "Query.billing",
+      "Mutation.markAsInvoiced",
+      "Mutation.releaseBilling",
     ]) {
       expect(mcpExclusions).toContain(name);
     }

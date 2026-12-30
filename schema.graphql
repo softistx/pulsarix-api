@@ -563,6 +563,135 @@ An integer of any size, as a decimal string (a safe-integer number is accepted a
 """
 scalar BigInt
 
+"""A billing: its lines are those of the day it was marked invoiced."""
+type Billing {
+  amount: SafeInt!
+  billedSeconds: Int!
+  currency: Currency!
+  customer: BillingCustomer!
+  from: Date!
+  id: ID!
+  invoicedAt: DateTime!
+  invoicedBy: ID!
+  lines: [BillingLine!]!
+  mode: BillingMode!
+  releasedAt: DateTime
+  releasedBy: ID
+  seconds: Int!
+  state: BillingState!
+  statement: BillingStatement!
+  to: Date!
+}
+
+type BillingConnection {
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [Billing!]!
+}
+
+"""
+Who is billed. Two projects have the same customer when their ids are equal,
+or, with no id on either, when their names match without regard to case or
+accents.
+"""
+type BillingCustomer {
+  """The invoicing app's id; null for a customer known by name only."""
+  id: ID
+  name: String!
+}
+
+input BillingCustomerInput {
+  """The invoicing app's id, 100 characters at most."""
+  id: ID
+  """Not blank, 200 characters at most."""
+  name: String!
+}
+
+input BillingFilter {
+  customer: BillingCustomerInput
+  state: BillingState
+}
+
+"""The time of one ticket at one rate."""
+type BillingLine {
+  """`billedSeconds` x `rate`, to the nearest minor unit."""
+  amount: SafeInt!
+  """Rounded up on the line's total, with the project's `roundingMinutes`."""
+  billedSeconds: Int!
+  issueId: ID!
+  issueKey: String!
+  projectId: ID!
+  projectKey: String!
+  projectName: String!
+  """Per hour, in the currency's minor unit."""
+  rate: Int!
+  """The time logged."""
+  seconds: Int!
+  title: String!
+}
+
+"""How a billing is made."""
+enum BillingMode {
+  """A statement, marked invoiced by hand."""
+  statement
+}
+
+"""
+What to bill: the unbilled time of a customer's projects, archived ones
+included, from `from` to `to`, both days included, 366 days at most.
+"""
+input BillingPreparationInput {
+  customer: BillingCustomerInput!
+  """Tickets left out of this billing, 500 at most."""
+  excludedIssueIds: [ID!]
+  from: Date!
+  to: Date!
+}
+
+"""What would be billed now; nothing is written."""
+type BillingPreview {
+  amount: SafeInt!
+  billedSeconds: Int!
+  currency: Currency!
+  customer: BillingCustomer!
+  """Given to `markAsInvoiced`: it changes with what would be billed."""
+  fingerprint: String!
+  from: Date!
+  lines: [BillingLine!]!
+  """The lines' totals; time with no rate is not in them."""
+  seconds: Int!
+  statement: BillingStatement!
+  to: Date!
+  """
+  Tickets to set a rate for, or to leave out, before marking as invoiced.
+  """
+  unpriced: [BillingUnpricedTicket!]!
+}
+
+enum BillingState {
+  """Its time entries are locked."""
+  invoiced
+  """Its time entries are free again; it stays as history."""
+  released
+}
+
+"""A statement as CSV."""
+type BillingStatement {
+  content: String!
+  fileName: String!
+}
+
+"""A ticket's time no rate applies to."""
+type BillingUnpricedTicket {
+  issueId: ID!
+  issueKey: String!
+  projectId: ID!
+  projectKey: String!
+  projectName: String!
+  seconds: Int!
+  title: String!
+}
+
 """
 An issue the bulk update refused, with the code and message `updateIssue` would have answered.
 """
@@ -2747,6 +2876,14 @@ type Mutation {
   """
   logTime(input: LogTimeInput!, issueId: ID!): TimeEntry!
   """
+  Owners and admins only, on an organisation that bills. Writes the billing
+  and locks its time entries, all or nothing. 409 `billing.errors.changed`
+  when `fingerprint` is no longer the preview's, 422
+  `billing.errors.unpriced` while a ticket has no rate, 422
+  `billing.errors.nothing-to-bill` with no line.
+  """
+  markAsInvoiced(fingerprint: String!, input: BillingPreparationInput!): Billing!
+  """
   Marks the given notices of the viewer as read (an unknown or foreign id is
   ignored; at most 100), or every unread one when `ids` is left out. Answers how
   many it marked. Needs organisation membership.
@@ -2793,6 +2930,11 @@ type Mutation {
   spent. Same refusals as `confirmSecondFactor`.
   """
   recoverSecondFactor(challenge: String! @constraint(maxLength: 200), recoveryCode: String! @constraint(maxLength: 40)): SignInPayload!
+  """
+  As `markAsInvoiced`. Frees the billing's time entries. 409
+  `billing.errors.already-released`.
+  """
+  releaseBilling(id: ID!): Billing!
   """
   Removes a link and answers its id. Needs `issue:write`. 404
   `issues.errors.link-not-found`; 409 `issues.errors.project-archived`.
@@ -3676,6 +3818,8 @@ else `hourlyRate`, else the organisation's `defaultHourlyRate`.
 type ProjectBillingSettings {
   """Whether its tickets are billed when no label says otherwise."""
   billable: Boolean!
+  """Who its time is billed to; null when unset."""
+  customer: BillingCustomer
   """Per hour, in the currency's minor unit; null when unset."""
   hourlyRate: Int
   memberRates: [MemberRate!]!
@@ -3798,11 +3942,28 @@ type Query {
   `projects.errors.wrong-project`.
   """
   automationRuns(after: String, first: Int = 50, projectId: ID!, ruleId: ID!): AutomationRunConnection!
+  """As `billingCustomers`. 404 `billing.errors.not-found`."""
+  billing(id: ID!): Billing!
+  """
+  Owners and admins only (`billing:manage`), on an organisation that bills
+  (409 `billing.errors.disabled` otherwise). The customers of the projects,
+  by name.
+  """
+  billingCustomers: [BillingCustomer!]!
+  """
+  As `billingCustomers`. 422 `billing.errors.too-large` past 500 lines or
+  5000 time entries: narrow the period or leave tickets out.
+  """
+  billingPreview(input: BillingPreparationInput!): BillingPreview!
   """
   Owners and admins only (`billing:manage`), on an organisation that bills
   (409 `billing.errors.disabled` otherwise).
   """
   billingSettings: OrganisationBillingSettings!
+  """
+  As `billingCustomers`. The newest first; `first` is 1 to 100, 50 by default.
+  """
+  billings(after: String, filter: BillingFilter, first: Int): BillingConnection!
   """
   One request with its thread, context and issues. Needs `issue:write`. The
   same 404 `intake.errors.not-found` for an unknown or erased request.
@@ -4452,6 +4613,11 @@ type TimeCsv {
 type TimeEntry {
   """Whose time it is."""
   accountId: ID!
+  """
+  Whether a billing locks it: it then refuses a change, a move and a deletion
+  (409 `time-tracking.errors.entry-billed`) until the billing is released.
+  """
+  billed: Boolean!
   createdAt: DateTime!
   """A day in the organisation's time zone."""
   date: Date!
@@ -4759,10 +4925,11 @@ input UpdateOrganisationInput {
 A field left out stays as it is. `hourlyRate` null clears it; null is refused
 for the others (400 `validation.errors.required`). `memberRates` replaces the
 whole list, 200 at most, each account once, and an account added must be a
-member (422 `billing.errors.unknown-member`).
+member (422 `billing.errors.unknown-member`). `customer` null clears it.
 """
 input UpdateProjectBillingSettingsInput {
   billable: Boolean
+  customer: BillingCustomerInput
   hourlyRate: Int
   memberRates: [MemberRateInput!]
   roundingMinutes: Int

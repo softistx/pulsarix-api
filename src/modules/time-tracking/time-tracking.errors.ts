@@ -43,3 +43,8 @@ export const noTimer = () =>
 // The label filter matches more tickets than one query takes.
 export const tooManyTickets = () =>
   fail("time-tracking.errors.too-many-tickets", { status: 409 });
+
+// A billed entry neither changes, moves nor goes until its billing is
+// released.
+export const entryBilled = () =>
+  fail("time-tracking.errors.entry-billed", { status: 409 });

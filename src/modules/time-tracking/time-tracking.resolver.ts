@@ -46,6 +46,7 @@ export const timeTrackingResolvers: Resolvers = {
   TimeWeekRow: { issue: issueOfRow },
   TimeWeekSuggestion: { issue: issueOfRow },
   TimeEntry: {
+    billed: (entry) => !!entry.billingId,
     id: (entry) => entry.id,
     issueId: (entry) => entry.issueId.toHexString(),
     projectId: (entry) => entry.projectId.toHexString(),

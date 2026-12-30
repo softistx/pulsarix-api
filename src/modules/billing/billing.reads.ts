@@ -1,6 +1,6 @@
 import type { ObjectId } from "mongodb";
-import { resolveRate } from "./billing.rules";
-import type { BillingMongo } from "./billing.service";
+import { resolveRate } from "./rules";
+import type { BillingMongo } from "./services/settings.service";
 
 // The rate an entry is written with, frozen on it: none while billing is off
 // (`currency` null) or when nothing sets one.

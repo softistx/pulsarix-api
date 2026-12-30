@@ -72,6 +72,9 @@ const config: CodegenConfig = {
           RoadmapRow:
             "@/modules/issues/services/roadmap.service#RoadmapRowView",
           IssueLink: "@/modules/links/links.utils#IssueLinkView",
+          Billing: "@/modules/billing/billing.model#BillingDocument",
+          BillingPreview:
+            "@/modules/billing/services/preparation.service#Preparation",
           TimeEntry: "@/modules/time-tracking/public#TimeEntryDocument",
           TimeEntryConnection: "@/modules/time-tracking/public#TimeEntryPage",
           TimeSummary: "@/modules/time-tracking/public#TimeSummaryView",

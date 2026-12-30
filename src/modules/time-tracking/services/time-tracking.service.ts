@@ -18,6 +18,7 @@ import {
   issueNotFound,
 } from "../../issues/public";
 import {
+  entryBilled,
   entryNotFound,
   futureDate,
   notYourTime,
@@ -74,7 +75,7 @@ export class TimeTrackingService {
     const { date, durationSeconds, note, version } = input;
     if (date) this.assertPast(date);
     return this.write(async (tx, later) => {
-      const found = await this.ownEntry(tx, entryId);
+      const found = await this.openEntry(tx, entryId);
       const issue = await this.writableIssue(tx, found.issueId);
       if (typeof version === "number" && found.version !== version) {
         throw staleEntry();
@@ -96,7 +97,7 @@ export class TimeTrackingService {
   async remove(id: string): Promise<string> {
     const entryId = idOrInvalid(id);
     return this.write(async (tx, later) => {
-      const found = await this.ownEntry(tx, entryId);
+      const found = await this.openEntry(tx, entryId);
       const issue = await this.writableIssue(tx, found.issueId);
       await tx.db.timeEntries.hardDelete(found._id);
       later.push(...(await this.journal(tx, issue, entryChanges(found, null))));
@@ -117,6 +118,7 @@ export class TimeTrackingService {
         filter: { issueId: from._id },
       });
       if (entries.length === 0) return to;
+      if (entries.some((entry) => entry.billingId)) throw entryBilled();
       await this.relocate(tx, entries, from, to);
       const seconds = entries.reduce(
         (sum, entry) => sum + entry.durationSeconds,
@@ -236,6 +238,16 @@ export class TimeTrackingService {
     if (!entry || (entry.accountId !== viewerId && !manages)) {
       throw entryNotFound();
     }
+    return entry;
+  }
+
+  // As `ownEntry`, refusing one that is billed.
+  private async openEntry(
+    tx: TimeTrackingMongo,
+    id: TimeEntryDocument["_id"],
+  ): Promise<TimeEntryDocument> {
+    const entry = await this.ownEntry(tx, id);
+    if (entry.billingId) throw entryBilled();
     return entry;
   }
 

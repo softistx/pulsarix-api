@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { projectSettingsChanges, projectSettingsView } from "./billing.utils";
+import { projectSettingsChanges, projectSettingsView } from "./settings.utils";
 
 describe("projectSettingsView", () => {
   test("answers the defaults without a document", () => {
@@ -9,6 +9,7 @@ describe("projectSettingsView", () => {
       hourlyRate: null,
       memberRates: [],
       roundingMinutes: 0,
+      customer: null,
     });
   });
 });

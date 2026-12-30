@@ -1,0 +1,163 @@
+"""
+Who is billed. Two projects have the same customer when their ids are equal,
+or, with no id on either, when their names match without regard to case or
+accents.
+"""
+type BillingCustomer {
+  "The invoicing app's id; null for a customer known by name only."
+  id: ID
+  name: String!
+}
+
+input BillingCustomerInput {
+  "The invoicing app's id, 100 characters at most."
+  id: ID
+  "Not blank, 200 characters at most."
+  name: String!
+}
+
+"""
+What to bill: the unbilled time of a customer's projects, archived ones
+included, from `from` to `to`, both days included, 366 days at most.
+"""
+input BillingPreparationInput {
+  customer: BillingCustomerInput!
+  from: Date!
+  to: Date!
+  "Tickets left out of this billing, 500 at most."
+  excludedIssueIds: [ID!]
+}
+
+"The time of one ticket at one rate."
+type BillingLine {
+  issueId: ID!
+  issueKey: String!
+  title: String!
+  projectId: ID!
+  projectKey: String!
+  projectName: String!
+  "The time logged."
+  seconds: Int!
+  "Rounded up on the line's total, with the project's `roundingMinutes`."
+  billedSeconds: Int!
+  "Per hour, in the currency's minor unit."
+  rate: Int!
+  "`billedSeconds` x `rate`, to the nearest minor unit."
+  amount: SafeInt!
+}
+
+"A ticket's time no rate applies to."
+type BillingUnpricedTicket {
+  issueId: ID!
+  issueKey: String!
+  title: String!
+  projectId: ID!
+  projectKey: String!
+  projectName: String!
+  seconds: Int!
+}
+
+"A statement as CSV."
+type BillingStatement {
+  fileName: String!
+  content: String!
+}
+
+"What would be billed now; nothing is written."
+type BillingPreview {
+  customer: BillingCustomer!
+  from: Date!
+  to: Date!
+  currency: Currency!
+  lines: [BillingLine!]!
+  "The lines' totals; time with no rate is not in them."
+  seconds: Int!
+  billedSeconds: Int!
+  amount: SafeInt!
+  "Tickets to set a rate for, or to leave out, before marking as invoiced."
+  unpriced: [BillingUnpricedTicket!]!
+  "Given to `markAsInvoiced`: it changes with what would be billed."
+  fingerprint: String!
+  statement: BillingStatement!
+}
+
+"How a billing is made."
+enum BillingMode {
+  "A statement, marked invoiced by hand."
+  statement
+}
+
+enum BillingState {
+  "Its time entries are locked."
+  invoiced
+  "Its time entries are free again; it stays as history."
+  released
+}
+
+"A billing: its lines are those of the day it was marked invoiced."
+type Billing {
+  id: ID!
+  mode: BillingMode!
+  state: BillingState!
+  customer: BillingCustomer!
+  from: Date!
+  to: Date!
+  currency: Currency!
+  lines: [BillingLine!]!
+  seconds: Int!
+  billedSeconds: Int!
+  amount: SafeInt!
+  invoicedBy: ID!
+  invoicedAt: DateTime!
+  releasedBy: ID
+  releasedAt: DateTime
+  statement: BillingStatement!
+}
+
+type BillingConnection {
+  nodes: [Billing!]!
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+input BillingFilter {
+  state: BillingState
+  customer: BillingCustomerInput
+}
+
+extend type Query {
+  """
+  Owners and admins only (`billing:manage`), on an organisation that bills
+  (409 `billing.errors.disabled` otherwise). The customers of the projects,
+  by name.
+  """
+  billingCustomers: [BillingCustomer!]!
+  """
+  As `billingCustomers`. 422 `billing.errors.too-large` past 500 lines or
+  5000 time entries: narrow the period or leave tickets out.
+  """
+  billingPreview(input: BillingPreparationInput!): BillingPreview!
+  "As `billingCustomers`. The newest first; `first` is 1 to 100, 50 by default."
+  billings(filter: BillingFilter, first: Int, after: String): BillingConnection!
+  "As `billingCustomers`. 404 `billing.errors.not-found`."
+  billing(id: ID!): Billing!
+}
+
+extend type Mutation {
+  """
+  Owners and admins only, on an organisation that bills. Writes the billing
+  and locks its time entries, all or nothing. 409 `billing.errors.changed`
+  when `fingerprint` is no longer the preview's, 422
+  `billing.errors.unpriced` while a ticket has no rate, 422
+  `billing.errors.nothing-to-bill` with no line.
+  """
+  markAsInvoiced(
+    input: BillingPreparationInput!
+    fingerprint: String!
+  ): Billing!
+  """
+  As `markAsInvoiced`. Frees the billing's time entries. 409
+  `billing.errors.already-released`.
+  """
+  releaseBilling(id: ID!): Billing!
+}
