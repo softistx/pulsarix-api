@@ -132,6 +132,8 @@ export const labels = defineCollection({
     projectId: objectId(),
     name: z.string().trim().min(1).max(100),
     colour,
+    // Whether its tickets are billed; null leaves it to the project.
+    billable: z.boolean().nullable().default(null),
   }),
   timestamps: true,
   optimisticLock: true,

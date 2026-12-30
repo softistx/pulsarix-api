@@ -22,11 +22,13 @@ export interface CreateLabelInput {
   projectId: string;
   name: string;
   colour: string;
+  billable?: boolean | null | undefined;
 }
 
 export interface UpdateLabelInput {
   name?: string | null;
   colour?: string | null;
+  billable?: boolean | null | undefined;
 }
 
 // The labels of the organisation's projects.
@@ -75,7 +77,12 @@ export class LabelsService {
     const projectId = toObjectId(input.projectId);
     try {
       return await this.writing(projectId, (tx) =>
-        tx.db.labels.create({ projectId, name, colour: input.colour }),
+        tx.db.labels.create({
+          projectId,
+          name,
+          colour: input.colour,
+          billable: input.billable ?? null,
+        }),
       );
     } catch (error) {
       if (error instanceof ConflictError) throw labelNameTaken(name);
@@ -102,6 +109,7 @@ export class LabelsService {
         tx.db.labels.update(label._id, {
           ...(name && { name }),
           ...(input.colour && { colour: input.colour }),
+          ...(input.billable !== undefined && { billable: input.billable }),
         }),
       );
     } catch (error) {

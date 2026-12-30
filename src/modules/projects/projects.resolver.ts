@@ -61,6 +61,7 @@ export const projectsResolvers: Resolvers = {
     publicState: (status) => publicStateOfStatus(status),
   },
   Label: {
+    billable: (label) => label.billable ?? null,
     id: (label) => label.id,
     projectId: (label) => label.projectId.toHexString(),
   },
