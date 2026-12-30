@@ -11,16 +11,6 @@ const en: Record<string, string> = {
   "billing.errors.too-large":
     "Too much time for one billing. Narrow the period or leave tickets out.",
   "billing.errors.already-released": "This billing is already released.",
-  "billing.csv.file": "billing",
-  "billing.csv.project": "Project",
-  "billing.csv.ticket": "Ticket",
-  "billing.csv.title": "Title",
-  "billing.csv.hours": "Hours",
-  "billing.csv.billed-hours": "Billed hours",
-  "billing.csv.rate": "Hourly rate",
-  "billing.csv.amount": "Amount",
-  "billing.csv.currency": "Currency",
-  "billing.csv.total": "Total",
 };
 
 const fr: Record<keyof typeof en, string> = {
@@ -36,6 +26,25 @@ const fr: Record<keyof typeof en, string> = {
   "billing.errors.too-large":
     "Trop de temps pour une facturation. Réduisez la période ou écartez des tickets.",
   "billing.errors.already-released": "Cette facturation est déjà libérée.",
+};
+
+export const billingTexts = { en, fr };
+
+// The statement's words (`billing.csv.*`): no error code, so kept apart.
+const wordsEn: Record<string, string> = {
+  "billing.csv.file": "billing",
+  "billing.csv.project": "Project",
+  "billing.csv.ticket": "Ticket",
+  "billing.csv.title": "Title",
+  "billing.csv.hours": "Hours",
+  "billing.csv.billed-hours": "Billed hours",
+  "billing.csv.rate": "Hourly rate",
+  "billing.csv.amount": "Amount",
+  "billing.csv.currency": "Currency",
+  "billing.csv.total": "Total",
+};
+
+const wordsFr: Record<keyof typeof wordsEn, string> = {
   "billing.csv.file": "facturation",
   "billing.csv.project": "Projet",
   "billing.csv.ticket": "Ticket",
@@ -48,4 +57,4 @@ const fr: Record<keyof typeof en, string> = {
   "billing.csv.total": "Total",
 };
 
-export const billingTexts = { en, fr };
+export const billingWords = { en: wordsEn, fr: wordsFr };
