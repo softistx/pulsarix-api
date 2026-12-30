@@ -58,11 +58,32 @@ describe("aiTranslator", () => {
     await expect(aiTranslator(model).translate(request)).rejects.toBe(error);
   });
 
+  test("throws a call that failed after it started, reporting nothing", async () => {
+    // A 500 may have been billed: translate() charges its reservation, and the
+    // job must still retry it.
+    const error = new AiError("MODEL_ERROR", "Internal server error");
+    const model = fakeModel([{ error }]);
+
+    await expect(aiTranslator(model).translate(request)).rejects.toBe(error);
+  });
+
   test("throws an abort that billed nothing", async () => {
     const translator = aiTranslator(fakeModel([turn("a", "b")]));
 
     await expect(
       translator.translate(request, AbortSignal.abort()),
+    ).rejects.toMatchObject({ code: "ABORTED" });
+  });
+
+  test("throws an abort during the first call, reporting nothing", async () => {
+    const controller = new AbortController();
+    const model = fakeModel(() => {
+      controller.abort();
+      return turn("Bonjour {name}");
+    });
+
+    await expect(
+      aiTranslator(model).translate(request, controller.signal),
     ).rejects.toMatchObject({ code: "ABORTED" });
   });
 
@@ -78,7 +99,12 @@ describe("aiTranslator", () => {
       controller.signal,
     );
 
-    expect(answer.tokens).toBe(120);
+    // The aborted call reported no usage: its reservation is billed on top of
+    // the first call's 120.
+    expect(answer.tokens).toBeGreaterThan(120);
+    expect(answer.tokens).toBeLessThanOrEqual(
+      aiTranslator(model).estimate(request),
+    );
     expect(answer.failures.map(({ id }) => id)).toEqual(["0"]);
   });
 
