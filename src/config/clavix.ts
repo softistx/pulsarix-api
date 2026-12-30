@@ -12,6 +12,7 @@ import {
 import { redisDpopReplayStore } from "@softistx/alxia-redis";
 import { JanusError } from "@softistx/janus";
 import type { Auth } from "../core/auth";
+import { followAddress, type LocalAccount } from "../core/auth/follow-address";
 import { type LiveProfiles, liveProfiles } from "../core/auth/live-profile";
 import { recheckGate } from "../core/auth/recheck";
 import { type Viewer, viewerOf } from "../core/auth/viewer";
@@ -127,13 +128,14 @@ async function accountOf(
   }
 }
 
-// An unverified account is read at Clavix again (at most once per
-// minute per account): the flag turns on locally only when Clavix says verified for
-// the very address janus holds, so a new address verified at Clavix never
-// vouches for an old unproved one. A Clavix outage leaves it unverified.
+// An unverified account is read at Clavix again (at most once per minute per
+// account): when Clavix says verified, the flag turns on for the address janus
+// holds, and a different address (changed at Clavix, its event missed) is
+// followed. A verified account reads nothing here: `user.emailChanged` moves it
+// (src/config/clavix-webhooks.ts). A Clavix outage leaves it unverified.
 async function provedOf(
   users: Auth["accounts"]["user"],
-  user: NonNullable<Awaited<ReturnType<Auth["accounts"]["user"]["find"]>>>,
+  user: LocalAccount,
   reader: MachineReader,
 ) {
   if (user.emailVerified || !rechecks.due(user.id)) return user;
@@ -142,7 +144,9 @@ async function provedOf(
     const same =
       remote?.emailVerified === true &&
       remote.email.trim().toLowerCase() === user.email.toLowerCase();
-    return same ? await users.setEmailVerified(user, true) : user;
+    return same
+      ? await users.setEmailVerified(user, true)
+      : await followAddress(users, user, remote);
   } catch (error) {
     console.error("clavix e-mail proof unavailable", error);
     return user;

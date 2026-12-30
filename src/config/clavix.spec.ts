@@ -169,14 +169,14 @@ describe("clavixViewerOf", () => {
     );
   });
 
-  test("a Clavix address that differs from the janus one proves nothing", async () => {
+  test("an unverified address that differs from the janus one proves nothing", async () => {
     const user = await kit.auth.accounts.user.create({
       email: uniqueEmail("old"),
       name: "Old",
     });
     const viewer = await clavixViewerOf(kit.auth, () => ({
       user: async () =>
-        remoteOf(user.id, { email: uniqueEmail("new"), emailVerified: true }),
+        remoteOf(user.id, { email: uniqueEmail("new"), emailVerified: false }),
     }))(principalOf(user.id));
     expect(viewer?.emailVerified).toBe(false);
   });

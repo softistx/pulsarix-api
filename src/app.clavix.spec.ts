@@ -84,6 +84,7 @@ describe("the Clavix profile events", () => {
             forgotten.push(sub);
           },
         },
+        () => ({ user: async () => null }),
       ),
     );
     const send = (type: string, id: string) =>
