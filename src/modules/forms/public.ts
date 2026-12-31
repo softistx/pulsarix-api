@@ -19,6 +19,7 @@ export {
 } from "./forms.registry";
 export { requeueTranslations } from "./forms.translation-requeue";
 export type {
+  FormBlock,
   FormCondition,
   FormDefinition,
   FormDocument,
@@ -32,6 +33,7 @@ export type {
   ProjectFormDocument,
   RequestType,
 } from "./models";
+export { blocksOf, orderOf } from "./rules/blocks.rules";
 export {
   type Answer,
   shownQuestions,

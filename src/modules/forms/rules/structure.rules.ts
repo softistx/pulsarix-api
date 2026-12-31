@@ -5,6 +5,7 @@ import type {
   FormGroup,
   LocalizedText,
 } from "../models";
+import { blockSetIssues, blocksOf, MAX_BLOCKS } from "./blocks.rules";
 import { codeIssues } from "./codes.rules";
 import { gridIssues } from "./grid.rules";
 
@@ -190,6 +191,8 @@ export function structureIssues(definition: FormDefinition): FieldIssue[] {
     ),
     ...groups.flatMap(groupIssues),
     ...setIssues(fields),
+    ...over("blocks", groups.flatMap(blocksOf).length, MAX_BLOCKS),
+    ...blockSetIssues(groups, ID),
     ...codeIssues(definition),
   ];
 }

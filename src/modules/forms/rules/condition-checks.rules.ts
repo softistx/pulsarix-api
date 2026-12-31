@@ -1,6 +1,12 @@
 import type { FieldIssue } from "../../../core/shared/errors";
 import { isChoice } from "../../fields/public";
-import type { FormCondition, FormDefinition, FormField } from "../models";
+import type {
+  FormCondition,
+  FormDefinition,
+  FormField,
+  FormGroup,
+} from "../models";
+import { blocksOf, orderOf } from "./blocks.rules";
 
 // What a condition must be to be saved (malformed ones are refused), and what
 // is wrong with what it names (kept in the draft, refused at publication).
@@ -36,37 +42,56 @@ const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value) === true;
 
-// A group or a question with its place: `position` counts the questions above.
+// A group, a question or a block with its place: `position` counts the questions
+// above. One of the three ids is set.
 interface Item {
   path: string;
   groupId: string | null;
   fieldId: string | null;
+  blockId: string | null;
   position: number;
   condition: FormCondition | null;
 }
 
+type Questions = Map<string, { field: FormField; position: number }>;
+
+// The group's questions and blocks as they are displayed.
+function displayed(group: FormGroup) {
+  const byId = new Map(
+    [...group.fields, ...blocksOf(group)].map((item) => [item.id, item]),
+  );
+  return orderOf(group).flatMap((id) => byId.get(id) ?? []);
+}
+
 function placed(definition: FormDefinition) {
   const items: Item[] = [];
-  const questions = new Map<string, { field: FormField; position: number }>();
+  const questions: Questions = new Map();
+  const blocks = new Set<string>();
+  const none = { groupId: null, fieldId: null, blockId: null };
   let position = 0;
   for (const group of definition.groups) {
     const { id: groupId, condition } = group;
     const path = `groups.${groupId}`;
-    items.push({ path, groupId, fieldId: null, position, condition });
-    for (const field of group.fields) {
-      items.push({
-        path: `fields.${field.id}`,
-        groupId: null,
-        fieldId: field.id,
-        position,
-        condition: field.condition,
-      });
-      questions.set(field.code, { field, position });
-      position += 1;
+    items.push({ ...none, path, groupId, position, condition });
+    for (const item of displayed(group)) {
+      const { id, condition } = item;
+      if ("source" in item) {
+        const path = `fields.${id}`;
+        items.push({ ...none, path, fieldId: id, position, condition });
+        questions.set(item.code, { field: item, position });
+        position += 1;
+      } else {
+        const path = `blocks.${id}`;
+        items.push({ ...none, path, blockId: id, position, condition });
+        blocks.add(id);
+      }
     }
   }
-  return { items, questions };
+  return { items, questions, blocks };
 }
+
+const idOf = ({ groupId, fieldId, blockId }: ConditionProblemPlace) =>
+  (fieldId ?? blockId ?? groupId) as string;
 
 // The values an operator takes; `family` is unknown when the question is.
 function valuesFit(rule: Rule, family: Family | undefined): boolean {
@@ -88,11 +113,12 @@ export function conditionIssues(
   definition: FormDefinition,
   sent: ReadonlySet<string>,
 ): FieldIssue[] {
-  const { items, questions } = placed(definition);
-  return items.flatMap(({ path, condition, fieldId, groupId }) => {
+  const { items, questions, blocks } = placed(definition);
+  return items.flatMap((item) => {
+    const { path, condition } = item;
     if (!condition || !sent.has(path)) return [];
     const at = `${path}.condition`;
-    const id = (fieldId ?? groupId) as string;
+    const id = idOf(item);
     if (condition.rules.length > MAX_RULES) {
       const params = { max: MAX_RULES, id };
       return [{ path: at, code: "validation.errors.too-long", params }];
@@ -104,6 +130,10 @@ export function conditionIssues(
       const refused = (code: FieldIssue["code"]) => [
         { path: `${at}.rules.${n}`, code, params: { id } },
       ];
+      // A block has no answer to read.
+      if (!family && blocks.has(rule.question)) {
+        return refused("forms.errors.condition-block");
+      }
       if (family && !OPERATORS[family].includes(rule.operator)) {
         return refused("forms.errors.condition-operator");
       }
@@ -121,9 +151,9 @@ export type ConditionReason =
   | "wrongOperator"
   | "noTypeQuestion";
 
-export interface ConditionProblem {
-  groupId: string | null;
-  fieldId: string | null;
+type ConditionProblemPlace = Pick<Item, "groupId" | "fieldId" | "blockId">;
+
+export interface ConditionProblem extends ConditionProblemPlace {
   rule: number;
   reason: ConditionReason;
 }
@@ -142,7 +172,7 @@ function missingOption(rule: Rule, field: FormField | undefined): boolean {
 function reasonOf(
   rule: Rule,
   item: Item,
-  questions: ReturnType<typeof placed>["questions"],
+  questions: Questions,
 ): ConditionReason | null {
   const target = questions.get(rule.question);
   if (rule.question === "type") {
@@ -163,8 +193,8 @@ export function conditionProblems(
   return items.flatMap((item) =>
     (item.condition?.rules ?? []).flatMap((rule, n) => {
       const reason = reasonOf(rule, item, questions);
-      const { groupId, fieldId } = item;
-      return reason ? [{ groupId, fieldId, rule: n, reason }] : [];
+      const { groupId, fieldId, blockId } = item;
+      return reason ? [{ groupId, fieldId, blockId, rule: n, reason }] : [];
     }),
   );
 }
@@ -174,9 +204,10 @@ export function brokenConditionIssues(
   definition: FormDefinition,
 ): FieldIssue[] {
   const issues = conditionProblems(definition).map((problem): FieldIssue => {
-    const { groupId, fieldId, rule, reason } = problem;
-    const path = fieldId ? `fields.${fieldId}` : `groups.${groupId}`;
-    const id = (fieldId ?? groupId) as string;
+    const { groupId, fieldId, blockId, rule, reason } = problem;
+    const block = blockId ? `blocks.${blockId}` : `groups.${groupId}`;
+    const path = fieldId ? `fields.${fieldId}` : block;
+    const id = idOf(problem);
     return reason === "noTypeQuestion"
       ? {
           path: `${path}.condition`,

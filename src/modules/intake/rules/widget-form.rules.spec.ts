@@ -222,3 +222,36 @@ describe("the grid of the form the widget reads", () => {
     ]);
   });
 });
+
+describe("the blocks of the form the widget reads", () => {
+  const rules = [{ question: "a", operator: "filled" as const, values: [] }];
+  const block = {
+    id: "note",
+    kind: "callout" as const,
+    tone: "warning" as const,
+    texts: text("Read", "Lisez"),
+    condition: { match: "all" as const, rules },
+  };
+  const given = () => {
+    const found = definition(field("a", "custom", { kind: "text" }));
+    const [group] = found.groups;
+    found.groups = [
+      { ...group, blocks: [block], order: ["a", "gone", "note"] },
+    ] as FormDefinition["groups"];
+    return found;
+  };
+
+  test("are in the reader's language, with their condition and place", () => {
+    const [group] = publicForm(given(), { asked: "fr", main: "en" }).groups;
+    const { texts: _, ...shown } = block;
+    expect(group?.blocks).toEqual([{ ...shown, text: "Lisez" }]);
+    expect(group?.order).toEqual(["a", "note"]);
+  });
+
+  test("are none on a version published before them", () => {
+    const form = definition(field("a", "custom", { kind: "text" }));
+    const [group] = publicForm(form, { asked: "fr", main: "en" }).groups;
+    expect(group?.blocks).toEqual([]);
+    expect(group?.order).toEqual(["a"]);
+  });
+});

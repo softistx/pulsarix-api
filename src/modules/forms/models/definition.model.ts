@@ -103,6 +103,22 @@ export const formField = z.object({
 });
 export type FormField = z.infer<typeof formField>;
 
+export const blockKind = z.enum(["text", "heading", "callout", "separator"]);
+export const calloutTone = z.enum(["info", "warning", "important"]);
+
+// What a group shows between its questions. It is answered by nobody.
+export const formBlock = z.object({
+  id: z.string(),
+  kind: blockKind,
+  // A callout's; null on the others.
+  tone: calloutTone.nullable().default(null),
+  // A Markdown subset (rules/markdown.rules.ts), plain on a heading; none on a
+  // separator.
+  texts,
+  condition: formCondition.nullable().default(null),
+});
+export type FormBlock = z.infer<typeof formBlock>;
+
 export const formGroup = z.object({
   id: z.string(),
   title: texts,
@@ -113,6 +129,11 @@ export const formGroup = z.object({
   // The conversion found halves and thirds together: the rows want a look.
   mixedWidths: z.boolean().default(false),
   fields: z.array(formField).default([]),
+  // Absent on what was stored before blocks: read them with `blocksOf` and
+  // `orderOf` (rules/blocks.rules.ts).
+  blocks: z.array(formBlock).optional(),
+  // The ids of its questions and blocks, as displayed.
+  order: z.array(z.string()).optional(),
 });
 export type FormGroup = z.infer<typeof formGroup>;
 

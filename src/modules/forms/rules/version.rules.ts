@@ -1,4 +1,5 @@
 import type { FormDefinition } from "../models";
+import { blocksOf, orderOf } from "./blocks.rules";
 import { gridded } from "./grid-conversion.rules";
 import { textSlots } from "./paths.rules";
 
@@ -10,7 +11,7 @@ const comparable = (definition: FormDefinition) => ({
   ...definition,
   groups: definition.groups.map((group) => {
     const { mixedWidths: _, ...rest } = gridded(group);
-    return rest;
+    return { ...rest, blocks: blocksOf(group), order: orderOf(group) };
   }),
 });
 

@@ -18,6 +18,11 @@ import {
   reasonOf,
 } from "./rules/translation-provider.rules";
 
+// The check of translate() keeps links and tags; the rest of a block's Markdown
+// is asked for.
+const FORMATTING =
+  "Some texts use Markdown: keep its bold, italic, list markers, links and line breaks where they are.";
+
 // Counts what each call was billed, and stops at the calls the estimate covers.
 function meter(calls: number) {
   let left = calls;
@@ -56,6 +61,7 @@ async function answer(
       fields: ["texts[].text"],
       from,
       to: [to],
+      context: FORMATTING,
       glossary: glossaryOf(request),
       budget,
       concurrency: 1,

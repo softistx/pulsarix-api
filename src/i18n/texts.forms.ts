@@ -32,6 +32,7 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "This condition names a question or option it cannot use. Fix it first.",
     "forms.errors.condition-operator":
       "This comparison does not fit that question.",
+    "forms.errors.condition-block": "A condition cannot read a block.",
     "forms.errors.code-reserved": "This code is reserved.",
     "forms.errors.main-language": "The form's main language cannot be removed.",
     "forms.errors.language-has-texts":
@@ -75,6 +76,8 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "Cette condition vise une question ou une option inutilisable. Corrigez-la d'abord.",
     "forms.errors.condition-operator":
       "Cette comparaison ne convient pas à cette question.",
+    "forms.errors.condition-block":
+      "Une condition ne peut pas porter sur un bloc.",
     "forms.errors.code-reserved": "Ce code est réservé.",
     "forms.errors.main-language":
       "La langue principale du formulaire ne peut pas être retirée.",

@@ -37,6 +37,36 @@ export const publicFormTypeDefs = /* GraphQL */ `
     groups: [PublicFormGroup!]! @listSize(assumedSize: 8)
   }
 
+  "What a block shows."
+  enum PublicBlockKind {
+    text
+    heading
+    callout
+    separator
+  }
+
+  "How a \`callout\` block stands out."
+  enum PublicCalloutTone {
+    info
+    warning
+    important
+  }
+
+  "Shown between the questions, on a whole row; nobody answers it."
+  type PublicFormBlock {
+    id: ID!
+    kind: PublicBlockKind!
+    "Set on a \`callout\` only."
+    tone: PublicCalloutTone
+    """
+    Plain on a \`heading\`, else a Markdown subset (bold, italic, lists, links),
+    never HTML. Null on a \`separator\`.
+    """
+    text: String
+    "Null is always shown; it reads the answers of questions above."
+    condition: PublicFormCondition
+  }
+
   type PublicFormGroup {
     id: ID!
     title: String
@@ -48,6 +78,9 @@ export const publicFormTypeDefs = /* GraphQL */ `
     "The grid's columns on a wide form; null on a form older than the grid."
     columns: Int
     fields: [PublicFormField!]! @listSize(assumedSize: 4)
+    blocks: [PublicFormBlock!]! @listSize(assumedSize: 2)
+    "The ids of the questions and blocks, as displayed."
+    order: [ID!]! @listSize(assumedSize: 6)
   }
 
   "Where a field's answer goes: a property of the request, or a project field."

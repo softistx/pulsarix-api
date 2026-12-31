@@ -84,6 +84,21 @@ type MyRequests {
   unread: Int!
 }
 
+"""What a block shows."""
+enum PublicBlockKind {
+  callout
+  heading
+  separator
+  text
+}
+
+"""How a `callout` block stands out."""
+enum PublicCalloutTone {
+  important
+  info
+  warning
+}
+
 input PublicCaptchaSolution {
   nonce: String!
   token: String!
@@ -143,6 +158,23 @@ type PublicForm {
   intro: String
   thanks: String
   title: String!
+}
+
+"""Shown between the questions, on a whole row; nobody answers it."""
+type PublicFormBlock {
+  """Null is always shown; it reads the answers of questions above."""
+  condition: PublicFormCondition
+  id: ID!
+  kind: PublicBlockKind!
+
+  """
+  Plain on a `heading`, else a Markdown subset (bold, italic, lists, links),
+  never HTML. Null on a `separator`.
+  """
+  text: String
+
+  """Set on a `callout` only."""
+  tone: PublicCalloutTone
 }
 
 """A proof-of-work challenge (@softistx/captcha, `solve`)."""
@@ -213,6 +245,8 @@ type PublicFormField {
 }
 
 type PublicFormGroup {
+  blocks: [PublicFormBlock!]!
+
   """The grid's columns on a wide form; null on a form older than the grid."""
   columns: Int
 
@@ -221,6 +255,9 @@ type PublicFormGroup {
   fields: [PublicFormField!]!
   help: String
   id: ID!
+
+  """The ids of the questions and blocks, as displayed."""
+  order: [ID!]!
   title: String
 
   """As `PublicFormField.types`."""
