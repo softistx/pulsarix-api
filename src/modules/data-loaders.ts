@@ -3,6 +3,7 @@ import type { Context } from "../http/context";
 import { attachmentsLoaders } from "./attachments/attachments.data-loader";
 import { automationsLoaders } from "./automations/automations.data-loader";
 import { commentsLoaders } from "./comments/comments.data-loader";
+import { documentsLoaders } from "./documents/documents.data-loader";
 import { fieldsLoaders } from "./fields/fields.data-loader";
 import { formsLoaders } from "./forms/forms.data-loader";
 import { intakeLoaders } from "./intake/data-loaders";
@@ -51,6 +52,9 @@ function build(ctx: Context) {
       (await can(ctx, "attachment:read"))
         ? (await requirePermission(ctx, "attachment:read")).mongo
         : null,
+    ),
+    documents: documentsLoaders(
+      async () => (await requirePermission(ctx, "organisation:manage")).mongo,
     ),
     links: linksLoaders(
       async () => (await requirePermission(ctx, "issue:read")).mongo,

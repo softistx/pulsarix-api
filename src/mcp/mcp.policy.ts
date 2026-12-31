@@ -5,6 +5,17 @@
 // trims what `graphql_schema` shows and what a tool may name.
 export const mcpExclusions: readonly string[] = [
   "Subscription.*",
+  // Document templates: organisation administration over uploaded files.
+  "Query.documentTemplates",
+  "Query.documentTemplate",
+  "Mutation.createDocumentTemplate",
+  "Mutation.updateDocumentTemplate",
+  "Mutation.publishDocumentTemplate",
+  "Mutation.archiveDocumentTemplate",
+  "Mutation.restoreDocumentTemplate",
+  "DocumentTemplate.*",
+  "DocumentTemplateVersion.*",
+  "DocumentField.*",
   "Query.authConfig",
   "Query.invitations",
   "Query.widgetKeys",

@@ -43,6 +43,7 @@ import { mcpRoutes } from "./mcp/mcp.routes";
 import type { UploadLimits } from "./modules/attachments/attachments.limits";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
+import { documentPipeline, useDocumentStore } from "./modules/documents/public";
 import {
   requeueTranslations,
   type TranslationSetup,
@@ -146,6 +147,7 @@ export function createApp(options: AppOptions = {}) {
   warnWithoutLimits(limits);
   const media = "media" in options ? options.media : serverMedia;
   useMedia(media);
+  useDocumentStore(media);
   useTranslation(options.translation ?? serverTranslation);
   useRecipientMembers(membership);
   useTriageTeam({
@@ -157,6 +159,12 @@ export function createApp(options: AppOptions = {}) {
   });
   const intake = options.intake ?? serverIntake(tenancy);
   const pipeline = mediaPipeline({
+    media,
+    access,
+    scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
+    uploads: limits?.attachmentUpload,
+  });
+  const documents = documentPipeline({
     media,
     access,
     scopeOf: (request, viewer) => requestScope(tenancy, request, viewer),
@@ -230,6 +238,8 @@ export function createApp(options: AppOptions = {}) {
       // CSRF header, Bearer token and `x-organization-id`. Without S3_* they
       // answer 503.
       .group((group) => group.use(pipeline.guard).plugin(pipeline.routes))
+      // PUT /media/documents and GET /media/documents/:key, the templates' PDFs.
+      .group((group) => group.use(documents.guard).plugin(documents.routes))
       // The organisations' logos (src/core/organisations/organisations.routes.ts).
       .group((group) => group.use(logos.guard).plugin(logos.routes))
       // The report files, read by the team (the same CSRF header, Bearer token
