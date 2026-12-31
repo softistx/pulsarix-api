@@ -114,12 +114,29 @@ enum FormConditionProblemReason {
   noTypeQuestion
 }
 
+"What a block shows."
+enum FormBlockKind {
+  text
+  heading
+  callout
+  separator
+}
+
+"How a `callout` block stands out."
+enum FormCalloutTone {
+  info
+  warning
+  important
+}
+
 "A rule that cannot be evaluated. It blocks `publishForm`."
 type FormConditionProblem {
   "The group whose condition it is, or null."
   groupId: ID
   "The question whose condition it is, or null."
   fieldId: ID
+  "The block whose condition it is, or null."
+  blockId: ID
   "The rule's index in the condition."
   rule: Int!
   reason: FormConditionProblemReason!
@@ -183,6 +200,25 @@ type FormField {
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
 }
 
+"""
+What a group shows between its questions: nobody answers it, no request or
+export holds it, and it takes the whole row.
+"""
+type FormBlock {
+  "Unique in the form among groups, questions and blocks."
+  id: ID!
+  kind: FormBlockKind!
+  "Set on a `callout` only."
+  tone: FormCalloutTone
+  """
+  Plain text on a `heading`, else a Markdown subset (bold, italic, lists, links);
+  never HTML. Empty on a `separator`.
+  """
+  texts: [LocalizedText!]! @listSize(assumedSize: 4)
+  "Null is always shown; it reads the answers of questions above."
+  condition: FormCondition
+}
+
 type FormGroup {
   id: ID!
   "Empty for an untitled group."
@@ -203,6 +239,9 @@ type FormGroup {
   """
   mixedWidths: Boolean!
   fields: [FormField!]! @listSize(assumedSize: 4)
+  blocks: [FormBlock!]! @listSize(assumedSize: 2)
+  "The ids of the questions and blocks, as displayed."
+  order: [ID!]! @listSize(assumedSize: 6)
 }
 
 type FormDefinition {
@@ -364,6 +403,16 @@ input FormFieldInput {
   optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
 }
 
+input FormBlockInput {
+  id: ID!
+  kind: FormBlockKind!
+  "Left out on a `callout`, the saved one is kept, else `info`."
+  tone: FormCalloutTone
+  texts: [LocalizedTextInput!] @constraint(maxItems: 10)
+  "As `FormFieldInput.condition`."
+  condition: FormConditionInput
+}
+
 input FormGroupInput {
   id: ID!
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
@@ -380,6 +429,17 @@ input FormGroupInput {
   "`false` clears the flag; it cannot set it."
   mixedWidths: Boolean
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
+  """
+  At most 20 a form. Left out, the saved ones are kept; an empty list removes
+  them.
+  """
+  blocks: [FormBlockInput!] @constraint(maxItems: 50)
+  """
+  The ids of the group's questions and blocks, each once, the questions as in
+  `fields`. Left out, each saved block stays above the question it was above,
+  else at the end.
+  """
+  order: [ID!] @constraint(maxItems: 150)
 }
 
 input FormDefinitionInput {

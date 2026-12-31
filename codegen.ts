@@ -48,6 +48,7 @@ const config: CodegenConfig = {
           FormVersion: "@/modules/forms/models#FormVersionDocument",
           FormTranslation:
             "@/modules/forms/rules/translations.rules#Translation",
+          FormBlock: "@/modules/forms/models#FormBlockDocument",
           FormDefinition: "@/modules/forms/models#FormDefinitionDocument",
           FormGroup: "@/modules/forms/models#FormGroupDocument",
           FormField: "@/modules/forms/models#FormFieldDocument",

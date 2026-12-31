@@ -1617,6 +1617,50 @@ type Form {
 }
 
 """
+What a group shows between its questions: nobody answers it, no request or
+export holds it, and it takes the whole row.
+"""
+type FormBlock {
+  """Null is always shown; it reads the answers of questions above."""
+  condition: FormCondition
+  """Unique in the form among groups, questions and blocks."""
+  id: ID!
+  kind: FormBlockKind!
+  """
+  Plain text on a `heading`, else a Markdown subset (bold, italic, lists, links);
+  never HTML. Empty on a `separator`.
+  """
+  texts: [LocalizedText!]! @listSize(assumedSize: 4)
+  """Set on a `callout` only."""
+  tone: FormCalloutTone
+}
+
+input FormBlockInput {
+  """As `FormFieldInput.condition`."""
+  condition: FormConditionInput
+  id: ID!
+  kind: FormBlockKind!
+  texts: [LocalizedTextInput!] @constraint(maxItems: 10)
+  """Left out on a `callout`, the saved one is kept, else `info`."""
+  tone: FormCalloutTone
+}
+
+"""What a block shows."""
+enum FormBlockKind {
+  callout
+  heading
+  separator
+  text
+}
+
+"""How a `callout` block stands out."""
+enum FormCalloutTone {
+  important
+  info
+  warning
+}
+
+"""
 A choice of the `type` or `impact` field, by its `ClientReportType` or
 `ClientReportImpact` value, or the labels of a custom field's option, by its id.
 """
@@ -1663,6 +1707,8 @@ enum FormConditionOperator {
 
 """A rule that cannot be evaluated. It blocks `publishForm`."""
 type FormConditionProblem {
+  """The block whose condition it is, or null."""
+  blockId: ID
   """The question whose condition it is, or null."""
   fieldId: ID
   """The group whose condition it is, or null."""
@@ -1819,6 +1865,7 @@ enum FormFieldWidth {
 }
 
 type FormGroup {
+  blocks: [FormBlock!]! @listSize(assumedSize: 2)
   """
   The grid's columns on a wide form, 1 to 4; one column on a phone. Null on a
   version older than the grid, packed by `width`.
@@ -1834,6 +1881,8 @@ type FormGroup {
   its rows want a look.
   """
   mixedWidths: Boolean!
+  """The ids of the questions and blocks, as displayed."""
+  order: [ID!]! @listSize(assumedSize: 6)
   """Empty for an untitled group."""
   title: [LocalizedText!]! @listSize(assumedSize: 4)
   """As `FormField.types`."""
@@ -1841,6 +1890,11 @@ type FormGroup {
 }
 
 input FormGroupInput {
+  """
+  At most 20 a form. Left out, the saved ones are kept; an empty list removes
+  them.
+  """
+  blocks: [FormBlockInput!] @constraint(maxItems: 50)
   """
   Left out with every `span` and `newLine`, a grid never edited follows `width`;
   an edited one is kept, and only what a changed `width` asks moves.
@@ -1853,6 +1907,12 @@ input FormGroupInput {
   id: ID!
   """`false` clears the flag; it cannot set it."""
   mixedWidths: Boolean
+  """
+  The ids of the group's questions and blocks, each once, the questions as in
+  `fields`. Left out, each saved block stays above the question it was above,
+  else at the end.
+  """
+  order: [ID!] @constraint(maxItems: 150)
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
   """As `FormFieldInput.types`."""
   types: [ClientReportType!] @constraint(maxItems: 10)
@@ -1954,7 +2014,7 @@ input FormTabInput {
 
 """
 One text of the draft in one language. `path` names it by ids, such as
-`groups[#g1].fields[#f2].labels`.
+`groups[#g1].fields[#f2].labels`, `groups[#g1].blocks[#b3].texts`.
 """
 type FormTranslation {
   """Why the last automatic translation of this text failed."""

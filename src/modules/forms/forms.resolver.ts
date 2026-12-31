@@ -19,9 +19,11 @@ import {
   translationSetup,
 } from "./forms.translation-setup";
 import {
+  blocksOf,
   conditionProblems,
   differs,
   monthOf,
+  orderOf,
   PRESETS,
   presetDescriptions,
   presetNames,
@@ -194,6 +196,11 @@ export const formsResolvers: Resolvers = {
     types: (group) => typesOf(group.condition),
     columns: (group) => group.columns ?? null,
     mixedWidths: (group) => group.mixedWidths ?? false,
+    blocks: (group) => blocksOf(group),
+    order: (group) => orderOf(group),
+  },
+  FormBlock: {
+    tone: (block) => block.tone ?? null,
   },
   FormField: {
     types: (field) => typesOf(field.condition),

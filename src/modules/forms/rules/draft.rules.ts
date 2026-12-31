@@ -2,6 +2,7 @@ import { unshipped } from "../../../core/languages";
 import type { FieldIssue } from "../../../core/shared/errors";
 import { isShipped } from "../../../i18n/shipped";
 import type {
+  FormBlock,
   FormChoice,
   FormCondition,
   FormDefinition,
@@ -11,6 +12,8 @@ import type {
   LocalizedText,
   RequestType,
 } from "../models";
+import { blocksOf } from "./blocks.rules";
+import { withBlocks } from "./blocks-save.rules";
 import { withCodes } from "./codes.rules";
 import { conditionIssues } from "./condition-checks.rules";
 import { withGrid } from "./grid-save.rules";
@@ -18,7 +21,7 @@ import { type ConditionInput, mergedCondition } from "./type-limit.rules";
 
 // A draft as the API gives it, turned into the stored shape: texts trimmed,
 // blank ones dropped, a language given twice or not shipped reported. What an
-// older client leaves out (codes, conditions, the grid) is kept from the stored
+// older client leaves out (codes, conditions, the grid, blocks) is kept from the stored
 // draft.
 
 const DEFAULT_COLOUR = "#6b7280";
@@ -61,6 +64,14 @@ export interface FieldInput {
   optionLabels?: ChoiceInput[] | null;
 }
 
+export interface BlockInput {
+  id: string;
+  kind: FormBlock["kind"];
+  tone?: FormBlock["tone"];
+  texts?: TextInput[] | null;
+  condition?: ConditionInput | null;
+}
+
 export interface GroupInput {
   id: string;
   title?: TextInput[] | null;
@@ -70,6 +81,8 @@ export interface GroupInput {
   columns?: number | null;
   mixedWidths?: boolean | null;
   fields: FieldInput[];
+  blocks?: BlockInput[] | null;
+  order?: string[] | null;
 }
 
 export interface DefinitionInput {
@@ -91,6 +104,7 @@ interface Read {
   accepts: (language: string) => boolean;
   stored: Map<string, FormCondition | null>;
   groups: Map<string, FormGroup>;
+  blocks: Map<string, FormBlock>;
   sent: Set<string>;
 }
 
@@ -129,7 +143,7 @@ const optionsOf = (input: FieldInput["options"]): FormField["options"] =>
   }));
 
 function conditionOf(
-  input: FieldInput | GroupInput,
+  input: Pick<FieldInput, "condition" | "types">,
   at: string,
   { issues, stored, sent }: Read,
 ): FormCondition | null {
@@ -162,6 +176,19 @@ function fieldOf(input: FieldInput, read: Read): FormField {
   };
 }
 
+function blockOf(input: BlockInput, read: Read): FormBlock {
+  const at = `blocks.${input.id}`;
+  const callout = input.kind === "callout";
+  const before = read.blocks.get(input.id)?.tone;
+  return {
+    id: input.id,
+    kind: input.kind,
+    tone: input.tone ?? (callout ? (before ?? "info") : null),
+    texts: textsOf(input.texts, `${at}.texts`, read),
+    condition: conditionOf(input, at, read),
+  };
+}
+
 function groupOf(input: GroupInput, read: Read): FormGroup {
   const at = `groups.${input.id}`;
   const group = {
@@ -173,7 +200,9 @@ function groupOf(input: GroupInput, read: Read): FormGroup {
     mixedWidths: false,
     fields: input.fields.map((field) => fieldOf(field, read)),
   };
-  return withGrid(group, input, read.groups.get(input.id));
+  const gridded = withGrid(group, input, read.groups.get(input.id));
+  const stored = read.groups.get(input.id);
+  return withBlocks(gridded, input, stored, (block) => blockOf(block, read));
 }
 
 const conditionsOf = (definition: FormDefinition | undefined) =>
@@ -182,6 +211,9 @@ const conditionsOf = (definition: FormDefinition | undefined) =>
       [`groups.${group.id}`, group.condition ?? null] as const,
       ...group.fields.map(
         (field) => [`fields.${field.id}`, field.condition ?? null] as const,
+      ),
+      ...blocksOf(group).map(
+        (block) => [`blocks.${block.id}`, block.condition ?? null] as const,
       ),
     ]),
   );
@@ -197,7 +229,11 @@ export function toDefinition(
   const issues: FieldIssue[] = [];
   const stored = conditionsOf(from.stored);
   const groups = new Map(from.stored?.groups.map((group) => [group.id, group]));
-  const read = { issues, accepts, stored, groups, sent: new Set<string>() };
+  const blocks = new Map(
+    from.stored?.groups.flatMap(blocksOf).map((block) => [block.id, block]),
+  );
+  const sent = new Set<string>();
+  const read = { issues, accepts, stored, groups, blocks, sent };
   const given = {
     title: textsOf(input.title, "title", read),
     intro: textsOf(input.intro, "intro", read),

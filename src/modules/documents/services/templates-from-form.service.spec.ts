@@ -106,6 +106,36 @@ const choices = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `o${i}`, label: `O ${i}` }));
 
 describe("createDocumentTemplateFromForm", () => {
+  test("ignores the blocks of a form", async () => {
+    const form = await draft("Blocks", custom("when", "date"));
+    const [group] = definitionInput(custom("when", "date")).groups;
+    const { saveFormDraft } = await world.as.call<{ saveFormDraft: Form }>(
+      SAVE_FORM_DRAFT_MUTATION,
+      {
+        id: form.id,
+        input: {
+          version: form.version,
+          definition: {
+            title: en("With blocks"),
+            groups: [
+              {
+                ...group,
+                blocks: [{ id: "note", kind: "text", texts: en("**Read**") }],
+                order: ["note", "title", "when"],
+              },
+            ],
+          },
+        },
+      },
+    );
+    await world.as.call(PUBLISH_FORM_MUTATION, { id: saveFormDraft.id });
+    const made = await generate({ formId: form.id });
+    const result = made.data?.createDocumentTemplateFromForm;
+    if (!result) throw new Error(JSON.stringify(made.errors));
+    expect(result.template.fields.map((f) => f.id)).not.toContain("note");
+    expect(result.skipped.map((s) => s.questionId)).not.toContain("note");
+  });
+
   test("makes a template that publishes with its fields", async () => {
     const form = await published(
       "Intake",

@@ -1,12 +1,15 @@
 import { textFor } from "../../../i18n/chain";
 import { type FieldKind, isChoice } from "../../fields/public";
 import {
+  blocksOf,
   effectiveSpan,
+  type FormBlock,
   type FormDefinition,
   type FormField,
   type FormGroup,
   type FormLanguage,
   type LocalizedText,
+  orderOf,
   type RequestType,
   typesOf,
 } from "../../forms/public";
@@ -44,12 +47,19 @@ export interface PublicFormField
   choices: PublicFormChoice[];
 }
 
+export interface PublicFormBlock
+  extends Pick<FormBlock, "id" | "kind" | "tone" | "condition"> {
+  text: string | null;
+}
+
 export interface PublicFormGroup
   extends Pick<FormGroup, "id" | "condition" | "columns"> {
   types: RequestType[];
   title: string | null;
   help: string | null;
   fields: PublicFormField[];
+  blocks: PublicFormBlock[];
+  order: string[];
 }
 
 export interface PublicFormContent {
@@ -134,6 +144,17 @@ function publicField(
   return { ...shared, kind: null, help, label: label ?? source, choices };
 }
 
+const publicBlock = (
+  { id, kind, tone, texts, condition }: FormBlock,
+  languages: Languages,
+): PublicFormBlock => ({
+  id,
+  kind,
+  tone,
+  text: said(texts, languages),
+  condition,
+});
+
 export function publicForm(
   definition: FormDefinition,
   languages: Languages,
@@ -149,7 +170,12 @@ export function publicForm(
     const condition = group.condition ?? null;
     const types = typesOf(condition);
     const { id } = group;
-    return [{ id, condition, types, title, help, columns, fields }];
+    const blocks = blocksOf(group).map((b) => publicBlock(b, languages));
+    // A question the widget cannot ask has no place in the order either.
+    const shown = new Set([...fields, ...blocks].map((item) => item.id));
+    const order = orderOf(group).filter((one) => shown.has(one));
+    const shared = { id, condition, types, title, help, columns };
+    return [{ ...shared, fields, blocks, order }];
   });
   return {
     title: said(definition.title, languages) ?? "",

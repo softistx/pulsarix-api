@@ -14,7 +14,7 @@ enum FormTranslationState {
 
 """
 One text of the draft in one language. `path` names it by ids, such as
-`groups[#g1].fields[#f2].labels`.
+`groups[#g1].fields[#f2].labels`, `groups[#g1].blocks[#b3].texts`.
 """
 type FormTranslation {
   path: String!

@@ -58,6 +58,24 @@ const inputsOf = (one: FormField) =>
   content(one).sections[0]?.questions[0]?.inputs ?? [];
 
 describe("formContent", () => {
+  test("ignores blocks, and drops a section holding only blocks", () => {
+    const given = definition(field("q"));
+    const [group] = given.groups;
+    const note = {
+      id: "note",
+      kind: "text" as const,
+      tone: null,
+      texts: texts("Read this"),
+      condition: null,
+    };
+    const blocks = { blocks: [note], order: ["note"] };
+    given.groups = [
+      { ...group, ...blocks, order: ["note", "q"] },
+      { ...group, ...blocks, id: "only", fields: [] },
+    ] as FormDefinition["groups"];
+    expect(formContent(given, words)).toEqual(content(field("q")));
+  });
+
   test("maps each source and kind to its field", () => {
     const cases: [Partial<FormField>, string][] = [
       [{ source: "title", kind: null }, "text"],
