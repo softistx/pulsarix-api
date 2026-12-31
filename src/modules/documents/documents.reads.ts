@@ -3,14 +3,16 @@ import {
   fileTooLarge,
   MAX_BYTES,
   pdfRefusal,
+  sendingNotFound,
   templateArchived,
   templateNotFound,
+  templateNotPublished,
   templateStale,
 } from "./documents.errors";
-import type { DocumentTemplateDocument } from "./documents.model";
 import type { DocumentsMongo } from "./documents.mongo";
 import { inspectPdf, PdfRefused, writeFillable } from "./documents.pdf";
 import { readFile } from "./documents.store";
+import type { DocumentTemplateDocument } from "./models";
 
 export async function storedTemplate(
   mongo: DocumentsMongo,
@@ -19,6 +21,26 @@ export async function storedTemplate(
   const found = await mongo.db.documentTemplates.findById(idOrInvalid(id));
   if (!found) throw templateNotFound();
   return found;
+}
+
+export async function storedSending(mongo: DocumentsMongo, id: string) {
+  const found = await mongo.db.documentSendings.findById(idOrInvalid(id));
+  if (!found) throw sendingNotFound();
+  return found;
+}
+
+// The template a document is sent from, with its published version: what is
+// sent never changes afterwards.
+export async function sendableTemplate(mongo: DocumentsMongo, id: string) {
+  const template = await storedTemplate(mongo, id);
+  if (template.archivedAt) throw templateArchived();
+  const version = template.publishedVersionId
+    ? await mongo.db.documentTemplateVersions.findById(
+        template.publishedVersionId,
+      )
+    : null;
+  if (!version) throw templateNotPublished();
+  return { template, version };
 }
 
 // A template a write may change: not archived, and at the version the client

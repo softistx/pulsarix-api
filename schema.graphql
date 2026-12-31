@@ -1092,6 +1092,15 @@ input CreateCustomFieldInput {
 }
 
 """
+Exactly one signer for now. Refusals: `documents.errors.not-found`,
+`archived`, `not-published`.
+"""
+input CreateDocumentSendingInput {
+  signers: [DocumentSignerInput!]! @constraint(minItems: 1, maxItems: 1)
+  templateId: ID!
+}
+
+"""
 `sourceKey` is the key `PUT /media/documents` answered. Refusals:
 `documents.errors.file-not-found`, `too-large`, `unreadable`, `encrypted`,
 `already-signed`, `too-many-pages`, `too-many`.
@@ -1340,6 +1349,26 @@ type DisabledChannel {
   type: String!
 }
 
+"""Something that happened to a sending."""
+type DocumentEvent {
+  at: DateTime!
+  """The member who did it; null for the signer and the server."""
+  by: ID
+  id: ID!
+  kind: DocumentEventKind!
+}
+
+enum DocumentEventKind {
+  cancelled
+  created
+  declined
+  expired
+  mailed
+  opened
+  reminded
+  resent
+}
+
 """
 A field placed on a page. `page` counts from 0. `x`, `y`, `width` and `height`
 are fractions of the page as displayed (rotation applied, crop box
@@ -1384,6 +1413,71 @@ enum DocumentFieldKind {
   long_text
   signature
   text
+}
+
+"""
+One document sent to be signed, from a published version of a template.
+"""
+type DocumentSending {
+  cancelledAt: DateTime
+  createdAt: DateTime!
+  """Why the signer declined, when they said."""
+  declineReason: String
+  declinedAt: DateTime
+  """The template's name when it was sent."""
+  documentName: String!
+  events: [DocumentEvent!]! @listSize(assumedSize: 10)
+  expiresAt: DateTime!
+  id: ID!
+  """An e-mail waits to be sent."""
+  mailPending: Boolean!
+  openedAt: DateTime
+  """When the last reminder was asked for."""
+  remindedAt: DateTime
+  sentAt: DateTime!
+  signers: [DocumentSigner!]! @listSize(assumedSize: 1)
+  state: DocumentSendingState!
+  templateId: ID!
+  versionNumber: Int!
+}
+
+type DocumentSendingConnection {
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [DocumentSending!]! @listSize(assumedSize: 50)
+}
+
+input DocumentSendingFilter {
+  state: DocumentSendingState
+  templateId: ID
+}
+
+"""
+Where a sending stands. `opened` once the signer read it; `expired` 30 days
+after it was last sent.
+"""
+enum DocumentSendingState {
+  cancelled
+  declined
+  expired
+  opened
+  sent
+  signed
+}
+
+"""A person outside the organisation who is asked to sign."""
+type DocumentSigner {
+  email: String!
+  """The language the e-mails and the page are written in."""
+  language: Locale!
+  name: String!
+}
+
+input DocumentSignerInput {
+  email: String! @constraint(maxLength: 254)
+  """The viewer's own language by default."""
+  language: Locale
+  name: String! @constraint(minLength: 1, maxLength: 120)
 }
 
 """An organisation's PDF to fill and sign."""
@@ -2520,6 +2614,11 @@ type Mutation {
   """
   archiveProject(id: ID!): Project!
   """
+  Ends every link. `documents.errors.sending-closed` once signed, declined
+  or expired.
+  """
+  cancelDocumentSending(id: ID!): DocumentSending!
+  """
   Gives a member another role. Needs `member:manage` (admin, owner) and a
   recent proof of identity (403 `auth.errors.step-up-required`: `requestStepUp`
   then `confirmStepUp`). Only an owner grants the owner role or changes an
@@ -2603,6 +2702,8 @@ type Mutation {
   400 `validation.errors.invalid-input`.
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
+  """Sends the document by e-mail. Needs `organisation:manage`."""
+  createDocumentSending(input: CreateDocumentSendingInput!): DocumentSending!
   """Imports an uploaded PDF. Needs `organisation:manage`."""
   createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
   """
@@ -2878,6 +2979,11 @@ type Mutation {
   """
   recoverSecondFactor(challenge: String! @constraint(maxLength: 200), recoveryCode: String! @constraint(maxLength: 40)): SignInPayload!
   """
+  Sends the reminder again. Earlier links keep working.
+  `documents.errors.sending-closed` once it cannot be signed.
+  """
+  remindDocumentSending(id: ID!): DocumentSending!
+  """
   Removes a link and answers its id. Needs `issue:write`. 404
   `issues.errors.link-not-found`; 409 `issues.errors.project-archived`.
   """
@@ -2947,6 +3053,11 @@ type Mutation {
   app's code when a second factor is active. 401 `auth.errors.unauthenticated`.
   """
   requestStepUp: StepUpChallenge!
+  """
+  A new 30 days and a new link; every earlier one stops working.
+  `documents.errors.sending-closed` once signed, declined or cancelled.
+  """
+  resendDocumentSending(id: ID!): DocumentSending!
   """
   Sends a pending invitation again, with a new link valid 7 days (the old one
   ends). Needs `member:manage`. 404 `invitations.errors.not-found`; 409
@@ -3890,6 +4001,10 @@ type Query {
   membership; each section needs its own permission.
   """
   dashboard: Dashboard!
+  """Needs `organisation:manage`. `documents.errors.sending-not-found`."""
+  documentSending(id: ID!): DocumentSending!
+  """Newest first. Needs `organisation:manage`."""
+  documentSendings(after: String, filter: DocumentSendingFilter, first: Int = 20 @constraint(min: 1, max: 100)): DocumentSendingConnection!
   """Needs `organisation:manage`. `documents.errors.not-found`."""
   documentTemplate(id: ID!): DocumentTemplate!
   """The templates by name. Needs `organisation:manage`."""

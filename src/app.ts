@@ -43,7 +43,13 @@ import { mcpRoutes } from "./mcp/mcp.routes";
 import type { UploadLimits } from "./modules/attachments/attachments.limits";
 import { type Media, useMedia } from "./modules/attachments/attachments.store";
 import { mediaPipeline } from "./modules/attachments/routes";
-import { documentPipeline, useDocumentStore } from "./modules/documents/public";
+import {
+  documentPipeline,
+  type SigningLimits,
+  serverSigning,
+  signingFileRoutes,
+  useDocumentStore,
+} from "./modules/documents/public";
 import {
   requeueTranslations,
   type TranslationSetup,
@@ -102,7 +108,10 @@ export type AppOptions = BaseOptions & {
   // The rate limits of the kernel (Redis's by default, none without Redis);
   // a spec gives its own.
   limits?:
-    | (KernelLimits & Partial<UploadLimits> & Partial<PushLimits>)
+    | (KernelLimits &
+        Partial<UploadLimits> &
+        Partial<PushLimits> &
+        Partial<SigningLimits>)
     | undefined;
   // The translator of the forms, its queue and monthly cap (no translator yet,
   // src/config/translation.ts); a spec gives a fake.
@@ -158,6 +167,7 @@ export function createApp(options: AppOptions = {}) {
     mayTriage: (role) => access.roleCan(role, "issue:write"),
   });
   const intake = options.intake ?? serverIntake(tenancy);
+  const signing = serverSigning(tenancy, limits);
   const pipeline = mediaPipeline({
     media,
     access,
@@ -262,7 +272,9 @@ export function createApp(options: AppOptions = {}) {
       )
       // The widget's endpoint and the tracking page's: the one unauthenticated
       // surface, with a schema, a CORS policy and rate limits of its own.
-      .plugin(publicRoutes(intake))
+      .plugin(publicRoutes(intake, signing))
+      // The PDF a signer is asked to sign (UI server only).
+      .plugin(signingFileRoutes(signing))
       // The files of a report, by signed ticket: PUT /public/media/report-files/<slot>.
       .plugin(uploadRoutes(intake, media))
       // The reporter's own thumbnails, for the tracking page (UI server only).

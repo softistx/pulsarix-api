@@ -6,3 +6,4 @@ import { documentGuard } from "./guard.routes";
 export function documentPipeline(deps: DocumentPipelineDeps) {
   return { guard: documentGuard(deps), routes: documentFileRoutes(deps) };
 }
+export * from "./signing-file.routes";

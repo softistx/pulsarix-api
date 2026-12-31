@@ -1,18 +1,19 @@
 import { ConflictError } from "@softistx/mongo";
-import { invalid, required } from "../../core/shared/errors";
-import { locked } from "../../core/shared/locked";
+import { invalid, required } from "../../../core/shared/errors";
+import { locked } from "../../../core/shared/locked";
 import {
   signatureRequired,
   templateStale,
   tooManyTemplates,
-} from "./documents.errors";
-import type { DocumentsMongo } from "./documents.mongo";
+} from "../documents.errors";
+import type { DocumentsMongo } from "../documents.mongo";
 import {
   frozenFiles,
   importedFile,
   storedTemplate,
   writableTemplate,
-} from "./documents.reads";
+} from "../documents.reads";
+import { removeFile, writeFile } from "../documents.store";
 import {
   draftIssues,
   type FieldInput,
@@ -20,8 +21,7 @@ import {
   MAX_TEMPLATES,
   publicationIssues,
   shapedField,
-} from "./documents.rules";
-import { removeFile, writeFile } from "./documents.store";
+} from "../rules";
 
 export interface TemplateChanges {
   name?: string | null | undefined;

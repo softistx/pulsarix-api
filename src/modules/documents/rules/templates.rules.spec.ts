@@ -5,7 +5,7 @@ import {
   hasSignature,
   publicationIssues,
   shapedField,
-} from "./documents.rules";
+} from "../rules";
 
 const input = (changes: Partial<FieldInput> = {}): FieldInput => ({
   id: "a",

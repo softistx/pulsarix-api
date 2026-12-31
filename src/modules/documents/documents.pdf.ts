@@ -9,9 +9,9 @@ import {
   PDFSignature,
   PDFStream,
 } from "pdf-lib";
-import type { DocumentField } from "./documents.model";
 import { addField } from "./documents.pdf-fields";
 import font from "./fonts/NotoSans-Regular.ttf" with { type: "file" };
+import type { DocumentField } from "./models";
 
 export const MAX_PAGES = 50;
 

@@ -5,7 +5,7 @@ import {
   type ReadDocumentOf,
 } from "@softistx/mongo";
 import { z } from "zod";
-import { actors } from "../../core/shared/actors";
+import { actors } from "../../../core/shared/actors";
 
 export const fieldKind = z.enum([
   "text",
