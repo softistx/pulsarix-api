@@ -19,6 +19,21 @@ export const documentSignerMail = defineQueue({
   keepFailed: "7d",
 });
 
+// The signed file mailed to one of its two recipients.
+export const documentSignedCopy = defineQueue({
+  name: "document-signed-copy",
+  schema: z.object({
+    organisationId: z.string(),
+    sendingId: z.string(),
+    to: z.enum(["signer", "sender"]),
+  }),
+  attempts: 5,
+  backoff: { base: "30s", max: "30m" },
+  timeout: "2m",
+  keepCompleted: false,
+  keepFailed: "7d",
+});
+
 // Expires the sendings past their 30 days and sends the one reminder. Every
 // run does what is due and nothing else, so it is safe to repeat.
 export const documentSendingSweep = defineQueue({

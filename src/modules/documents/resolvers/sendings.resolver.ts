@@ -31,7 +31,11 @@ export const sendingsResolvers: Resolvers = {
     id: (sending) => sending.id,
     templateId: (sending) => sending.templateId.toHexString(),
     state: (sending) => stateAt(sending, new Date()),
-    mailPending: (sending) => sending.pendingMail !== null,
+    mailPending: (sending) =>
+      sending.pendingMail !== null || (sending.pendingCopies ?? []).length > 0,
+    signedAt: (sending) => sending.signedAt ?? null,
+    signedFileKey: (sending) => sending.signedFileKey ?? null,
+    signedSha256: (sending) => sending.signedSha256 ?? null,
     events: (sending, _, ctx) =>
       dataLoaders(ctx).documents.events.load(sending.id),
   },

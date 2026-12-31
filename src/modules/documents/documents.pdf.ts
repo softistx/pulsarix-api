@@ -10,8 +10,16 @@ import {
   PDFStream,
 } from "pdf-lib";
 import { addField } from "./documents.pdf-fields";
-import font from "./fonts/NotoSans-Regular.ttf" with { type: "file" };
+import { fontBytes } from "./documents.pdf-font";
 import type { DocumentField } from "./models";
+
+export type { EvidenceContent } from "./documents.pdf-evidence";
+export { drawable } from "./documents.pdf-font";
+export {
+  pictureReadable,
+  TextDoesNotFit,
+  writeSigned,
+} from "./documents.pdf-signed";
 
 export const MAX_PAGES = 50;
 
@@ -90,10 +98,9 @@ export async function writeFillable(
     flattenExisting(document);
     document.registerFontkit(fontkit);
     // Whole, not subset: whoever fills it types characters unknown here.
-    const embedded = await document.embedFont(
-      await Bun.file(new URL(font, import.meta.url)).arrayBuffer(),
-      { subset: false },
-    );
+    const embedded = await document.embedFont(await fontBytes(), {
+      subset: false,
+    });
     const form = document.getForm();
     for (const field of fields) addField(document, field, embedded);
     form.updateFieldAppearances(embedded);

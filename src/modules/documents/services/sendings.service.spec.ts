@@ -69,6 +69,20 @@ describe("createDocumentSending", () => {
     ).toBe("documents.errors.not-found");
   });
 
+  test("refuses a name the signed document could not draw", async () => {
+    const templateId = await template(world);
+    const signers = [{ name: "\u674e\u660e", email: signer.email }];
+    const result = await world.as.attempt(Send, {
+      input: { templateId, signers },
+    });
+    expect(result.errors?.[0]?.extensions?.["fields"]).toEqual([
+      expect.objectContaining({
+        path: "signers.0.name",
+        code: "documents.errors.unsupported-characters",
+      }),
+    ]);
+  });
+
   test("accepts exactly one signer with a name and an address", async () => {
     const templateId = await template(world);
     for (const signers of [

@@ -15,6 +15,7 @@ export const signingQuery = {
       sentAt: found.sentAt.toISOString(),
       expiresAt: found.expiresAt.toISOString(),
       declinedAt: found.declinedAt?.toISOString() ?? null,
+      signedAt: found.signedAt?.toISOString() ?? null,
     };
   },
 };
@@ -26,6 +27,17 @@ export const signingMutation = {
     ctx: PublicContext,
   ) => {
     await ctx.signing.decline(args.token, args.reason, ctx.caller.ip);
+    return true;
+  },
+  signDocument: async (
+    _: unknown,
+    args: {
+      token: string;
+      input: Parameters<PublicContext["signing"]["sign"]>[1];
+    },
+    ctx: PublicContext,
+  ) => {
+    await ctx.signing.sign(args.token, args.input, ctx.caller.ip);
     return true;
   },
 };

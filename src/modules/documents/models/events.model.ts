@@ -12,6 +12,7 @@ export const eventKind = z.enum([
   "reminded",
   "resent",
   "opened",
+  "signed",
   "declined",
   "expired",
   "cancelled",

@@ -6,6 +6,7 @@ import { isShipped } from "../../../i18n/shipped";
 import type { MailDispatch } from "../documents.dispatch";
 import { sendingClosed } from "../documents.errors";
 import type { DocumentsMongo } from "../documents.mongo";
+import { drawable } from "../documents.pdf";
 import { sendableTemplate, storedSending } from "../documents.reads";
 import { moveSending } from "../documents.records";
 import type { SendingState } from "../models";
@@ -94,6 +95,16 @@ export class SendingsService {
     if (signers.some((signer) => !isShipped(signer.language))) {
       throw invalid([
         { path: "signers.0.language", code: "validation.errors.invalid" },
+      ]);
+    }
+    // The evidence page prints the name: one it cannot draw is refused now.
+    const draws = await drawable();
+    if (signers.some((signer) => !draws(signer.name))) {
+      throw invalid([
+        {
+          path: "signers.0.name",
+          code: "documents.errors.unsupported-characters",
+        },
       ]);
     }
     const { template, version } = await sendableTemplate(

@@ -17,6 +17,7 @@ enum DocumentEventKind {
   reminded
   resent
   opened
+  signed
   declined
   expired
   cancelled
@@ -62,9 +63,14 @@ type DocumentSending {
   openedAt: DateTime
   declinedAt: DateTime
   cancelledAt: DateTime
+  signedAt: DateTime
+  "The signed file, served by `GET /media/documents/:key`."
+  signedFileKey: String
+  "SHA-256 of the signed file, evidence page included."
+  signedSha256: String
   "When the last reminder was asked for."
   remindedAt: DateTime
-  "An e-mail waits to be sent."
+  "An e-mail waits to be sent, a signed copy included."
   mailPending: Boolean!
   createdAt: DateTime!
   events: [DocumentEvent!]! @listSize(assumedSize: 10)

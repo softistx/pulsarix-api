@@ -28,6 +28,10 @@ export const documentsTexts = {
       "This document can no longer be opened with this link.",
     "documents.errors.origin-not-allowed":
       "This request is not allowed from here.",
+    "documents.errors.signing-failed":
+      "The document could not be signed just now. Nothing was signed: try again.",
+    "documents.errors.unsupported-characters":
+      "This contains characters the document cannot show.",
   },
   fr: {
     "documents.errors.not-found": "Ce modèle de document n’existe pas.",
@@ -57,5 +61,53 @@ export const documentsTexts = {
       "Ce document ne peut plus être ouvert avec ce lien.",
     "documents.errors.origin-not-allowed":
       "Cette requête n’est pas autorisée depuis cet endroit.",
+    "documents.errors.signing-failed":
+      "Le document n’a pas pu être signé. Rien n’a été signé : réessayez.",
+    "documents.errors.unsupported-characters":
+      "Ce texte contient des caractères que le document ne peut pas afficher.",
+  },
+};
+
+// What a signer accepts and what the evidence page says.
+export const documentsWords = {
+  en: {
+    "document.consent":
+      "I agree to sign this document with a simple electronic signature, and I confirm that what I entered is correct.",
+    "document.evidence.title": "Signature evidence",
+    "document.evidence.subtitle": "Simple electronic signature",
+    "document.evidence.document": "Document",
+    "document.evidence.organisation": "Organisation",
+    "document.evidence.signer": "Signer",
+    "document.evidence.email": "E-mail address",
+    "document.evidence.sent": "Sent",
+    "document.evidence.opened": "Opened",
+    "document.evidence.signed": "Signed",
+    "document.evidence.ip": "IP address",
+    "document.evidence.consent": "Consent accepted",
+    "document.evidence.source": "SHA-256 of the source document",
+    "document.evidence.filled": "SHA-256 of the filled and signed pages",
+    "document.evidence.reference": "Reference",
+    "document.evidence.footnote":
+      "This page records a simple electronic signature. The e-mail that delivers the file gives the SHA-256 of the whole file, this page included.",
+  },
+  fr: {
+    "document.consent":
+      "J’accepte de signer ce document par une signature électronique simple et je confirme que ce que j’ai saisi est exact.",
+    "document.evidence.title": "Preuve de signature",
+    "document.evidence.subtitle": "Signature électronique simple",
+    "document.evidence.document": "Document",
+    "document.evidence.organisation": "Organisation",
+    "document.evidence.signer": "Signataire",
+    "document.evidence.email": "Adresse e-mail",
+    "document.evidence.sent": "Envoyé",
+    "document.evidence.opened": "Ouvert",
+    "document.evidence.signed": "Signé",
+    "document.evidence.ip": "Adresse IP",
+    "document.evidence.consent": "Consentement accepté",
+    "document.evidence.source": "SHA-256 du document source",
+    "document.evidence.filled": "SHA-256 des pages remplies et signées",
+    "document.evidence.reference": "Référence",
+    "document.evidence.footnote":
+      "Cette page consigne une signature électronique simple. L’e-mail qui remet le fichier donne le SHA-256 du fichier entier, cette page comprise.",
   },
 };

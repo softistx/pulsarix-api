@@ -1,5 +1,6 @@
 import { texts } from "./texts";
 import { contentTexts } from "./texts.content";
+import { documentsWords } from "./texts.documents";
 import { mailTexts } from "./texts.mails";
 import { noticeWords } from "./texts.notices";
 import { timeTrackingWords } from "./texts.time-tracking";
@@ -14,6 +15,7 @@ export const codeTexts: Record<"en" | "fr", Record<string, string>> = {
   en: {
     ...texts["en"],
     ...mailTexts.en,
+    ...documentsWords.en,
     ...noticeWords.en,
     ...timeTrackingWords.en,
     ...contentTexts.en,
@@ -22,6 +24,7 @@ export const codeTexts: Record<"en" | "fr", Record<string, string>> = {
   fr: {
     ...texts["fr"],
     ...mailTexts.fr,
+    ...documentsWords.fr,
     ...noticeWords.fr,
     ...timeTrackingWords.fr,
     ...contentTexts.fr,

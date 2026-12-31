@@ -27,6 +27,15 @@ const en = {
   "mail.document.expires":
     "This link works until {date}. It is yours: do not forward it.",
   "mail.document.ignore": "If you did not expect this, ignore this message.",
+  "mail.document.signed.subject": "Signed: {document}",
+  "mail.document.signed.signer":
+    "You signed this document from {organisation}: {document}.",
+  "mail.document.signed.sender": "{signer} signed this document: {document}.",
+  "mail.document.signed.attached": "The signed file is attached.",
+  "mail.document.signed.tooLarge":
+    "The signed file is too large to be attached. Download it with this link.",
+  "mail.document.signed.action": "Get the signed document",
+  "mail.document.signed.fingerprint": "SHA-256 of the signed file:",
 
   "mail.tracking.subject": "We received your report on {project}",
   "mail.tracking.body": "Thank you: your report on {project} reached the team.",
@@ -180,6 +189,15 @@ const fr: Record<keyof typeof en, string> = {
   "mail.document.expires":
     "Ce lien fonctionne jusqu’au {date}. Il vous est personnel : ne le transférez pas.",
   "mail.document.ignore": "Si vous n’attendiez pas ce message, ignorez-le.",
+  "mail.document.signed.subject": "Signé : {document}",
+  "mail.document.signed.signer":
+    "Vous avez signé ce document de {organisation} : {document}.",
+  "mail.document.signed.sender": "{signer} a signé ce document : {document}.",
+  "mail.document.signed.attached": "Le fichier signé est joint.",
+  "mail.document.signed.tooLarge":
+    "Le fichier signé est trop volumineux pour être joint. Téléchargez-le avec ce lien.",
+  "mail.document.signed.action": "Obtenir le document signé",
+  "mail.document.signed.fingerprint": "SHA-256 du fichier signé :",
 };
 
 export const mailTexts = { en, fr };

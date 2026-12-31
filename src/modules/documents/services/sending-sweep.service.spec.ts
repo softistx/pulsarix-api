@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { ObjectId } from "mongodb";
 import {
   deliver,
   read,
   type SendingsWorld,
   send,
+  sendings,
   startSendings,
   stop,
   stored,
 } from "~/document-sendings";
 import { tenancy } from "../../../config/db";
-import type { MailJob } from "../documents.dispatch";
+import type { CopyJob, MailJob } from "../documents.dispatch";
 import { sweepSendings } from "./sending-sweep.service";
 
 let world: SendingsWorld;
@@ -20,10 +22,14 @@ afterAll(() => stop(world?.s3), 60_000);
 
 const DAY = 86_400_000;
 
-async function sweep(now: Date) {
+async function sweep(now: Date, copies: CopyJob[] = []) {
   const queued: MailJob[] = [];
   await sweepSendings(
-    { tenancy, dispatch: async (job) => void queued.push(job) },
+    {
+      tenancy,
+      dispatch: async (job) => void queued.push(job),
+      dispatchCopy: async (job) => void copies.push(job),
+    },
     now,
   );
   return queued.filter((job) => job.organisationId === world.organisation.id);
@@ -43,6 +49,25 @@ describe("sweepSendings", () => {
     expect(await sweep(new Date())).toContainEqual(job);
     await deliver(world, sending.id);
     expect(await sweep(new Date())).not.toContainEqual(job);
+  });
+
+  test("queues the signed copies still waiting, for a week", async () => {
+    const sending = await send(world);
+    await (await sendings(world)).updateMany(
+      { _id: new ObjectId(sending.id) },
+      { state: "signed", signedAt: new Date(), pendingCopies: ["sender"] },
+    );
+    const waiting = {
+      organisationId: world.organisation.id,
+      sendingId: sending.id,
+      to: "sender" as const,
+    };
+    const soon: CopyJob[] = [];
+    await sweep(new Date(), soon);
+    expect(soon).toContainEqual(waiting);
+    const late: CopyJob[] = [];
+    await sweep(new Date(Date.now() + 8 * DAY), late);
+    expect(late).not.toContainEqual(waiting);
   });
 
   test("reminds once, three days before the end, even run twice at once", async () => {
