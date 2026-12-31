@@ -1,0 +1,3 @@
+mutation declineSigningDocument($token: String!, $reason: String) {
+  declineSigningDocument(token: $token, reason: $reason)
+}

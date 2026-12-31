@@ -24,4 +24,26 @@ describe("documentsLoaders", () => {
     expect(found.map((version) => version?.number ?? null)).toEqual([1, null]);
     expect(reads).toBe(1);
   });
+
+  test("reads the events of several sendings at once, in order", async () => {
+    const [one, none] = [new ObjectId(), new ObjectId()];
+    const mongo = {
+      db: {
+        documentEvents: {
+          findMany: async () => [
+            { sendingId: one, kind: "created" },
+            { sendingId: one, kind: "mailed" },
+          ],
+        },
+      },
+    } as unknown as DocumentsMongo;
+    const loaders = documentsLoaders(async () => mongo);
+    const found = await Promise.all(
+      [one, none].map((id) => loaders.events.load(id.toHexString())),
+    );
+    expect(found.map((events) => events.map((event) => event.kind))).toEqual([
+      ["created", "mailed"],
+      [],
+    ]);
+  });
 });

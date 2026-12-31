@@ -14,6 +14,10 @@ import { watchLanguages } from "./core/translations/translations.reload";
 import { resolveMailTransport } from "./mail/transport";
 import { startAutomationWorker } from "./modules/automations/public";
 import {
+  startSendingSweepWorker,
+  startSignerMailWorker,
+} from "./modules/documents/public";
+import {
   requeueTranslations,
   startTranslationWorker,
 } from "./modules/forms/public";
@@ -80,6 +84,8 @@ startRetentionWorker(tenancy);
 startReporterMailWorker(tenancy);
 startFilesRetentionWorker(tenancy, serverMedia);
 startSnapshotWorker(tenancy);
+startSignerMailWorker(tenancy);
+startSendingSweepWorker(tenancy);
 // Bun closes a connection idle for 10 s by default, which cut every live
 // subscription (server-sent events) between two events. 0 turns the idle
 // close off; the proxy in front keeps its own timeouts.

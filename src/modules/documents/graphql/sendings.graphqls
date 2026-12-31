@@ -1,0 +1,122 @@
+"""
+Where a sending stands. `opened` once the signer read it; `expired` 30 days
+after it was last sent.
+"""
+enum DocumentSendingState {
+  sent
+  opened
+  signed
+  declined
+  expired
+  cancelled
+}
+
+enum DocumentEventKind {
+  created
+  mailed
+  reminded
+  resent
+  opened
+  declined
+  expired
+  cancelled
+}
+
+"A person outside the organisation who is asked to sign."
+type DocumentSigner {
+  name: String!
+  email: String!
+  "The language the e-mails and the page are written in."
+  language: Locale!
+}
+
+input DocumentSignerInput {
+  name: String! @constraint(minLength: 1, maxLength: 120)
+  email: String! @constraint(maxLength: 254)
+  "The viewer's own language by default."
+  language: Locale
+}
+
+"Something that happened to a sending."
+type DocumentEvent {
+  id: ID!
+  kind: DocumentEventKind!
+  at: DateTime!
+  "The member who did it; null for the signer and the server."
+  by: ID
+}
+
+"One document sent to be signed, from a published version of a template."
+type DocumentSending {
+  id: ID!
+  templateId: ID!
+  "The template's name when it was sent."
+  documentName: String!
+  versionNumber: Int!
+  signers: [DocumentSigner!]! @listSize(assumedSize: 1)
+  state: DocumentSendingState!
+  "Why the signer declined, when they said."
+  declineReason: String
+  sentAt: DateTime!
+  expiresAt: DateTime!
+  openedAt: DateTime
+  declinedAt: DateTime
+  cancelledAt: DateTime
+  "When the last reminder was asked for."
+  remindedAt: DateTime
+  "An e-mail waits to be sent."
+  mailPending: Boolean!
+  createdAt: DateTime!
+  events: [DocumentEvent!]! @listSize(assumedSize: 10)
+}
+
+type DocumentSendingConnection {
+  nodes: [DocumentSending!]! @listSize(assumedSize: 50)
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+input DocumentSendingFilter {
+  state: DocumentSendingState
+  templateId: ID
+}
+
+"""
+Exactly one signer for now. Refusals: `documents.errors.not-found`,
+`archived`, `not-published`.
+"""
+input CreateDocumentSendingInput {
+  templateId: ID!
+  signers: [DocumentSignerInput!]! @constraint(minItems: 1, maxItems: 1)
+}
+
+extend type Query {
+  "Newest first. Needs `organisation:manage`."
+  documentSendings(
+    filter: DocumentSendingFilter
+    first: Int = 20 @constraint(min: 1, max: 100)
+    after: String
+  ): DocumentSendingConnection!
+  "Needs `organisation:manage`. `documents.errors.sending-not-found`."
+  documentSending(id: ID!): DocumentSending!
+}
+
+extend type Mutation {
+  "Sends the document by e-mail. Needs `organisation:manage`."
+  createDocumentSending(input: CreateDocumentSendingInput!): DocumentSending!
+  """
+  Sends the reminder again. Earlier links keep working.
+  `documents.errors.sending-closed` once it cannot be signed.
+  """
+  remindDocumentSending(id: ID!): DocumentSending!
+  """
+  Ends every link. `documents.errors.sending-closed` once signed, declined
+  or expired.
+  """
+  cancelDocumentSending(id: ID!): DocumentSending!
+  """
+  A new 30 days and a new link; every earlier one stops working.
+  `documents.errors.sending-closed` once signed, declined or cancelled.
+  """
+  resendDocumentSending(id: ID!): DocumentSending!
+}

@@ -3,10 +3,16 @@ import {
   fileNotFound,
   fileTooLarge,
   fileUnreadable,
+  linkClosed,
+  linkNotFound,
+  originNotAllowed,
   pdfRefusal,
+  sendingClosed,
+  sendingNotFound,
   signatureRequired,
   templateArchived,
   templateNotFound,
+  templateNotPublished,
   templateStale,
   tooManyTemplates,
 } from "./documents.errors";
@@ -20,6 +26,12 @@ describe("documents errors", () => {
       [signatureRequired(), "signature-required"],
       [fileNotFound(), "file-not-found"],
       [fileUnreadable(), "unreadable"],
+      [templateNotPublished(), "not-published"],
+      [sendingNotFound(), "sending-not-found"],
+      [sendingClosed(), "sending-closed"],
+      [linkNotFound(), "link-not-found"],
+      [linkClosed(), "link-closed"],
+      [originNotAllowed(), "origin-not-allowed"],
     ] as const) {
       expect(error.extensions?.["code"]).toBe(`documents.errors.${code}`);
     }

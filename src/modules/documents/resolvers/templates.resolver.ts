@@ -2,7 +2,7 @@ import type { Resolvers } from "@/generated/graphql/resolvers";
 import { dataLoaders } from "../../data-loaders";
 import { documentsManager, publisher } from "../documents.resolver-support";
 
-export const documentsResolvers: Resolvers = {
+export const templatesResolvers: Resolvers = {
   Query: {
     documentTemplates: async (_, { includeArchived }, ctx) =>
       (await documentsManager(ctx)).list(includeArchived ?? false),

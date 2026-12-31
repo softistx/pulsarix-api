@@ -13,6 +13,30 @@ export const templateStale = () =>
 export const templateArchived = () =>
   fail("documents.errors.archived", { status: 409 });
 
+export const templateNotPublished = () =>
+  fail("documents.errors.not-published", {
+    status: 409,
+    field: "templateId",
+  });
+
+export const sendingNotFound = () =>
+  fail("documents.errors.sending-not-found", { status: 404 });
+
+// The sending's state no longer allows what was asked.
+export const sendingClosed = () =>
+  fail("documents.errors.sending-closed", { status: 409 });
+
+// The signer's link: unknown, replaced or cancelled, all the same answer.
+export const linkNotFound = () =>
+  fail("documents.errors.link-not-found", { status: 404 });
+
+// A link whose document can no longer be read or acted on.
+export const linkClosed = () =>
+  fail("documents.errors.link-closed", { status: 410 });
+
+export const originNotAllowed = () =>
+  fail("documents.errors.origin-not-allowed", { status: 403 });
+
 export const tooManyTemplates = () =>
   fail("documents.errors.too-many", {
     params: { max: MAX_TEMPLATES },

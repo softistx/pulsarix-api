@@ -11,6 +11,10 @@ import {
   reporterQuery,
 } from "../resolvers/public-reporter.resolver";
 import {
+  signingMutation,
+  signingQuery,
+} from "../resolvers/public-signing.resolver";
+import {
   trackingMutation,
   trackingQuery,
 } from "../resolvers/public-tracking.resolver";
@@ -21,6 +25,7 @@ export {
   linkOperations,
   type PersistedId,
   persistedOperations,
+  signingOperations,
   trackingOperations,
 } from "./public.operations";
 export { publicSDL } from "./public-form.typedefs";
@@ -44,11 +49,17 @@ export function publicSchema(): GraphQLSchema {
         __resolveType: (item: object) =>
           "kind" in item ? "RequestEvent" : "RequestMessage",
       },
-      Query: { ...reporterQuery, ...trackingQuery, ...publicLinkQuery },
+      Query: {
+        ...reporterQuery,
+        ...trackingQuery,
+        ...publicLinkQuery,
+        ...signingQuery,
+      },
       Mutation: {
         ...reporterMutation,
         ...trackingMutation,
         ...publicLinkMutation,
+        ...signingMutation,
       },
     },
   });

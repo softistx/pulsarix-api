@@ -18,6 +18,16 @@ export const documentsTexts = {
     "documents.errors.already-signed":
       "This PDF is already signed. Upload an unsigned copy.",
     "documents.errors.too-many-pages": "The PDF must have {max} pages at most.",
+    "documents.errors.not-published":
+      "Publish this template before sending it.",
+    "documents.errors.sending-not-found": "This sent document does not exist.",
+    "documents.errors.sending-closed":
+      "This is no longer possible: the document has been signed, declined, cancelled or has expired.",
+    "documents.errors.link-not-found": "This link is not valid.",
+    "documents.errors.link-closed":
+      "This document can no longer be opened with this link.",
+    "documents.errors.origin-not-allowed":
+      "This request is not allowed from here.",
   },
   fr: {
     "documents.errors.not-found": "Ce modèle de document n’existe pas.",
@@ -38,5 +48,14 @@ export const documentsTexts = {
       "Ce PDF est déjà signé. Importez une copie non signée.",
     "documents.errors.too-many-pages":
       "Le PDF doit compter {max} pages au maximum.",
+    "documents.errors.not-published": "Publiez ce modèle avant de l’envoyer.",
+    "documents.errors.sending-not-found": "Ce document envoyé n’existe pas.",
+    "documents.errors.sending-closed":
+      "Ce n’est plus possible : le document a été signé, refusé, annulé ou a expiré.",
+    "documents.errors.link-not-found": "Ce lien n’est pas valide.",
+    "documents.errors.link-closed":
+      "Ce document ne peut plus être ouvert avec ce lien.",
+    "documents.errors.origin-not-allowed":
+      "Cette requête n’est pas autorisée depuis cet endroit.",
   },
 };
