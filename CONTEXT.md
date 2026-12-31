@@ -44,7 +44,7 @@ join this table slice by slice.
 
 ## Time tracking
 
-- **Time entry** (`timeEntries`, organisation database): time spent on an issue, never stored inside it: the member whose time it is (`accountId`), who wrote it down (`loggedBy`), a day in the organisation's time zone (`date`), 1 minute to 24 hours (`durationSeconds`), a note and a source (`manual`, `timer`). French: saisie de temps.
+- **Time entry** (`timeEntries`, organisation database): time spent on an issue, never stored inside it: the member whose time it is (`accountId`), who wrote it down (`loggedBy`), a day in the organisation's time zone (`date`), 1 minute to 24 hours (`durationSeconds`), a note and a source (`manual`, `timer`). `logTime` takes an optional `idempotencyKey`, unique per sender (`loggedBy`) in the organisation (partial unique index): a key already used answers its entry, as it is now, and writes nothing; deleting the entry frees it. French: saisie de temps.
 - **Off by default**: `Organisation.timeTracking`. Off refuses every time operation and `Issue.time` is null; the entries are kept, and an issue that holds some still cannot be deleted.
 - **Totals** (`Issue.time`, `time:read`): the issue's own, with every issue under it, the viewer's own, and what is left of the estimate (the issue's own time against it). A member sees totals and corrects their own entries; owners and admins (`time:manage`) correct any, log for another member (who is notified, `timeLogged`) and move an issue's time to another (`moveIssueTime`). A viewer logs nothing.
 - **History**: each change is an activity row (`time`, `timeAccountId`); its values read null to a member who is neither that person nor holds `time:manage`. The note is not in it.

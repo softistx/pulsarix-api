@@ -10,10 +10,10 @@ import type {
   TimeEntryDocument,
 } from "../time-tracking.model";
 import { noteOf, type TimerOutcome, timedSpan } from "../time-tracking.rules";
+import type { Writer } from "../time-tracking.types";
 import type {
   TimeTrackingMongo,
   TimeTrackingService,
-  Writer,
 } from "./time-tracking.service";
 
 export interface StoppedTimerView {

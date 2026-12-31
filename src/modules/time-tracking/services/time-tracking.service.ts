@@ -25,46 +25,17 @@ import {
   staleEntry,
   unknownMember,
 } from "../time-tracking.errors";
-import type {
-  TimeEntryDocument,
-  TimeEntrySource,
-} from "../time-tracking.model";
+import type { TimeEntryDocument } from "../time-tracking.model";
 import { entryChanges, movedChanges, noteOf } from "../time-tracking.rules";
+import type {
+  LogTimeInput,
+  NewEntry,
+  UpdateTimeEntryInput,
+  Writer,
+} from "../time-tracking.types";
+import { onceByKey } from "./time-key.service";
 
 export type TimeTrackingMongo = ModuleMongo<"time-tracking">;
-
-export interface LogTimeInput {
-  date: string;
-  durationSeconds: number;
-  note?: string | null | undefined;
-  accountId?: string | null | undefined;
-}
-
-// An entry to write, once the rights over it are settled.
-export interface NewEntry {
-  accountId: string;
-  date: string;
-  durationSeconds: number;
-  note: string | null;
-  source: TimeEntrySource;
-}
-
-export interface UpdateTimeEntryInput {
-  date?: string | null | undefined;
-  durationSeconds?: number | null | undefined;
-  note?: string | null | undefined;
-  version?: number | null | undefined;
-}
-
-// Who is writing, in which organisation.
-export interface Writer {
-  viewerId: string;
-  organisationId: string;
-  timeZone: string;
-  // Holds `time:manage`: may write and correct other members' time.
-  manages: boolean;
-  isMember(accountId: string): Promise<boolean>;
-}
 
 // The time of issues: every write runs in one transaction that also writes the
 // issue's history (and, through it, tells the member time was logged for).
@@ -78,19 +49,23 @@ export class TimeTrackingService {
     const target = idOrInvalid(issueId, "issueId");
     const { viewerId, manages } = this.writer;
     const accountId = input.accountId ?? viewerId;
-    if (accountId !== viewerId) {
-      if (!manages) throw notYourTime();
-      if (!(await this.writer.isMember(accountId))) throw unknownMember();
-    }
-    this.assertPast(input.date);
-    return this.write(async (tx, later) => {
-      const issue = await this.writableIssue(tx, target);
-      return this.record(tx, later, issue, {
-        accountId,
-        date: input.date,
-        durationSeconds: input.durationSeconds,
-        note: noteOf(input.note),
-        source: "manual",
+    const key = input.idempotencyKey;
+    return onceByKey(this.mongo, viewerId, key, async () => {
+      if (accountId !== viewerId) {
+        if (!manages) throw notYourTime();
+        if (!(await this.writer.isMember(accountId))) throw unknownMember();
+      }
+      this.assertPast(input.date);
+      return this.write(async (tx, later) => {
+        const issue = await this.writableIssue(tx, target);
+        return this.record(tx, later, issue, {
+          accountId,
+          date: input.date,
+          durationSeconds: input.durationSeconds,
+          note: noteOf(input.note),
+          source: "manual",
+          ...(key && { idempotencyKey: key }),
+        });
       });
     });
   }

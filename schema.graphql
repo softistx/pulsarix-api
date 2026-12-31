@@ -2286,6 +2286,12 @@ input LogTimeInput {
   """Not after today in the organisation's time zone."""
   date: Date!
   durationSeconds: Int! @constraint(min: 60, max: 86400)
+  """
+  One key per saving (a UUID), sent again on a retry. A key the viewer already
+  used in this organisation answers its entry as it is now and writes nothing,
+  whatever the rest of the input says. Deleting the entry frees the key.
+  """
+  idempotencyKey: String @constraint(minLength: 8, maxLength: 64, pattern: "^[A-Za-z0-9_-]+$")
   note: String @constraint(maxLength: 2000)
 }
 

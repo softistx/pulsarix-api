@@ -48,6 +48,13 @@ input LogTimeInput {
   note: String @constraint(maxLength: 2000)
   "Another member whose time this is (`time:manage`); the viewer when left out."
   accountId: ID
+  """
+  One key per saving (a UUID), sent again on a retry. A key the viewer already
+  used in this organisation answers its entry as it is now and writes nothing,
+  whatever the rest of the input says. Deleting the entry frees the key.
+  """
+  idempotencyKey: String
+    @constraint(minLength: 8, maxLength: 64, pattern: "^[A-Za-z0-9_-]+$")
 }
 
 "A field left out stays; a blank or null `note` clears it."
