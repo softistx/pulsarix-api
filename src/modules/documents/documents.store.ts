@@ -7,7 +7,7 @@ import { fileNotFound } from "./documents.errors";
 // them, so that its GET route serves them.
 export const kindName = "documents";
 
-const place = (organisationId: string) =>
+export const documentPlace = (organisationId: string) =>
   mediaPlace(kindName, folderOf(organisationId));
 
 // Bound by `createApp`, as the attachments' store is.
@@ -29,7 +29,7 @@ export async function readFile(
 ): Promise<Uint8Array> {
   if (!isMediaKey(key)) throw fileNotFound();
   const files = bucket();
-  const at = place(organisationId)(key);
+  const at = documentPlace(organisationId)(key);
   if (!(await files.exists({ key: at }))) throw fileNotFound();
   const opened = await files.open({ key: at });
   if (!opened) throw fileNotFound();
@@ -42,12 +42,12 @@ export async function writeFile(
   bytes: Uint8Array,
 ): Promise<string> {
   const key = newMediaKey();
-  await bucket().put({ key: place(organisationId)(key) }, bytes, {
+  await bucket().put({ key: documentPlace(organisationId)(key) }, bytes, {
     type: "application/pdf",
   });
   return key;
 }
 
 export async function removeFile(organisationId: string, key: string) {
-  await bucket().delete({ key: place(organisationId)(key) });
+  await bucket().delete({ key: documentPlace(organisationId)(key) });
 }

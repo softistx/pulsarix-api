@@ -408,6 +408,22 @@ report files share the bucket). Objects younger than 24 hours are skipped, since
 its object before its record. If one organisation's database cannot be read, the run fails and
 removes nothing.
 
+## Orphaned documents (documents-sweep)
+
+`dist/scripts/documents-sweep.js` does the same for the signing documents' PDFs: an import no
+template took, or a file whose publication or signature failed after storing it. A file is held by
+a template (archived ones included), a published version (its source and its fillable form) or a
+signed sending. It removes nothing unless `--apply` is given; read the dry run first.
+
+```sh
+docker compose -f deploy/docker-compose.yaml --env-file deploy/.env exec api \
+  bun --no-install dist/scripts/documents-sweep.js [--apply]
+```
+
+The same 24 hours and the same exclusions apply: only keys of an organisation's documents are
+removed. With `--apply` the records are read again right before deleting, and what is now held is
+kept.
+
 ## Languages and texts
 
 A language and its texts are data (CONTEXT.md "Languages"): no release, no restart; running

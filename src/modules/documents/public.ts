@@ -10,6 +10,11 @@ export {
   startSignerMailWorker,
 } from "./documents.server";
 export { useDocumentStore } from "./documents.store";
+export {
+  documentHolderKeys,
+  findDocumentOrphans,
+  removeDocumentOrphans,
+} from "./documents.sweep";
 export type { DocumentSendingDocument } from "./models";
 export { documentPipeline, signingFileRoutes } from "./routes";
 export type { SigningService as PublicSigning } from "./services";

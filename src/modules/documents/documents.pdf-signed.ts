@@ -7,10 +7,10 @@ import {
   PDFDocument,
   type PDFFont,
   type PDFImage,
-  PDFSignature,
   TextAlignment,
 } from "pdf-lib";
 import { widgetPlacement } from "./documents.geometry";
+import { detachSignatures } from "./documents.pdf-detach";
 import { appendEvidence, type EvidenceContent } from "./documents.pdf-evidence";
 import { placementOf } from "./documents.pdf-fields";
 import { drawable, fontBytes } from "./documents.pdf-font";
@@ -120,18 +120,6 @@ function fill(document: PDFDocument, font: PDFFont, input: SignedInput) {
   }
   if (cut.length > 0) throw new TextDoesNotFit(cut);
   form.updateFieldAppearances(font);
-}
-
-// An empty signature field has no appearance, which pdf-lib's own removal and
-// flattening need: it is taken off its page by hand.
-function detachSignatures(document: PDFDocument) {
-  const form = document.getForm();
-  for (const field of form.getFields()) {
-    if (!(field instanceof PDFSignature)) continue;
-    for (const page of document.getPages()) page.node.removeAnnot(field.ref);
-    form.acroForm.removeField(field.acroField);
-    document.context.delete(field.ref);
-  }
 }
 
 // The picture inside the field's box, centred, its proportions kept, upright as

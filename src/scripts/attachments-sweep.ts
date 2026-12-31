@@ -1,4 +1,8 @@
-import { parseArgs } from "node:util";
+import {
+  orphanReport,
+  parseSweepFlags,
+  recordsByOrganisation,
+} from "../core/shared/orphan-sweep-cli";
 import type { Sweep } from "../modules/attachments/public";
 
 // Reports the attachment objects of the bucket that no record names, in any
@@ -9,32 +13,9 @@ import type { Sweep } from "../modules/attachments/public";
 
 export const usage = "usage: bun dist/scripts/attachments-sweep.js [--apply]";
 
-export function parseSweepArgs(argv: string[]) {
-  try {
-    const { values } = parseArgs({
-      args: argv,
-      options: { apply: { type: "boolean", default: false } },
-      strict: true,
-    });
-    return { apply: values.apply === true };
-  } catch (error) {
-    throw new Error(`${(error as Error).message}\n${usage}`);
-  }
-}
+export const parseSweepArgs = (argv: string[]) => parseSweepFlags(argv, usage);
 
-const totalOf = (objects: Sweep["orphans"]) =>
-  `${objects.length} objects, ${objects.reduce((n, { bytes }) => n + bytes, 0)} bytes`;
-
-export function sweepReport(sweep: Sweep): string[] {
-  return [
-    `orphans: ${totalOf(sweep.orphans)}`,
-    ...sweep.orphans.map(({ key }) => `  ${key}`),
-    `unknown or suspended organisations (never removed): ${totalOf(sweep.strangers)}`,
-    ...sweep.strangers.map(({ key }) => `  ${key}`),
-    `younger than 24 h (skipped): ${sweep.young} objects`,
-    `not attachment keys (never removed): ${sweep.unknown} objects`,
-  ];
-}
+export const sweepReport = (sweep: Sweep) => orphanReport(sweep, "attachment");
 
 async function main() {
   const { apply } = parseSweepArgs(Bun.argv.slice(2));
@@ -48,24 +29,9 @@ async function main() {
     if (!serverMedia) {
       throw new Error("no file store: set S3_BUCKET and its keys");
     }
-    // Every organisation, soft-deleted ones included: their records remain.
-    // One that cannot be read fails the run, before anything is removed.
-    // A suspended organisation is read-only: left out, so its objects count
-    // as a stranger's and are never removed.
-    const records = async () =>
-      new Map(
-        (
-          await tenancy.eachTenant(
-            async (tenant, mongo) =>
-              tenant.suspendedAt
-                ? null
-                : ([
-                    tenant._id.toHexString(),
-                    await mongo.db.attachments.findMany({}),
-                  ] as const),
-            { withDeleted: true },
-          )
-        ).filter((entry) => entry !== null),
+    const records = () =>
+      recordsByOrganisation(tenancy, (mongo) =>
+        mongo.db.attachments.findMany({}),
       );
     const sweep = await findOrphans(serverMedia.bucket, records);
     for (const line of sweepReport(sweep)) console.log(line);
