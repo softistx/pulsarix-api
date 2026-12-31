@@ -1091,6 +1091,25 @@ input CreateCustomFieldInput {
   types: [IssueType!] @constraint(maxItems: 20)
 }
 
+"""
+Exactly one signer for now. Refusals: `documents.errors.not-found`,
+`archived`, `not-published`.
+"""
+input CreateDocumentSendingInput {
+  signers: [DocumentSignerInput!]! @constraint(minItems: 1, maxItems: 1)
+  templateId: ID!
+}
+
+"""
+`sourceKey` is the key `PUT /media/documents` answered. Refusals:
+`documents.errors.file-not-found`, `too-large`, `unreadable`, `encrypted`,
+`already-signed`, `too-many-pages`, `too-many`.
+"""
+input CreateDocumentTemplateInput {
+  name: String! @constraint(minLength: 1, maxLength: 120)
+  sourceKey: String! @constraint(minLength: 1, maxLength: 100)
+}
+
 input CreateFormInput {
   """Left out, the request's language."""
   mainLanguage: Locale
@@ -1328,6 +1347,174 @@ scalar DateTime @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339")
 type DisabledChannel {
   channel: NotificationChannel!
   type: String!
+}
+
+"""Something that happened to a sending."""
+type DocumentEvent {
+  at: DateTime!
+  """The member who did it; null for the signer and the server."""
+  by: ID
+  id: ID!
+  kind: DocumentEventKind!
+}
+
+enum DocumentEventKind {
+  cancelled
+  created
+  declined
+  expired
+  mailed
+  opened
+  reminded
+  resent
+  signed
+}
+
+"""
+A field placed on a page. `page` counts from 0. `x`, `y`, `width` and `height`
+are fractions of the page as displayed (rotation applied, crop box
+respected), from its top left corner. The PDF field is named by `id`.
+"""
+type DocumentField {
+  height: Float!
+  id: String!
+  kind: DocumentFieldKind!
+  label: String!
+  """The choices of a `choice` field; empty for the others."""
+  options: [String!]! @listSize(assumedSize: 5)
+  page: Int!
+  required: Boolean!
+  width: Float!
+  x: Float!
+  y: Float!
+}
+
+"""
+`id` is unique in its template: letters, digits, `-` and `_`. `label` and
+`options` may wait for the publication.
+"""
+input DocumentFieldInput {
+  height: Float! @constraint(min: 0, max: 1)
+  id: String! @constraint(minLength: 1, maxLength: 64)
+  kind: DocumentFieldKind!
+  label: String @constraint(maxLength: 200)
+  options: [String!] @constraint(maxItems: 50, maxLength: 200)
+  page: Int! @constraint(min: 0, max: 49)
+  required: Boolean
+  width: Float! @constraint(min: 0, max: 1)
+  x: Float! @constraint(min: 0, max: 1)
+  y: Float! @constraint(min: 0, max: 1)
+}
+
+"""What a field of a document takes."""
+enum DocumentFieldKind {
+  checkbox
+  choice
+  date
+  long_text
+  signature
+  text
+}
+
+"""
+One document sent to be signed, from a published version of a template.
+"""
+type DocumentSending {
+  cancelledAt: DateTime
+  createdAt: DateTime!
+  """Why the signer declined, when they said."""
+  declineReason: String
+  declinedAt: DateTime
+  """The template's name when it was sent."""
+  documentName: String!
+  events: [DocumentEvent!]! @listSize(assumedSize: 10)
+  expiresAt: DateTime!
+  id: ID!
+  """An e-mail waits to be sent, a signed copy included."""
+  mailPending: Boolean!
+  openedAt: DateTime
+  """When the last reminder was asked for."""
+  remindedAt: DateTime
+  sentAt: DateTime!
+  signedAt: DateTime
+  """The signed file, served by `GET /media/documents/:key`."""
+  signedFileKey: String
+  """SHA-256 of the signed file, evidence page included."""
+  signedSha256: String
+  signers: [DocumentSigner!]! @listSize(assumedSize: 1)
+  state: DocumentSendingState!
+  templateId: ID!
+  versionNumber: Int!
+}
+
+type DocumentSendingConnection {
+  endCursor: String
+  hasNextPage: Boolean!
+  nodes: [DocumentSending!]! @listSize(assumedSize: 50)
+}
+
+input DocumentSendingFilter {
+  state: DocumentSendingState
+  templateId: ID
+}
+
+"""
+Where a sending stands. `opened` once the signer read it; `expired` 30 days
+after it was last sent.
+"""
+enum DocumentSendingState {
+  cancelled
+  declined
+  expired
+  opened
+  sent
+  signed
+}
+
+"""A person outside the organisation who is asked to sign."""
+type DocumentSigner {
+  email: String!
+  """The language the e-mails and the page are written in."""
+  language: Locale!
+  name: String!
+}
+
+input DocumentSignerInput {
+  email: String! @constraint(maxLength: 254)
+  """The viewer's own language by default."""
+  language: Locale
+  name: String! @constraint(minLength: 1, maxLength: 120)
+}
+
+"""An organisation's PDF to fill and sign."""
+type DocumentTemplate {
+  archivedAt: DateTime
+  createdAt: DateTime!
+  """The draft's fields."""
+  fields: [DocumentField!]! @listSize(assumedSize: 20)
+  id: ID!
+  name: String!
+  pageCount: Int!
+  """The last published version; null before the first one."""
+  published: DocumentTemplateVersion
+  """The imported PDF: GET /media/documents/{sourceKey}."""
+  sourceKey: String!
+  updatedAt: DateTime!
+  version: Int!
+}
+
+"""A template as published, never changed afterwards."""
+type DocumentTemplateVersion {
+  fields: [DocumentField!]! @listSize(assumedSize: 20)
+  """The PDF with its form fields: GET /media/documents/{fillableKey}."""
+  fillableKey: String!
+  id: ID!
+  number: Int!
+  pageCount: Int!
+  publishedAt: DateTime!
+  """The imported PDF: GET /media/documents/{sourceKey}."""
+  sourceKey: String!
+  sourceSha256: String!
 }
 
 """An ISO 8601 duration, such as P1DT2H or PT0.5S."""
@@ -2420,6 +2607,8 @@ type Mutation {
   `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """Needs `organisation:manage`. A template is never deleted."""
+  archiveDocumentTemplate(id: ID!): DocumentTemplate!
   """No project and no widget offers it any more; its requests stay."""
   archiveForm(id: ID!): Form!
   """
@@ -2430,6 +2619,11 @@ type Mutation {
   Needs `project:manage`.
   """
   archiveProject(id: ID!): Project!
+  """
+  Ends every link. `documents.errors.sending-closed` once signed, declined
+  or expired.
+  """
+  cancelDocumentSending(id: ID!): DocumentSending!
   """
   Gives a member another role. Needs `member:manage` (admin, owner) and a
   recent proof of identity (403 `auth.errors.step-up-required`: `requestStepUp`
@@ -2514,6 +2708,10 @@ type Mutation {
   400 `validation.errors.invalid-input`.
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
+  """Sends the document by e-mail. Needs `organisation:manage`."""
+  createDocumentSending(input: CreateDocumentSendingInput!): DocumentSending!
+  """Imports an uploaded PDF. Needs `organisation:manage`."""
+  createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
   """
   A form copied from a preset. 409 `forms.errors.name-taken`,
   `forms.errors.too-many` (50 per organisation, archived ones aside).
@@ -2768,6 +2966,13 @@ type Mutation {
   """
   planIssues(afterId: ID, beforeId: ID, ids: [ID!]! @constraint(minItems: 1, maxItems: 100), projectId: ID!, sprintId: ID): [Issue!]!
   """
+  Freezes the draft as a new version with its fillable PDF. Needs
+  `organisation:manage`. `documents.errors.signature-required`, `archived`,
+  `stale-version`; a field without a label, or a choice without options, is
+  refused on its path.
+  """
+  publishDocumentTemplate(id: ID!, version: Int): DocumentTemplate!
+  """
   Freezes the draft as a new version, which every linked project then offers.
   Read `Form.links` to name them before asking. 400
   `validation.errors.invalid-input` with every problem, as `saveFormDraft`;
@@ -2779,6 +2984,11 @@ type Mutation {
   spent. Same refusals as `confirmSecondFactor`.
   """
   recoverSecondFactor(challenge: String! @constraint(maxLength: 200), recoveryCode: String! @constraint(maxLength: 40)): SignInPayload!
+  """
+  Sends the reminder again. Earlier links keep working.
+  `documents.errors.sending-closed` once it cannot be signed.
+  """
+  remindDocumentSending(id: ID!): DocumentSending!
   """
   Removes a link and answers its id. Needs `issue:write`. 404
   `issues.errors.link-not-found`; 409 `issues.errors.project-archived`.
@@ -2850,6 +3060,11 @@ type Mutation {
   """
   requestStepUp: StepUpChallenge!
   """
+  A new 30 days and a new link; every earlier one stops working.
+  `documents.errors.sending-closed` once signed, declined or cancelled.
+  """
+  resendDocumentSending(id: ID!): DocumentSending!
+  """
   Sends a pending invitation again, with a new link valid 7 days (the old one
   ends). Needs `member:manage`. 404 `invitations.errors.not-found`; 409
   `invitations.errors.not-pending` for one accepted or revoked, 409
@@ -2868,6 +3083,8 @@ type Mutation {
   Removes the workflow of a type (or the project's own); false when there was none. Needs `project:manage`.
   """
   resetWorkflow(projectId: ID!, type: IssueType): Boolean!
+  """Needs `organisation:manage`."""
+  restoreDocumentTemplate(id: ID!): DocumentTemplate!
   """409 `forms.errors.too-many`."""
   restoreForm(id: ID!): Form!
   """An admin or an owner. A repeat changes nothing."""
@@ -3087,6 +3304,11 @@ type Mutation {
   `projects.errors.wrong-project`.
   """
   updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
+  """
+  Saves the draft. Needs `organisation:manage`. `documents.errors.archived`,
+  `stale-version`.
+  """
+  updateDocumentTemplate(id: ID!, input: UpdateDocumentTemplateInput!): DocumentTemplate!
   """
   Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
   `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
@@ -3785,6 +4007,14 @@ type Query {
   membership; each section needs its own permission.
   """
   dashboard: Dashboard!
+  """Needs `organisation:manage`. `documents.errors.sending-not-found`."""
+  documentSending(id: ID!): DocumentSending!
+  """Newest first. Needs `organisation:manage`."""
+  documentSendings(after: String, filter: DocumentSendingFilter, first: Int = 20 @constraint(min: 1, max: 100)): DocumentSendingConnection!
+  """Needs `organisation:manage`. `documents.errors.not-found`."""
+  documentTemplate(id: ID!): DocumentTemplate!
+  """The templates by name. Needs `organisation:manage`."""
+  documentTemplates(includeArchived: Boolean = false): [DocumentTemplate!]! @listSize(assumedSize: 20)
   """Needs `project:read`. 404 `forms.errors.not-found`."""
   form(id: ID!): Form!
   """Needs `project:read`."""
@@ -4584,6 +4814,16 @@ input UpdateCustomFieldInput {
   name: String @constraint(minLength: 1, maxLength: 100)
   options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
   types: [IssueType!] @constraint(maxItems: 20)
+}
+
+"""
+What is left out stays; null is refused. `fields` replaces the whole list.
+`version` is the template's as read (`documents.errors.stale-version`).
+"""
+input UpdateDocumentTemplateInput {
+  fields: [DocumentFieldInput!] @constraint(maxItems: 100)
+  name: String @constraint(minLength: 1, maxLength: 120)
+  version: Int
 }
 
 """

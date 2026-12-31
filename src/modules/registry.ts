@@ -15,6 +15,7 @@ import { attachmentsModule } from "./attachments/module";
 import { automationsModule } from "./automations/module";
 import { commentsModule } from "./comments/module";
 import { dashboardModule } from "./dashboard/module";
+import { documentsModule } from "./documents/module";
 import { fieldsModule } from "./fields/module";
 import { formsModule } from "./forms/module";
 import { glossaryModule } from "./glossary/module";
@@ -48,6 +49,7 @@ const registered = [
   linksModule,
   commentsModule,
   attachmentsModule,
+  documentsModule,
   activityModule,
   notificationsModule,
   searchModule,

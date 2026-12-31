@@ -1,0 +1,27 @@
+query signingDocument($token: String!) {
+  signingDocument(token: $token) {
+    state
+    organisationName
+    documentName
+    signerName
+    signerLanguage
+    sentAt
+    expiresAt
+    declinedAt
+    signedAt
+    consentText
+    pageCount
+    fields {
+      id
+      kind
+      label
+      required
+      options
+      page
+      x
+      y
+      width
+      height
+    }
+  }
+}

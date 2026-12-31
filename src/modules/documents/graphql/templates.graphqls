@@ -1,0 +1,128 @@
+"What a field of a document takes."
+enum DocumentFieldKind {
+  text
+  long_text
+  date
+  checkbox
+  choice
+  signature
+}
+
+"""
+A field placed on a page. `page` counts from 0. `x`, `y`, `width` and `height`
+are fractions of the page as displayed (rotation applied, crop box
+respected), from its top left corner. The PDF field is named by `id`.
+"""
+type DocumentField {
+  id: String!
+  kind: DocumentFieldKind!
+  label: String!
+  required: Boolean!
+  "The choices of a `choice` field; empty for the others."
+  options: [String!]! @listSize(assumedSize: 5)
+  page: Int!
+  x: Float!
+  y: Float!
+  width: Float!
+  height: Float!
+}
+
+"""
+`id` is unique in its template: letters, digits, `-` and `_`. `label` and
+`options` may wait for the publication.
+"""
+input DocumentFieldInput {
+  id: String! @constraint(minLength: 1, maxLength: 64)
+  kind: DocumentFieldKind!
+  label: String @constraint(maxLength: 200)
+  required: Boolean
+  options: [String!] @constraint(maxItems: 50, maxLength: 200)
+  page: Int! @constraint(min: 0, max: 49)
+  x: Float! @constraint(min: 0, max: 1)
+  y: Float! @constraint(min: 0, max: 1)
+  width: Float! @constraint(min: 0, max: 1)
+  height: Float! @constraint(min: 0, max: 1)
+}
+
+"A template as published, never changed afterwards."
+type DocumentTemplateVersion {
+  id: ID!
+  number: Int!
+  "The imported PDF: GET /media/documents/{sourceKey}."
+  sourceKey: String!
+  sourceSha256: String!
+  pageCount: Int!
+  fields: [DocumentField!]! @listSize(assumedSize: 20)
+  "The PDF with its form fields: GET /media/documents/{fillableKey}."
+  fillableKey: String!
+  publishedAt: DateTime!
+}
+
+"An organisation's PDF to fill and sign."
+type DocumentTemplate {
+  id: ID!
+  name: String!
+  "The imported PDF: GET /media/documents/{sourceKey}."
+  sourceKey: String!
+  pageCount: Int!
+  "The draft's fields."
+  fields: [DocumentField!]! @listSize(assumedSize: 20)
+  "The last published version; null before the first one."
+  published: DocumentTemplateVersion
+  archivedAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  version: Int!
+}
+
+"""
+`sourceKey` is the key `PUT /media/documents` answered. Refusals:
+`documents.errors.file-not-found`, `too-large`, `unreadable`, `encrypted`,
+`already-signed`, `too-many-pages`, `too-many`.
+"""
+input CreateDocumentTemplateInput {
+  name: String! @constraint(minLength: 1, maxLength: 120)
+  sourceKey: String! @constraint(minLength: 1, maxLength: 100)
+}
+
+"""
+What is left out stays; null is refused. `fields` replaces the whole list.
+`version` is the template's as read (`documents.errors.stale-version`).
+"""
+input UpdateDocumentTemplateInput {
+  name: String @constraint(minLength: 1, maxLength: 120)
+  fields: [DocumentFieldInput!] @constraint(maxItems: 100)
+  version: Int
+}
+
+type Query {
+  "The templates by name. Needs `organisation:manage`."
+  documentTemplates(includeArchived: Boolean = false): [DocumentTemplate!]!
+    @listSize(assumedSize: 20)
+  "Needs `organisation:manage`. `documents.errors.not-found`."
+  documentTemplate(id: ID!): DocumentTemplate!
+}
+
+type Mutation {
+  "Imports an uploaded PDF. Needs `organisation:manage`."
+  createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
+  """
+  Saves the draft. Needs `organisation:manage`. `documents.errors.archived`,
+  `stale-version`.
+  """
+  updateDocumentTemplate(
+    id: ID!
+    input: UpdateDocumentTemplateInput!
+  ): DocumentTemplate!
+  """
+  Freezes the draft as a new version with its fillable PDF. Needs
+  `organisation:manage`. `documents.errors.signature-required`, `archived`,
+  `stale-version`; a field without a label, or a choice without options, is
+  refused on its path.
+  """
+  publishDocumentTemplate(id: ID!, version: Int): DocumentTemplate!
+  "Needs `organisation:manage`. A template is never deleted."
+  archiveDocumentTemplate(id: ID!): DocumentTemplate!
+  "Needs `organisation:manage`."
+  restoreDocumentTemplate(id: ID!): DocumentTemplate!
+}

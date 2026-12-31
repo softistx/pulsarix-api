@@ -4,11 +4,13 @@ import { addressKey } from "../../../core/shared/address";
 import { fail } from "../../../core/shared/errors";
 import { clientHeader } from "../../../http/csrf";
 import { localeOfRequest } from "../../../i18n/locale";
+import type { PublicSigning } from "../../documents/public";
 import {
   linkOperations,
   type PersistedId,
   persistedOperations,
   publicSchema,
+  signingOperations,
   trackingOperations,
 } from "../graphql/public.schema";
 import {
@@ -44,8 +46,13 @@ const isPersisted = (id: unknown): id is PersistedId =>
 //   checked on every call; the answer to a foreign origin carries no CORS header;
 // - the tracking page's operations (`clientReportStatus`, `tracking*`) are for the UI server: refused when the request has an
 //   `Origin` (a browser) or lacks the client header, as are those of a form's
-//   public link (`publicFormLink`, `publicFormChallenge`, `submitPublicForm`).
-export function publicRoutes(intake: PublicIntake, log = console.warn) {
+//   public link (`publicFormLink`, `publicFormChallenge`, `submitPublicForm`)
+//   and of a signing link (`signingDocument`, `declineSigningDocument`).
+export function publicRoutes(
+  intake: PublicIntake,
+  signing: PublicSigning,
+  log = console.warn,
+) {
   const schema = publicSchema();
   return alxia().all(
     "/public/graphql",
@@ -66,14 +73,18 @@ export function publicRoutes(intake: PublicIntake, log = console.warn) {
           );
         }
         const { id, variables } = await persistedCall(request);
-        if (trackingOperations.has(id) || linkOperations.has(id)) {
+        if (
+          trackingOperations.has(id) ||
+          linkOperations.has(id) ||
+          signingOperations.has(id)
+        ) {
           guardTracking(request, origin);
         }
         const result = await graphql({
           schema,
           source: persistedOperations[id],
           variableValues: variables,
-          contextValue: { intake, caller },
+          contextValue: { intake, signing, caller },
         });
         const first = result.errors?.[0];
         if (first) return refuse(first);

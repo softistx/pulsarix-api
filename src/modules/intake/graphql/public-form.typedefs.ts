@@ -1,3 +1,4 @@
+import { publicSigningTypeDefs } from "./public-signing.typedefs";
 // The form a widget key shows, on /public/graphql (appended to
 // graphql/public.typedefs.ts). Texts are resolved to one string: the language
 // asked, else the form's main language. The list sizes are the real ones: at
@@ -147,4 +148,5 @@ export const publicSDL =
   publicFormTypeDefs +
   publicLinkTypeDefs +
   publicAnswerTypeDefs +
-  publicTextsTypeDefs;
+  publicTextsTypeDefs +
+  publicSigningTypeDefs;

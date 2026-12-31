@@ -16,6 +16,27 @@ const en = {
   "mail.invitation.role.member": "a member",
   "mail.invitation.role.viewer": "a viewer",
 
+  "mail.document.subject.invitation": "{organisation}: {document} to sign",
+  "mail.document.subject.reminder": "Reminder: {document} to sign",
+  "mail.document.hello": "Hello {name},",
+  "mail.document.invitation":
+    "{organisation} asks you to complete and sign this document: {document}.",
+  "mail.document.reminder":
+    "{organisation} is still waiting for you to complete and sign this document: {document}.",
+  "mail.document.action": "Open the document",
+  "mail.document.expires":
+    "This link works until {date}. It is yours: do not forward it.",
+  "mail.document.ignore": "If you did not expect this, ignore this message.",
+  "mail.document.signed.subject": "Signed: {document}",
+  "mail.document.signed.signer":
+    "You signed this document from {organisation}: {document}.",
+  "mail.document.signed.sender": "{signer} signed this document: {document}.",
+  "mail.document.signed.attached": "The signed file is attached.",
+  "mail.document.signed.tooLarge":
+    "The signed file is too large to be attached. Download it with this link.",
+  "mail.document.signed.action": "Get the signed document",
+  "mail.document.signed.fingerprint": "SHA-256 of the signed file:",
+
   "mail.tracking.subject": "We received your report on {project}",
   "mail.tracking.body": "Thank you: your report on {project} reached the team.",
   "mail.tracking.follow":
@@ -157,6 +178,26 @@ const fr: Record<keyof typeof en, string> = {
   "mail.operator.role.owner": "propriétaire",
   "mail.operator.role.admin": "administrateur ou administratrice",
   "mail.operator.role.viewer": "lecteur ou lectrice",
+  "mail.document.subject.invitation": "{organisation} : {document} à signer",
+  "mail.document.subject.reminder": "Rappel : {document} à signer",
+  "mail.document.hello": "Bonjour {name},",
+  "mail.document.invitation":
+    "{organisation} vous demande de remplir et de signer ce document : {document}.",
+  "mail.document.reminder":
+    "{organisation} attend toujours que vous remplissiez et signiez ce document : {document}.",
+  "mail.document.action": "Ouvrir le document",
+  "mail.document.expires":
+    "Ce lien fonctionne jusqu’au {date}. Il vous est personnel : ne le transférez pas.",
+  "mail.document.ignore": "Si vous n’attendiez pas ce message, ignorez-le.",
+  "mail.document.signed.subject": "Signé : {document}",
+  "mail.document.signed.signer":
+    "Vous avez signé ce document de {organisation} : {document}.",
+  "mail.document.signed.sender": "{signer} a signé ce document : {document}.",
+  "mail.document.signed.attached": "Le fichier signé est joint.",
+  "mail.document.signed.tooLarge":
+    "Le fichier signé est trop volumineux pour être joint. Téléchargez-le avec ce lien.",
+  "mail.document.signed.action": "Obtenir le document signé",
+  "mail.document.signed.fingerprint": "SHA-256 du fichier signé :",
 };
 
 export const mailTexts = { en, fr };

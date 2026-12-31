@@ -74,6 +74,8 @@ export const intakeModule = defineModule({
     "attachments",
     "translations",
     "notifications",
+    // The signer's operations of /public/graphql.
+    "documents",
   ],
   coreCollections: { widgetKeys },
   collections: {

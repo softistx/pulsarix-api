@@ -55,6 +55,7 @@ describe("the limits over Redis", () => {
         "organisationLogoUpload",
         "pushSubscribeAccount",
         "signUpIp",
+        "signingIp",
       ]);
       const kit = await intakeKit();
       const intake = new PublicIntake({

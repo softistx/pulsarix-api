@@ -1,9 +1,11 @@
 import { publicLinkOperations } from "./public-link.operations";
+import { publicSigningOperations } from "./public-signing.operations";
 
 // The operations the endpoint runs, by id. A client sends `{ "id": ...,
 // "variables": ... }`, never a document.
 export const persistedOperations = {
   ...publicLinkOperations,
+  ...publicSigningOperations,
   widgetConfig: /* GraphQL */ `
     query widgetConfig($publicKey: String!) {
       widgetConfig(publicKey: $publicKey) {
@@ -321,4 +323,11 @@ export const linkOperations: ReadonlySet<PersistedId> = new Set([
   "publicFormLink",
   "publicFormChallenge",
   "submitPublicForm",
+]);
+
+// The operations of a signing link: for the UI server only too.
+export const signingOperations: ReadonlySet<PersistedId> = new Set([
+  "signingDocument",
+  "declineSigningDocument",
+  "signDocument",
 ]);

@@ -21,8 +21,10 @@ export interface MediaDeps {
 
 // What the upload pipeline takes beside them: the per-account upload limit, or
 // none without Redis. Never defaulted.
+export type MediaUploads = UploadLimits["attachmentUpload"];
+
 export interface PipelineDeps extends MediaDeps {
-  uploads: UploadLimits["attachmentUpload"] | undefined;
+  uploads: MediaUploads | undefined;
 }
 
 // A refusal as the JSON the GraphQL errors have (core/shared/refusal), a bucket

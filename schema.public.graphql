@@ -40,12 +40,22 @@ input MetadataEntryInput {
 }
 
 type Mutation {
+  """documents.errors.link-closed once it can no longer be signed."""
+  declineSigningDocument(reason: String, token: String!): Boolean!
   eraseMyData(publicKey: String!): ErasedData!
   markRequestRead(id: ID!, publicKey: String!): UnreadCount!
   reopenRequest(id: ID!, publicKey: String!): RequestSummary!
   replyToRequest(id: ID!, input: RequestReplyInput!, publicKey: String!): RequestReply!
   resolveRequest(id: ID!, publicKey: String!): RequestSummary!
   setRequestEmails(on: Boolean!, publicKey: String!): Boolean!
+
+  """
+  Signs the document, once. Every refused value comes at once, at
+  values.<fieldId>, consent or signature. documents.errors.link-closed once
+  it can no longer be signed; documents.errors.signing-failed when nothing
+  was signed and it may be tried again.
+  """
+  signDocument(input: SignDocumentInput!, token: String!): Boolean!
   submitClientReport(input: SubmitClientReportInput!, publicKey: String!): SubmittedReport!
 
   """
@@ -270,6 +280,11 @@ type Query {
   """
   requestAnswers(id: ID!, publicKey: String!): [RequestAnswer!]!
 
+  """
+  documents.errors.link-not-found for an unknown, replaced or cancelled link.
+  """
+  signingDocument(token: String!): SigningDocument!
+
   """The same for the tracking page."""
   trackingAnswers(token: String): [RequestAnswer!]!
   widgetConfig(publicKey: String!): WidgetConfig!
@@ -451,6 +466,65 @@ type RequestSummary {
 
   """The team's replies not read yet."""
   unread: Int!
+}
+
+"""
+A text holds 200 characters, a long text 2000, all of them together 8000.
+The signature is a PNG of at most 64 KB and 2000 by 1000 pixels, in base64.
+"""
+input SignDocumentInput {
+  consent: Boolean!
+  signature: String!
+  values: [SigningValueInput!]!
+}
+
+type SigningDocument {
+  """The sentence signing accepts, in the signer's language: show it as is."""
+  consentText: String!
+  declinedAt: String
+  documentName: String!
+  expiresAt: String!
+  fields: [SigningField!]!
+  organisationName: String!
+
+  """Null, and no field, once the document can no longer be signed."""
+  pageCount: Int
+  sentAt: String!
+  signedAt: String
+  signerLanguage: Locale!
+  signerName: String!
+  state: SigningState!
+}
+
+"""
+A field on a page; positions are fractions of the page from its top left.
+"""
+type SigningField {
+  height: Float!
+  id: String!
+  kind: String!
+  label: String!
+  options: [String!]!
+  page: Int!
+  required: Boolean!
+  width: Float!
+  x: Float!
+  y: Float!
+}
+
+"""Where the document stands; a cancelled link answers as an unknown one."""
+enum SigningState {
+  declined
+  expired
+  opened
+  signed
+}
+
+input SigningValueInput {
+  fieldId: String!
+
+  """A date as YYYY-MM-DD, a box as true or false; blank for no value."""
+  value: String!
 }
 
 input SubmitClientReportInput {

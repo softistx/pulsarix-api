@@ -1,4 +1,5 @@
 import { automationsTexts } from "./texts.automations";
+import { documentsTexts } from "./texts.documents";
 import { fieldsTexts } from "./texts.fields";
 import { formsTexts } from "./texts.forms";
 import { glossaryTexts } from "./texts.glossary";
@@ -24,6 +25,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...formsTexts.en,
     ...glossaryTexts.en,
     ...automationsTexts.en,
+    ...documentsTexts.en,
     ...sprintsTexts.en,
     ...platformTexts.en,
     ...workflowTexts.en,
@@ -124,6 +126,7 @@ export const texts: Record<string, Record<string, string>> = {
     ...formsTexts.fr,
     ...glossaryTexts.fr,
     ...automationsTexts.fr,
+    ...documentsTexts.fr,
     ...sprintsTexts.fr,
     ...platformTexts.fr,
     ...workflowTexts.fr,

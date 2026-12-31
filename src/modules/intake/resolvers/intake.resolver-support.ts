@@ -1,5 +1,6 @@
 import { requirePermission, requireViewer } from "../../../core/access";
 import type { Context } from "../../../http/context";
+import type { PublicSigning } from "../../documents/public";
 import { IssuesService } from "../../issues/public";
 import type { Caller, PublicIntake, Submitted } from "../services";
 import { ReportsService, WidgetKeysService } from "../services";
@@ -7,6 +8,7 @@ import { ReportsService, WidgetKeysService } from "../services";
 // What a resolver of /public/graphql reads: the intake and who calls.
 export interface PublicContext {
   intake: PublicIntake;
+  signing: PublicSigning;
   caller: Caller;
 }
 
