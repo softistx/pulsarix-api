@@ -155,7 +155,11 @@ export const printedTexts = (content: FormContent): string[] => [
     ...section.questions.flatMap((question) => [
       question.label,
       question.help,
-      ...question.inputs.flatMap((input) => [input.label, ...input.options]),
+      ...question.inputs.flatMap((input) => [
+        input.label,
+        input.caption ?? "",
+        ...input.options,
+      ]),
     ]),
   ]),
 ];

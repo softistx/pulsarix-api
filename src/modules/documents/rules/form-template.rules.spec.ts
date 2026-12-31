@@ -149,6 +149,17 @@ describe("formContent", () => {
     expect(printedTexts(made)).toContain("Your name ©");
   });
 
+  test("prints an option whole when its field's label is cut", () => {
+    const made = content(
+      field("x", {
+        kind: "multiChoice",
+        labels: texts("y".repeat(MAX_LABEL)),
+        options: options("Afternoon"),
+      }),
+    );
+    expect(printedTexts(made)).toContain("Afternoon");
+  });
+
   test("gives every field its own valid id and a short label", () => {
     const made = content(
       field("signature"),
