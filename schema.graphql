@@ -1101,6 +1101,23 @@ input CreateDocumentSendingInput {
 }
 
 """
+`formId` names a form of the organisation, taken as last published. `name`
+defaults to its title, `language` to the request's.
+"""
+input CreateDocumentTemplateFromFormInput {
+  formId: ID!
+  language: Locale
+  name: String @constraint(minLength: 1, maxLength: 120)
+}
+
+type CreateDocumentTemplateFromFormPayload {
+  conditional: [DocumentFromFormConditional!]! @listSize(assumedSize: 5)
+  """The questions left out, in the form's order."""
+  skipped: [DocumentFromFormSkipped!]! @listSize(assumedSize: 5)
+  template: DocumentTemplate!
+}
+
+"""
 `sourceKey` is the key `PUT /media/documents` answered. Refusals:
 `documents.errors.file-not-found`, `too-large`, `unreadable`, `encrypted`,
 `already-signed`, `too-many-pages`, `too-many`.
@@ -1414,6 +1431,35 @@ enum DocumentFieldKind {
   long_text
   signature
   text
+}
+
+"""
+A question the form shows on some answers only. A PDF cannot hide it: it is in
+the document, and not required.
+"""
+type DocumentFromFormConditional {
+  label: String!
+  questionId: String!
+}
+
+"""Why a question of the form has no field in the document."""
+enum DocumentFromFormSkipReason {
+  """A PDF takes no file."""
+  attachments
+  """The form hides it."""
+  hidden
+  """It has nothing to choose from."""
+  noChoices
+  """It picks a member of the organisation."""
+  person
+  """No field of a document takes its answer."""
+  unsupported
+}
+
+type DocumentFromFormSkipped {
+  label: String!
+  questionId: String!
+  reason: DocumentFromFormSkipReason!
 }
 
 """
@@ -2712,6 +2758,13 @@ type Mutation {
   createDocumentSending(input: CreateDocumentSendingInput!): DocumentSending!
   """Imports an uploaded PDF. Needs `organisation:manage`."""
   createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
+  """
+  Writes a PDF from a published form and makes it a template with its fields
+  and one signature. Needs `organisation:manage`. `forms.errors.not-found`,
+  `archived`, `not-published`; `documents.errors.too-many`,
+  `too-many-fields`, `too-many-pages`, `unsupported-characters`.
+  """
+  createDocumentTemplateFromForm(input: CreateDocumentTemplateFromFormInput!): CreateDocumentTemplateFromFormPayload!
   """
   A form copied from a preset. 409 `forms.errors.name-taken`,
   `forms.errors.too-many` (50 per organisation, archived ones aside).

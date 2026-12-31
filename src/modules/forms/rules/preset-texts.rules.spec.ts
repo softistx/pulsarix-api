@@ -1,7 +1,14 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { setOverrides } from "../../../i18n/overrides";
 import { ship, shippedLanguages } from "../../../i18n/shipped";
-import { presetNames, presetText, typeChoices } from "./preset-texts.rules";
+import type { FormField } from "../models";
+import {
+  impactChoices,
+  keptChoices,
+  presetNames,
+  presetText,
+  typeChoices,
+} from "./preset-texts.rules";
 
 const before = shippedLanguages();
 
@@ -39,5 +46,27 @@ describe("presetText", () => {
     expect(presetText("label.title").map((one) => one.language)).not.toContain(
       "de",
     );
+  });
+});
+
+describe("keptChoices", () => {
+  const field = (choices: { id: string; labels: [] }[]) =>
+    ({ choices }) as unknown as FormField;
+
+  test("are every preset when none is listed", () => {
+    expect(keptChoices(field([]), "impact").map((one) => one.id)).toEqual(
+      impactChoices().map((one) => one.id),
+    );
+  });
+
+  test("are the listed ones that are still presets", () => {
+    const [first] = typeChoices();
+    const listed = [
+      { id: first?.id ?? "", labels: [] as [] },
+      { id: "gone", labels: [] as [] },
+    ];
+    expect(keptChoices(field(listed), "type").map((one) => one.id)).toEqual([
+      first?.id ?? "",
+    ]);
   });
 });

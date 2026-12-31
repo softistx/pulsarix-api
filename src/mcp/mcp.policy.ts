@@ -9,6 +9,7 @@ export const mcpExclusions: readonly string[] = [
   "Query.documentTemplates",
   "Query.documentTemplate",
   "Mutation.createDocumentTemplate",
+  "Mutation.createDocumentTemplateFromForm",
   "Mutation.updateDocumentTemplate",
   "Mutation.publishDocumentTemplate",
   "Mutation.archiveDocumentTemplate",

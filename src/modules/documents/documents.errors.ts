@@ -1,6 +1,6 @@
 import { fail } from "../../core/shared/errors";
 import { MAX_PAGES, type PdfProblem } from "./documents.pdf";
-import { MAX_TEMPLATES } from "./rules";
+import { MAX_FIELDS, MAX_TEMPLATES } from "./rules";
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -45,6 +45,21 @@ export const tooManyTemplates = () =>
   fail("documents.errors.too-many", {
     params: { max: MAX_TEMPLATES },
     status: 409,
+  });
+
+// A form asking more than a template holds.
+export const tooManyFields = () =>
+  fail("documents.errors.too-many-fields", {
+    params: { max: MAX_FIELDS },
+    status: 422,
+    field: "formId",
+  });
+
+// A text the document's font cannot draw.
+export const unsupportedCharacters = () =>
+  fail("documents.errors.unsupported-characters", {
+    status: 422,
+    field: "formId",
   });
 
 export const signatureRequired = () =>

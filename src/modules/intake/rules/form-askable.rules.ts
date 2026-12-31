@@ -1,21 +1,10 @@
 import { isChoice } from "../../fields/public";
-import { type FormField, impactChoices, typeChoices } from "../../forms/public";
+import { type FormField, keptChoices } from "../../forms/public";
+
+export { keptChoices };
 
 // What the widget can ask of a published field: what the public read draws, and
 // so all the API may require of a submission.
-
-export const PRESET_CHOICES = { type: typeChoices, impact: impactChoices };
-
-// The kept choices of `type` or `impact`, all of them when none is listed.
-export function keptChoices(field: FormField, source: "type" | "impact") {
-  const all = PRESET_CHOICES[source]();
-  const presets = new Map(all.map((one) => [one.id, one.labels]));
-  const listed = field.choices.length > 0 ? field.choices : all;
-  return listed.flatMap((choice) => {
-    const preset = presets.get(choice.id);
-    return preset ? [{ id: choice.id, labels: choice.labels, preset }] : [];
-  });
-}
 
 // False for a custom question with no kind, one that picks a member or has
 // nothing to choose from, and for a type or impact with no choice.

@@ -1,7 +1,7 @@
 import { chainOf, FALLBACK_LANGUAGE } from "../../../i18n/chain";
 import { exactText } from "../../../i18n/say";
 import { shippedLanguages } from "../../../i18n/shipped";
-import type { LocalizedText } from "../models";
+import type { FormField, LocalizedText } from "../models";
 
 // The words of the presets, one per shipped language that has them (a base
 // language serves its variants). They are data a form is made from, so they
@@ -57,6 +57,19 @@ export const typeChoices = () =>
 
 export const impactChoices = () =>
   choices("impact", ["blocking", "annoying", "minor"]);
+
+const PRESET_CHOICES = { type: typeChoices, impact: impactChoices };
+
+// The kept choices of `type` or `impact`, all of them when none is listed.
+export function keptChoices(field: FormField, source: "type" | "impact") {
+  const all = PRESET_CHOICES[source]();
+  const presets = new Map(all.map((one) => [one.id, one.labels]));
+  const listed = field.choices.length > 0 ? field.choices : all;
+  return listed.flatMap((choice) => {
+    const preset = presets.get(choice.id);
+    return preset ? [{ id: choice.id, labels: choice.labels, preset }] : [];
+  });
+}
 
 export const versionOptions = () =>
   choices("version", ["latest", "previous", "older"]);

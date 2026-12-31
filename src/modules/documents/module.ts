@@ -20,7 +20,7 @@ import { documentsResolvers } from "./resolvers";
 // permission: everything here asks for `organisation:manage`.
 export const documentsModule = defineModule({
   name: "documents",
-  dependsOn: ["access", "organisations", "attachments"],
+  dependsOn: ["access", "organisations", "attachments", "forms"],
   collections: {
     documentTemplates,
     documentTemplateVersions,
@@ -35,6 +35,7 @@ export const documentsModule = defineModule({
     "archived",
     "too-many",
     "signature-required",
+    "too-many-fields",
     "file-not-found",
     "too-large",
     "unreadable",

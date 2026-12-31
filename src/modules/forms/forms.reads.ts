@@ -1,6 +1,11 @@
 import type { ObjectId } from "mongodb";
 import { idOrInvalid } from "../../core/shared/ids";
-import { formArchived, formNotFound, formStale } from "./forms.errors";
+import {
+  formArchived,
+  formNotFound,
+  formNotPublished,
+  formStale,
+} from "./forms.errors";
 import type { FormsMongo } from "./forms.registry";
 import type { FormDocument } from "./models";
 
@@ -27,6 +32,18 @@ export async function writableForm(
   const found = await storedForm(mongo, id, version);
   if (found.archivedAt) throw formArchived();
   return found;
+}
+
+// What the form asks as last published, never its draft; an archived form and
+// one never published are refused.
+export async function publishedForm(mongo: FormsMongo, id: string) {
+  const form = await writableForm(mongo, id);
+  const version = form.publishedVersionId
+    ? await mongo.db.formVersions.findById(form.publishedVersionId)
+    : null;
+  if (!version) throw formNotPublished("formId");
+  const { name, mainLanguage } = form;
+  return { name, mainLanguage, definition: version.definition };
 }
 
 // The project's link to the form, while it is linked.

@@ -1,6 +1,7 @@
 // The page(s) appended to a signed file, saying what was signed, by whom and
 // when. Used by the PDF port alone.
 import { type PDFDocument, type PDFFont, rgb } from "pdf-lib";
+import { wrapped } from "./rules/wrapping.rules";
 
 export interface EvidenceContent {
   title: string;
@@ -30,40 +31,15 @@ const shown = (text: string, draws: (text: string) => boolean) =>
     .map((character) => (draws(character) ? character : "?"))
     .join("");
 
-// The text cut into lines that fit the page: between words, and inside a word
-// wider than a line (a hash, a long name), so nothing runs off or is lost.
-function wrapped(text: string, font: PDFFont, size: number) {
-  const fits = (line: string) => font.widthOfTextAtSize(line, size) <= WIDTH;
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    const joined = line ? `${line} ${word}` : word;
-    if (fits(joined)) {
-      line = joined;
-      continue;
-    }
-    if (line) lines.push(line);
-    line = "";
-    for (const character of word) {
-      if (!fits(line + character)) {
-        lines.push(line);
-        line = "";
-      }
-      line += character;
-    }
-  }
-  return [...lines, line];
-}
-
 function linesOf(
   content: EvidenceContent,
   font: PDFFont,
   draws: (text: string) => boolean,
 ): Line[] {
   const block = (text: string, size: number, grey: boolean, gap: number) =>
-    wrapped(shown(text, draws), font, size).map(
-      (line, i): Line => ({ text: line, size, grey, gap: i ? 3 : gap }),
-    );
+    wrapped(shown(text, draws), WIDTH, (line) =>
+      font.widthOfTextAtSize(line, size),
+    ).map((line, i): Line => ({ text: line, size, grey, gap: i ? 3 : gap }));
   return [
     ...block(content.title, 18, false, 0),
     ...block(content.subtitle, 11, true, 6),
