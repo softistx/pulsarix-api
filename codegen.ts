@@ -82,6 +82,10 @@ const config: CodegenConfig = {
           StartedTimer: "@/modules/time-tracking/public#StartedTimerView",
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
+          DocumentTemplate:
+            "@/modules/documents/documents.model#DocumentTemplateDocument",
+          DocumentTemplateVersion:
+            "@/modules/documents/documents.model#DocumentTemplateVersionDocument",
           Attachment:
             "@/modules/attachments/attachments.model#AttachmentDocument",
           Activity: "@/modules/activity/activity.model#ActivityDocument",
