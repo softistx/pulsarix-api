@@ -204,8 +204,7 @@ describe("signDocument", () => {
     expect(events.filter((e) => e.kind === "signed")).toHaveLength(1);
   });
 
-  // The sending is read, then cancelled, then signed: the order a cancel
-  // arriving during the signature makes.
+  // Read, cancelled, then signed: a cancel arriving during the signature.
   test("a cancel arriving meanwhile wins, and the file is removed", async () => {
     const { sending } = await linked();
     const read = await stored(world, sending.id);
