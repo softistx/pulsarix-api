@@ -36,6 +36,7 @@ export {
   type Answer,
   shownQuestions,
 } from "./rules/conditions.rules";
+export { effectiveSpan } from "./rules/grid.rules";
 export {
   impactChoices,
   keptChoices,

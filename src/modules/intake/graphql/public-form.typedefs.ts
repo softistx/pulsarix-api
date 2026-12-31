@@ -45,6 +45,8 @@ export const publicFormTypeDefs = /* GraphQL */ `
     condition: PublicFormCondition
     "As \`PublicFormField.types\`."
     types: [ReportType!]! @listSize(assumedSize: 3)
+    "The grid's columns on a wide form; null on a form older than the grid."
+    columns: Int
     fields: [PublicFormField!]! @listSize(assumedSize: 4)
   }
 
@@ -122,6 +124,10 @@ export const publicFormTypeDefs = /* GraphQL */ `
     "A \`text\` answer drawn on several lines."
     multiline: Boolean!
     width: PublicFieldWidth!
+    "The columns it takes of its group's; null on a form older than the grid."
+    span: Int
+    "Starts a row, even where it would fit on the one before."
+    newLine: Boolean!
     "The request types \`condition\` limits it to, when it says nothing else."
     types: [ReportType!]! @listSize(assumedSize: 3)
     hostKey: String

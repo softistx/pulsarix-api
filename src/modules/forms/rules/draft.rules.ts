@@ -13,11 +13,13 @@ import type {
 } from "../models";
 import { withCodes } from "./codes.rules";
 import { conditionIssues } from "./condition-checks.rules";
+import { withGrid } from "./grid-save.rules";
 import { type ConditionInput, mergedCondition } from "./type-limit.rules";
 
 // A draft as the API gives it, turned into the stored shape: texts trimmed,
 // blank ones dropped, a language given twice or not shipped reported. What an
-// older client leaves out (codes, conditions) is kept from the stored draft.
+// older client leaves out (codes, conditions, the grid) is kept from the stored
+// draft.
 
 const DEFAULT_COLOUR = "#6b7280";
 
@@ -51,6 +53,8 @@ export interface FieldInput {
   hidden?: boolean | null;
   multiline?: boolean | null;
   width?: FormField["width"] | null;
+  span?: number | null;
+  newLine?: boolean | null;
   types?: RequestType[] | null;
   hostKey?: string | null;
   choices?: ChoiceInput[] | null;
@@ -63,6 +67,8 @@ export interface GroupInput {
   help?: TextInput[] | null;
   types?: RequestType[] | null;
   condition?: ConditionInput | null;
+  columns?: number | null;
+  mixedWidths?: boolean | null;
   fields: FieldInput[];
 }
 
@@ -84,6 +90,7 @@ interface Read {
   issues: FieldIssue[];
   accepts: (language: string) => boolean;
   stored: Map<string, FormCondition | null>;
+  groups: Map<string, FormGroup>;
   sent: Set<string>;
 }
 
@@ -146,6 +153,8 @@ function fieldOf(input: FieldInput, read: Read): FormField {
     hidden: input.hidden ?? false,
     multiline: input.multiline ?? false,
     width: input.width ?? "auto",
+    span: null,
+    newLine: false,
     condition: conditionOf(input, at, read),
     hostKey: input.hostKey?.trim() || null,
     choices: choicesOf(input.choices, `${at}.choices`, read),
@@ -155,13 +164,16 @@ function fieldOf(input: FieldInput, read: Read): FormField {
 
 function groupOf(input: GroupInput, read: Read): FormGroup {
   const at = `groups.${input.id}`;
-  return {
+  const group = {
     id: input.id,
     title: textsOf(input.title, `${at}.title`, read),
     help: textsOf(input.help, `${at}.help`, read),
     condition: conditionOf(input, at, read),
+    columns: null,
+    mixedWidths: false,
     fields: input.fields.map((field) => fieldOf(field, read)),
   };
+  return withGrid(group, input, read.groups.get(input.id));
 }
 
 const conditionsOf = (definition: FormDefinition | undefined) =>
@@ -184,7 +196,8 @@ export function toDefinition(
 } {
   const issues: FieldIssue[] = [];
   const stored = conditionsOf(from.stored);
-  const read = { issues, accepts, stored, sent: new Set<string>() };
+  const groups = new Map(from.stored?.groups.map((group) => [group.id, group]));
+  const read = { issues, accepts, stored, groups, sent: new Set<string>() };
   const given = {
     title: textsOf(input.title, "title", read),
     intro: textsOf(input.intro, "intro", read),

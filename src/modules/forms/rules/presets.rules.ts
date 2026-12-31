@@ -5,6 +5,7 @@ import type {
   FormPreset,
 } from "../models";
 import { withCodes } from "./codes.rules";
+import { gridded } from "./grid-conversion.rules";
 import { custom, group, predefined, version } from "./preset-fields.rules";
 import * as words from "./preset-texts.rules";
 import { fillMain } from "./texts.rules";
@@ -98,7 +99,7 @@ export function presetDefinition(
       title: words.formTitle(title),
       intro: words.intro(),
       thanks: words.thanks(),
-      groups: groups[preset](main),
+      groups: groups[preset](main).map(gridded),
     }),
     main,
   );

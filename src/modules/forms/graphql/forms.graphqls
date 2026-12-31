@@ -162,6 +162,13 @@ type FormField {
   hidden: Boolean!
   multiline: Boolean!
   width: FormFieldWidth!
+  """
+  The columns it takes of its group's `columns`; a long text, choice chips and
+  files take them all. Null on a version older than the grid.
+  """
+  span: Int
+  "Starts a row, even where it would fit on the one before."
+  newLine: Boolean!
   "Null is always shown."
   condition: FormCondition
   """
@@ -185,6 +192,16 @@ type FormGroup {
   condition: FormCondition
   "As `FormField.types`."
   types: [ClientReportType!]! @listSize(assumedSize: 3)
+  """
+  The grid's columns on a wide form, 1 to 4; one column on a phone. Null on a
+  version older than the grid, packed by `width`.
+  """
+  columns: Int
+  """
+  The group held halves and thirds together when it was converted to the grid:
+  its rows want a look.
+  """
+  mixedWidths: Boolean!
   fields: [FormField!]! @listSize(assumedSize: 4)
 }
 
@@ -324,8 +341,18 @@ input FormFieldInput {
   required: Boolean
   hidden: Boolean
   multiline: Boolean
-  "`auto` when left out."
+  """
+  `auto` when left out. When the group is sent with `columns`, or one of its
+  questions with `span` or `newLine`, the stored width follows `span`.
+  """
   width: FormFieldWidth
+  """
+  1 to the group's `columns`; ignored on a long text, choice chips and files.
+  Left out, the saved one is kept, else it follows `width`.
+  """
+  span: Int @constraint(min: 1, max: 4)
+  "Left out, the saved one is kept."
+  newLine: Boolean
   """
   Left out, the saved one is kept; null removes it. It wins over `types`.
   """
@@ -345,6 +372,13 @@ input FormGroupInput {
   condition: FormConditionInput
   "As `FormFieldInput.types`."
   types: [ClientReportType!] @constraint(maxItems: 10)
+  """
+  Left out with every `span` and `newLine`, a grid never edited follows `width`;
+  an edited one is kept, and only what a changed `width` asks moves.
+  """
+  columns: Int @constraint(min: 1, max: 4)
+  "`false` clears the flag; it cannot set it."
+  mixedWidths: Boolean
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
 }
 

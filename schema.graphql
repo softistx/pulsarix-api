@@ -1738,11 +1738,18 @@ type FormField {
   kind: CustomFieldKind
   labels: [LocalizedText!]! @listSize(assumedSize: 4)
   multiline: Boolean!
+  """Starts a row, even where it would fit on the one before."""
+  newLine: Boolean!
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
   """A `custom` choice question's options."""
   options: [FormOption!]! @listSize(assumedSize: 5)
   required: Boolean!
   source: FormFieldSource!
+  """
+  The columns it takes of its group's `columns`; a long text, choice chips and
+  files take them all. Null on a version older than the grid.
+  """
+  span: Int
   """
   The request types its `condition` limits it to, when that is all the condition
   says; empty otherwise. For clients that do not read `condition`.
@@ -1768,13 +1775,23 @@ input FormFieldInput {
   kind: CustomFieldKind
   labels: [LocalizedTextInput!] @constraint(maxItems: 10)
   multiline: Boolean
+  """Left out, the saved one is kept."""
+  newLine: Boolean
   optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
   options: [FormOptionInput!] @constraint(maxItems: 50)
   required: Boolean
   source: FormFieldSource!
+  """
+  1 to the group's `columns`; ignored on a long text, choice chips and files.
+  Left out, the saved one is kept, else it follows `width`.
+  """
+  span: Int @constraint(min: 1, max: 4)
   """A limit on the request's type, for clients that send no `condition`."""
   types: [ClientReportType!] @constraint(maxItems: 10)
-  """`auto` when left out."""
+  """
+  `auto` when left out. When the group is sent with `columns`, or one of its
+  questions with `span` or `newLine`, the stored width follows `span`.
+  """
   width: FormFieldWidth
 }
 
@@ -1802,11 +1819,21 @@ enum FormFieldWidth {
 }
 
 type FormGroup {
+  """
+  The grid's columns on a wide form, 1 to 4; one column on a phone. Null on a
+  version older than the grid, packed by `width`.
+  """
+  columns: Int
   """Null is always shown; a hidden group hides its questions."""
   condition: FormCondition
   fields: [FormField!]! @listSize(assumedSize: 4)
   help: [LocalizedText!]! @listSize(assumedSize: 4)
   id: ID!
+  """
+  The group held halves and thirds together when it was converted to the grid:
+  its rows want a look.
+  """
+  mixedWidths: Boolean!
   """Empty for an untitled group."""
   title: [LocalizedText!]! @listSize(assumedSize: 4)
   """As `FormField.types`."""
@@ -1814,11 +1841,18 @@ type FormGroup {
 }
 
 input FormGroupInput {
+  """
+  Left out with every `span` and `newLine`, a grid never edited follows `width`;
+  an edited one is kept, and only what a changed `width` asks moves.
+  """
+  columns: Int @constraint(min: 1, max: 4)
   """As `FormFieldInput.condition`."""
   condition: FormConditionInput
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
   help: [LocalizedTextInput!] @constraint(maxItems: 10)
   id: ID!
+  """`false` clears the flag; it cannot set it."""
+  mixedWidths: Boolean
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
   """As `FormFieldInput.types`."""
   types: [ClientReportType!] @constraint(maxItems: 10)

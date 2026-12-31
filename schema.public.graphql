@@ -196,8 +196,16 @@ type PublicFormField {
 
   """A `text` answer drawn on several lines."""
   multiline: Boolean!
+
+  """Starts a row, even where it would fit on the one before."""
+  newLine: Boolean!
   required: Boolean!
   source: PublicFormSource!
+
+  """
+  The columns it takes of its group's; null on a form older than the grid.
+  """
+  span: Int
 
   """The request types `condition` limits it to, when it says nothing else."""
   types: [ReportType!]!
@@ -205,6 +213,9 @@ type PublicFormField {
 }
 
 type PublicFormGroup {
+  """The grid's columns on a wide form; null on a form older than the grid."""
+  columns: Int
+
   """Null is always shown; a hidden group hides its questions."""
   condition: PublicFormCondition
   fields: [PublicFormField!]!

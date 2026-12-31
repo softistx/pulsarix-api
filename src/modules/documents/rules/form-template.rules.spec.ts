@@ -22,6 +22,8 @@ const field = (id: string, more: Partial<FormField> = {}): FormField => ({
   hidden: false,
   multiline: false,
   width: "auto",
+  span: null,
+  newLine: false,
   condition: null,
   hostKey: null,
   choices: [],
@@ -37,7 +39,15 @@ const definition = (...fields: FormField[]): FormDefinition => ({
   intro: [],
   thanks: [],
   groups: [
-    { id: "g", title: texts("You", "Vous"), help: [], condition: null, fields },
+    {
+      id: "g",
+      title: texts("You", "Vous"),
+      help: [],
+      condition: null,
+      columns: null,
+      mixedWidths: false,
+      fields,
+    },
   ],
 });
 

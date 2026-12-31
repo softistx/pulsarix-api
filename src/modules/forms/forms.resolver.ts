@@ -189,11 +189,16 @@ export const formsResolvers: Resolvers = {
   FormDefinition: {
     conditionProblems: (definition) => conditionProblems(definition),
   },
+  // A version published before the grid holds none of its members.
   FormGroup: {
     types: (group) => typesOf(group.condition),
+    columns: (group) => group.columns ?? null,
+    mixedWidths: (group) => group.mixedWidths ?? false,
   },
   FormField: {
     types: (field) => typesOf(field.condition),
+    span: (field) => field.span ?? null,
+    newLine: (field) => field.newLine ?? false,
   },
   FormVersion: {
     id: (version) => version.id,
