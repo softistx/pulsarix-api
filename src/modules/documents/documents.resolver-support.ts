@@ -1,6 +1,6 @@
 import { requirePermission, requireViewer } from "../../core/access";
 import type { Context } from "../../http/context";
-import { DocumentsService } from "./documents.service";
+import { DocumentsService } from "./services";
 
 // The service of the request's organisation, once the guard let the viewer in.
 export async function documentsManager(ctx: Context) {

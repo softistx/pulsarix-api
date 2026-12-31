@@ -7,10 +7,10 @@ import {
   templateNotFound,
   templateStale,
 } from "./documents.errors";
-import type { DocumentTemplateDocument } from "./documents.model";
 import type { DocumentsMongo } from "./documents.mongo";
 import { inspectPdf, PdfRefused, writeFillable } from "./documents.pdf";
 import { readFile } from "./documents.store";
+import type { DocumentTemplateDocument } from "./models";
 
 export async function storedTemplate(
   mongo: DocumentsMongo,

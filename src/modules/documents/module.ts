@@ -1,8 +1,10 @@
 import { defineModule } from "@softistx/alxia-modules";
 import { defineCodes } from "../../i18n/define-codes";
-import documentsTypeDefs from "./documents.graphqls" with { type: "text" };
-import { documentTemplates, documentTemplateVersions } from "./documents.model";
-import { documentsResolvers } from "./documents.resolver";
+import documentsTypeDefs from "./graphql/templates.graphqls" with {
+  type: "text",
+};
+import { documentTemplates, documentTemplateVersions } from "./models";
+import { documentsResolvers } from "./resolvers";
 
 // PDF documents to fill and sign: an organisation's templates and their
 // published versions, their files under /media/documents. It owns no

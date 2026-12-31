@@ -10,7 +10,7 @@ import {
   pagesPdf,
   plainPdf,
   signedPdf,
-} from "../../../test/documents";
+} from "../../../../test/documents";
 
 // The templates through the real app: the upload route, GraphQL and a real S3
 // API.

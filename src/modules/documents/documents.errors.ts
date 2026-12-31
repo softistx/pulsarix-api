@@ -1,6 +1,6 @@
 import { fail } from "../../core/shared/errors";
 import { MAX_PAGES, type PdfProblem } from "./documents.pdf";
-import { MAX_TEMPLATES } from "./documents.rules";
+import { MAX_TEMPLATES } from "./rules";
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 

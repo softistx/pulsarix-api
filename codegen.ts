@@ -83,9 +83,9 @@ const config: CodegenConfig = {
           Comment: "@/modules/comments/comments.sources#CommentEntry",
           CommentConnection: "@/modules/comments/comments.service#CommentPage",
           DocumentTemplate:
-            "@/modules/documents/documents.model#DocumentTemplateDocument",
+            "@/modules/documents/models#DocumentTemplateDocument",
           DocumentTemplateVersion:
-            "@/modules/documents/documents.model#DocumentTemplateVersionDocument",
+            "@/modules/documents/models#DocumentTemplateVersionDocument",
           Attachment:
             "@/modules/attachments/attachments.model#AttachmentDocument",
           Activity: "@/modules/activity/activity.model#ActivityDocument",

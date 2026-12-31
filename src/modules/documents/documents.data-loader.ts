@@ -1,7 +1,7 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
-import type { DocumentTemplateVersionDocument } from "./documents.model";
 import type { DocumentsMongo } from "./documents.mongo";
+import type { DocumentTemplateVersionDocument } from "./models";
 
 export function documentsLoaders(mongo: () => Promise<DocumentsMongo>) {
   return {

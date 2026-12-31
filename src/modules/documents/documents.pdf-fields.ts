@@ -19,7 +19,7 @@ import {
   shownBox,
   widgetPlacement,
 } from "./documents.geometry";
-import type { DocumentField } from "./documents.model";
+import type { DocumentField } from "./models";
 
 // The pattern a date is written in, which the filler reads from the field.
 const DATE_FORMAT = 'AFDate_FormatEx("dd/mm/yyyy");';

@@ -1,5 +1,5 @@
-import type { FieldIssue } from "../../core/shared/errors";
-import type { DocumentField, FieldKind } from "./documents.model";
+import type { FieldIssue } from "../../../core/shared/errors";
+import type { DocumentField, FieldKind } from "../models";
 
 export const MAX_FIELDS = 100;
 export const MAX_TEMPLATES = 200;

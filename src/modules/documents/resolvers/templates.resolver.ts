@@ -1,6 +1,6 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
-import { dataLoaders } from "../data-loaders";
-import { documentsManager, publisher } from "./documents.resolver-support";
+import { dataLoaders } from "../../data-loaders";
+import { documentsManager, publisher } from "../documents.resolver-support";
 
 export const documentsResolvers: Resolvers = {
   Query: {

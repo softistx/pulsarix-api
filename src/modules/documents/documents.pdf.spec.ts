@@ -16,8 +16,8 @@ import {
   plainPdf,
   signedPdf,
 } from "../../../test/documents";
-import type { DocumentField, FieldKind } from "./documents.model";
 import { inspectPdf, type PdfProblem, writeFillable } from "./documents.pdf";
+import type { DocumentField, FieldKind } from "./models";
 
 const field = (
   kind: FieldKind,
