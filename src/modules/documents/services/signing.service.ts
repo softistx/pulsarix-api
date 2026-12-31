@@ -2,11 +2,15 @@ import { ObjectId } from "mongodb";
 import type { AppTenancy, CoreMongo } from "../../../config/db";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
 import { parseSecretToken } from "../../../core/shared/secret-token";
+import type { CopyDispatch } from "../documents.dispatch";
 import { linkClosed, linkNotFound } from "../documents.errors";
+import { consentText } from "../documents.evidence";
 import type { DocumentsMongo } from "../documents.mongo";
 import { moveSending } from "../documents.records";
+import type { SignatureInput } from "../documents.signed";
 import { readFile } from "../documents.store";
 import { isOpen, LIVE, MAX_REASON, stateAt } from "../rules";
+import { signSending } from "./signature.service";
 
 export interface SigningDeps {
   core: Pick<CoreMongo, "db">;
@@ -14,6 +18,8 @@ export interface SigningDeps {
   // Spends one try of the address, or refuses. Always before anything is read.
   count: (ip: string) => Promise<void>;
   clock: () => Date;
+  // Queues the copies of a signed file.
+  dispatchCopy: CopyDispatch;
 }
 
 // What the signer may do with the link they received, and nothing else: the
@@ -48,21 +54,46 @@ export class SigningService {
       sentAt: sending.sentAt,
       expiresAt: sending.expiresAt,
       declinedAt: sending.declinedAt,
+      signedAt: sending.signedAt ?? null,
+      // What signing accepts, as the evidence page records it.
+      consentText: consentText(sending.signers[0]?.language ?? "en"),
       pageCount: version?.pageCount ?? null,
       fields: version?.fields ?? [],
     };
   }
 
-  // The fillable PDF of the sending, while it can still be signed.
+  // The fillable PDF of the sending while it can be signed, then the signed
+  // file until the link ends.
   async file(token: string, ip: string) {
     await this.deps.count(ip);
     const { mongo, sending, organisationId } = await this.find(token);
-    if (!isOpen(sending, this.deps.clock())) throw linkClosed();
+    const now = this.deps.clock();
+    const { state, expiresAt, signedFileKey } = sending;
+    if (state === "signed" && expiresAt > now && signedFileKey) {
+      return readFile(organisationId, signedFileKey);
+    }
+    if (!isOpen(sending, now)) throw linkClosed();
     const version = await mongo.db.documentTemplateVersions.findById(
       sending.versionId,
     );
     if (!version) throw linkNotFound();
     return readFile(organisationId, version.fillableKey);
+  }
+
+  // The values and the picture make the signed file; they are kept nowhere
+  // else.
+  async sign(token: string, input: SignatureInput, ip: string) {
+    await this.deps.count(ip);
+    const found = await this.find(token);
+    const now = this.deps.clock();
+    if (!isOpen(found.sending, now)) throw linkClosed();
+    const sendingId = await signSending(
+      { ...found, organisationName: found.organisation.name, ip, now },
+      input,
+    );
+    const { organisationId } = found;
+    await this.deps.dispatchCopy({ organisationId, sendingId, to: "signer" });
+    await this.deps.dispatchCopy({ organisationId, sendingId, to: "sender" });
   }
 
   async decline(token: string, reason: string | null | undefined, ip: string) {
@@ -99,6 +130,6 @@ export class SigningService {
       linkHashes: hash,
     });
     if (!sending || sending.state === "cancelled") throw linkNotFound();
-    return { mongo, sending, organisation, organisationId };
+    return { mongo, sending, organisation, organisationId, hash };
   }
 }

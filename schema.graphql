@@ -1367,6 +1367,7 @@ enum DocumentEventKind {
   opened
   reminded
   resent
+  signed
 }
 
 """
@@ -1429,12 +1430,17 @@ type DocumentSending {
   events: [DocumentEvent!]! @listSize(assumedSize: 10)
   expiresAt: DateTime!
   id: ID!
-  """An e-mail waits to be sent."""
+  """An e-mail waits to be sent, a signed copy included."""
   mailPending: Boolean!
   openedAt: DateTime
   """When the last reminder was asked for."""
   remindedAt: DateTime
   sentAt: DateTime!
+  signedAt: DateTime
+  """The signed file, served by `GET /media/documents/:key`."""
+  signedFileKey: String
+  """SHA-256 of the signed file, evidence page included."""
+  signedSha256: String
   signers: [DocumentSigner!]! @listSize(assumedSize: 1)
   state: DocumentSendingState!
   templateId: ID!

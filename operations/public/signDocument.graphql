@@ -1,0 +1,3 @@
+mutation signDocument($token: String!, $input: SignDocumentInput!) {
+  signDocument(token: $token, input: $input)
+}

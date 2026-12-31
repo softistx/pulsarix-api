@@ -8,6 +8,8 @@ query signingDocument($token: String!) {
     sentAt
     expiresAt
     declinedAt
+    signedAt
+    consentText
     pageCount
     fields {
       id

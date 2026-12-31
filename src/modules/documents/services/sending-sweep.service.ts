@@ -1,7 +1,7 @@
 import type { ObjectId } from "mongodb";
 import type { AppTenancy } from "../../../config/db";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
-import type { MailDispatch } from "../documents.dispatch";
+import type { CopyDispatch, MailDispatch } from "../documents.dispatch";
 import type { DocumentsMongo } from "../documents.mongo";
 import { moveSending } from "../documents.records";
 import { LIVE, reminderThreshold } from "../rules";
@@ -9,10 +9,15 @@ import { LIVE, reminderThreshold } from "../rules";
 export interface SweepDeps {
   tenancy: Pick<AppTenancy, "eachTenant">;
   dispatch: MailDispatch;
+  dispatchCopy: CopyDispatch;
 }
 
+// A copy still waiting this long after the signature is given up.
+const COPY_DAYS = 7;
+
 // Every organisation's sendings: expires those past their end, asks for the
-// one reminder of those about to end, and queues every e-mail still waiting.
+// one reminder of those about to end, and queues every e-mail and signed copy
+// still waiting.
 // Each change is a conditional write, so two instances apply it once.
 export async function sweepSendings(deps: SweepDeps, now: Date) {
   const results = await deps.tenancy.eachTenant(
@@ -21,7 +26,9 @@ export async function sweepSendings(deps: SweepDeps, now: Date) {
       const mongo: DocumentsMongo = database.as(SYSTEM_ACTOR);
       await expireDue(mongo, now);
       await remindDue(mongo, now);
-      await queueWaiting(mongo, tenant._id.toHexString(), deps.dispatch, now);
+      const organisationId = tenant._id.toHexString();
+      await queueWaiting(mongo, organisationId, deps.dispatch, now);
+      await queueCopies(mongo, organisationId, deps.dispatchCopy, now);
     },
     { onError: "collect" },
   );
@@ -93,5 +100,27 @@ async function queueWaiting(
       sendingId: sending._id.toHexString(),
       mail: sending.pendingMail?.no ?? sending.mailNo,
     });
+  }
+}
+
+async function queueCopies(
+  mongo: DocumentsMongo,
+  organisationId: string,
+  dispatch: CopyDispatch,
+  now: Date,
+) {
+  const since = new Date(now.getTime() - COPY_DAYS * 24 * 60 * 60 * 1000);
+  const waiting = await mongo.db.documentSendings.findMany({
+    filter: {
+      state: "signed",
+      "pendingCopies.0": { $exists: true },
+      signedAt: { $gt: since },
+    } as never,
+  });
+  for (const sending of waiting) {
+    const sendingId = sending._id.toHexString();
+    for (const to of sending.pendingCopies) {
+      await dispatch({ organisationId, sendingId, to });
+    }
   }
 }

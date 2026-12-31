@@ -329,4 +329,5 @@ export const linkOperations: ReadonlySet<PersistedId> = new Set([
 export const signingOperations: ReadonlySet<PersistedId> = new Set([
   "signingDocument",
   "declineSigningDocument",
+  "signDocument",
 ]);

@@ -3,8 +3,10 @@
 export type { DocumentPipelineDeps } from "./documents.deps";
 export type { SigningLimits } from "./documents.limits";
 export {
+  serverManagers,
   serverSigning,
   startSendingSweepWorker,
+  startSignedCopyWorker,
   startSignerMailWorker,
 } from "./documents.server";
 export { useDocumentStore } from "./documents.store";

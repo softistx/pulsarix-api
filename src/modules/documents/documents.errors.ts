@@ -34,6 +34,10 @@ export const linkNotFound = () =>
 export const linkClosed = () =>
   fail("documents.errors.link-closed", { status: 410 });
 
+// The signed file could not be made or stored: nothing is signed, try again.
+export const signingFailed = () =>
+  fail("documents.errors.signing-failed", { status: 503 });
+
 export const originNotAllowed = () =>
   fail("documents.errors.origin-not-allowed", { status: 403 });
 

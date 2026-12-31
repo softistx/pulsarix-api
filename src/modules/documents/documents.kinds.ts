@@ -15,15 +15,16 @@ export const documentKind = defineMediaKind<DocumentAccess>({
   maxBytes: MAX_BYTES,
   // The guard has already asked for `organisation:manage`.
   authorizeWrite: () => true,
-  // Served only while a template or a version of the organisation holds the
-  // key.
+  // Served only while a template, a version or a signed sending of the
+  // organisation holds the key.
   authorizeRead: async ({ documents }, key) => {
     const { db } = documents.scope.mongo;
     return (
       (await db.documentTemplates.exists({ sourceKey: key })) === true ||
       (await db.documentTemplateVersions.exists({
         $or: [{ sourceKey: key }, { fillableKey: key }],
-      })) === true
+      })) === true ||
+      (await db.documentSendings.exists({ signedFileKey: key })) === true
     );
   },
 });

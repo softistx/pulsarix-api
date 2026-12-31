@@ -30,7 +30,10 @@ interface Placement {
   turn: ReturnType<typeof quarterTurn>;
 }
 
-function placementOf(document: PDFDocument, field: DocumentField): Placement {
+export function placementOf(
+  document: PDFDocument,
+  field: DocumentField,
+): Placement {
   const page = document.getPage(field.page);
   const box = shownBox(page.getMediaBox(), page.getCropBox());
   const turn = quarterTurn(page.getRotation().angle);

@@ -47,5 +47,7 @@ export const documentsModule = defineModule({
     "link-not-found",
     "link-closed",
     "origin-not-allowed",
+    "signing-failed",
+    "unsupported-characters",
   ]),
 });

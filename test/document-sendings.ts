@@ -80,7 +80,12 @@ export type SendingsWorld = Awaited<ReturnType<typeof startSendings>>;
 export const stop = (s3: TestS3 | undefined) => s3?.stop();
 
 // A template with one signature field, published unless asked otherwise.
-export async function template(world: SendingsWorld, publish = true) {
+// `extra` adds fields beside the signature.
+export async function template(
+  world: SendingsWorld,
+  publish = true,
+  extra: Record<string, unknown>[] = [],
+) {
   const bytes = await plainPdf();
   const response = await call(world.kit.app, "/media/documents", {
     method: "PUT",
@@ -115,7 +120,7 @@ export async function template(world: SendingsWorld, publish = true) {
   await world.as.call(
     `mutation($id: ID!, $input: UpdateDocumentTemplateInput!) {
       updateDocumentTemplate(id: $id, input: $input) { id } }`,
-    { id, input: { fields: [field] } },
+    { id, input: { fields: [field, ...extra] } },
   );
   if (publish) {
     await world.as.call(
@@ -126,12 +131,16 @@ export async function template(world: SendingsWorld, publish = true) {
   return id;
 }
 
-export async function send(world: SendingsWorld, language?: string) {
+export async function send(
+  world: SendingsWorld,
+  language?: string,
+  extra: Record<string, unknown>[] = [],
+) {
   const data = await world.as.call<{ createDocumentSending: SendingRow }>(
     Send,
     {
       input: {
-        templateId: await template(world),
+        templateId: await template(world, true, extra),
         signers: [{ ...signer, ...(language && { language }) }],
       },
     },
@@ -191,6 +200,7 @@ export async function deliver(world: SendingsWorld, id: string) {
 const operations = {
   open: "signingDocument",
   decline: "declineSigningDocument",
+  sign: "signDocument",
 } as const;
 
 // A signer's persisted operation, as the signing page posts it.

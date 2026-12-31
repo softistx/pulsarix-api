@@ -20,6 +20,10 @@ export type SendingState = z.infer<typeof sendingState>;
 export const mailKind = z.enum(["invitation", "reminder"]);
 export type MailKind = z.infer<typeof mailKind>;
 
+// Who gets the signed file: the signer and the member who sent it.
+export const copyRecipient = z.enum(["signer", "sender"]);
+export type CopyRecipient = z.infer<typeof copyRecipient>;
+
 // A person outside the organisation who is asked to sign.
 const signer = z.object({
   name: z.string().trim().min(1).max(120),
@@ -57,6 +61,15 @@ export const documentSendings = defineCollection({
     expiredAt: z.date().nullable().default(null),
     cancelledAt: z.date().nullable().default(null),
     remindedAt: z.date().nullable().default(null),
+    signedAt: z.date().nullable().default(null),
+    // The signed file, evidence page included, and the SHA-256 of the source,
+    // of the filled pages and of that file.
+    signedFileKey: z.string().nullable().default(null),
+    sourceSha256: z.string().nullable().default(null),
+    filledSha256: z.string().nullable().default(null),
+    signedSha256: z.string().nullable().default(null),
+    // Who still waits for a copy of the signed file.
+    pendingCopies: z.array(copyRecipient).default([]),
     // The one reminder the server sends on its own.
     autoRemindedAt: z.date().nullable().default(null),
   }),
@@ -68,6 +81,8 @@ export const documentSendings = defineCollection({
     { key: { templateId: 1 }, name: "documentSendings_template" },
     { key: { createdAt: -1, _id: -1 }, name: "documentSendings_listing" },
     { key: { "pendingMail.no": 1 }, name: "documentSendings_pendingMail" },
+    { key: { signedFileKey: 1 }, name: "documentSendings_file" },
+    { key: { pendingCopies: 1 }, name: "documentSendings_copies" },
   ],
 });
 export type DocumentSendingDocument = ReadDocumentOf<typeof documentSendings>;
