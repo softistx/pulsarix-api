@@ -1,6 +1,7 @@
 import { textFor } from "../../../i18n/chain";
 import { type FieldKind, isChoice } from "../../fields/public";
 import {
+  effectiveSpan,
   type FormDefinition,
   type FormField,
   type FormGroup,
@@ -32,6 +33,8 @@ export interface PublicFormField
     | "hidden"
     | "multiline"
     | "width"
+    | "span"
+    | "newLine"
     | "hostKey"
   > {
   types: RequestType[];
@@ -41,7 +44,8 @@ export interface PublicFormField
   choices: PublicFormChoice[];
 }
 
-export interface PublicFormGroup extends Pick<FormGroup, "id" | "condition"> {
+export interface PublicFormGroup
+  extends Pick<FormGroup, "id" | "condition" | "columns"> {
   types: RequestType[];
   title: string | null;
   help: string | null;
@@ -94,6 +98,7 @@ function optionChoices(
 function publicField(
   field: FormField,
   languages: Languages,
+  columns: number | null,
 ): PublicFormField | null {
   if (!askable(field)) return null;
   const { id, source, required, hidden, multiline, hostKey } = field;
@@ -109,6 +114,8 @@ function publicField(
     hidden,
     multiline,
     width,
+    span: columns === null ? null : effectiveSpan(field, columns),
+    newLine: field.newLine ?? false,
     types: typesOf(condition),
     hostKey,
   };
@@ -132,15 +139,17 @@ export function publicForm(
   languages: Languages,
 ): PublicFormContent {
   const groups = definition.groups.flatMap((group) => {
+    const columns = group.columns ?? null;
     const fields = group.fields.flatMap(
-      (field) => publicField(field, languages) ?? [],
+      (field) => publicField(field, languages, columns) ?? [],
     );
     if (fields.length === 0) return [];
     const title = said(group.title, languages);
     const help = said(group.help, languages);
     const condition = group.condition ?? null;
     const types = typesOf(condition);
-    return [{ id: group.id, condition, types, title, help, fields }];
+    const { id } = group;
+    return [{ id, condition, types, title, help, columns, fields }];
   });
   return {
     title: said(definition.title, languages) ?? "",

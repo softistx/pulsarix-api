@@ -30,6 +30,7 @@ import type {
 import {
   type DefinitionInput,
   emptyEntry,
+  griddedDefinition,
   languagesNamed,
   MAX_LANGUAGES,
   presetDefinition,
@@ -157,7 +158,9 @@ export class FormsService {
         : null;
       if (!published) throw formNotPublished();
       // The version's automatic texts go back beside the draft, reviewed.
-      const draft = without(published.definition, published.automatic);
+      const draft = griddedDefinition(
+        without(published.definition, published.automatic),
+      );
       const restored = published.automatic.map((text) => {
         const found = textSlots(published.definition).find(
           (slot) => slot.path === text.path,

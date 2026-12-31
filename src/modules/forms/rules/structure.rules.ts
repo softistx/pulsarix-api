@@ -6,6 +6,7 @@ import type {
   LocalizedText,
 } from "../models";
 import { codeIssues } from "./codes.rules";
+import { gridIssues } from "./grid.rules";
 
 // What every saved draft must respect. A draft may be incomplete: the texts
 // and the custom questions are checked at publication (publication.rules.ts).
@@ -137,6 +138,7 @@ function groupIssues(group: FormGroup): FieldIssue[] {
       : [issue(`${at}.id`, "validation.errors.invalid", group.id)]),
     ...long(group.title, LABEL, `${at}.title`, group.id),
     ...long(group.help, LONG, `${at}.help`, group.id),
+    ...gridIssues(group),
     ...group.fields.flatMap((field) => fieldIssues(field, group)),
   ];
 }

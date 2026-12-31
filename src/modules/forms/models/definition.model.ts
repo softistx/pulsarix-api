@@ -88,6 +88,10 @@ export const formField = z.object({
   hidden: z.boolean().default(false),
   multiline: z.boolean().default(false),
   width: fieldWidth.default("auto"),
+  // Its columns in its group's grid; null on a version older than the grid.
+  span: z.number().int().nullable().default(null),
+  // Starts a row, even where it would fit on the one before.
+  newLine: z.boolean().default(false),
   // When it is shown; null is always. A limit by request type is one.
   condition: formCondition.nullable().default(null),
   // The key the host page prefills it by.
@@ -104,6 +108,10 @@ export const formGroup = z.object({
   title: texts,
   help: texts,
   condition: formCondition.nullable().default(null),
+  // 1 to 4; null on a version older than the grid, packed by `width`.
+  columns: z.number().int().nullable().default(null),
+  // The conversion found halves and thirds together: the rows want a look.
+  mixedWidths: z.boolean().default(false),
   fields: z.array(formField).default([]),
 });
 export type FormGroup = z.infer<typeof formGroup>;

@@ -24,6 +24,8 @@ const field = (
   hidden: false,
   multiline: false,
   width: "auto",
+  span: null,
+  newLine: false,
   condition: null,
   hostKey: null,
   choices: [],
@@ -44,7 +46,17 @@ const definition = (...fields: FormField[]): FormDefinition => ({
   title: text("Contact", "Contact"),
   intro: text("Tell us"),
   thanks: [],
-  groups: [{ id: "g", title: [], help: [], condition: null, fields }],
+  groups: [
+    {
+      id: "g",
+      title: [],
+      help: [],
+      condition: null,
+      columns: null,
+      mixedWidths: false,
+      fields,
+    },
+  ],
 });
 
 const fieldsOf = (given: FormField[], asked: "en" | "fr" = "fr") =>
@@ -78,6 +90,8 @@ describe("the form the widget reads", () => {
       hidden: false,
       multiline: false,
       width: "auto",
+      span: null,
+      newLine: false,
       code: "title",
       condition: null,
       types: [],
@@ -175,5 +189,36 @@ describe("the form the widget reads", () => {
       main: "en",
     });
     expect(emptied.groups).toEqual([]);
+  });
+});
+
+describe("the grid of the form the widget reads", () => {
+  const given = definition(
+    field("title", "title", { width: "half", span: 1 }),
+    field("description", "description", { span: 1, newLine: true }),
+  );
+  const [group] = given.groups;
+  const read = (columns: number | null) =>
+    publicForm(
+      { ...given, groups: group ? [{ ...group, columns }] : [] },
+      { asked: "en", main: "en" },
+    ).groups[0];
+
+  test("columns, spans and new lines, a wide question on the whole row", () => {
+    const grid = read(2);
+    expect(grid?.columns).toBe(2);
+    expect(grid?.fields.map(({ span, newLine }) => [span, newLine])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+
+  test("a version older than the grid has widths only", () => {
+    const old = read(null);
+    expect(old?.columns).toBeNull();
+    expect(old?.fields.map(({ span, width }) => [span, width])).toEqual([
+      [null, "half"],
+      [null, "auto"],
+    ]);
   });
 });

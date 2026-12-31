@@ -25,6 +25,8 @@ const blank = (id: string, source: FormField["source"]): FormField => ({
   hidden: false,
   multiline: false,
   width: "auto",
+  span: null,
+  newLine: false,
   condition: null,
   hostKey: null,
   choices: [],
@@ -87,6 +89,8 @@ export const group = (
   title: [],
   help: [],
   condition: null,
+  columns: null,
+  mixedWidths: false,
   fields,
   ...more,
 });
