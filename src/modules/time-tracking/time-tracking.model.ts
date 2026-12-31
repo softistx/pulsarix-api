@@ -25,6 +25,8 @@ export const timeEntries = defineCollection({
     durationSeconds: z.number().int().min(60).max(86_400),
     note: z.string().max(2000).nullable().default(null),
     source: timeEntrySource.default("manual"),
+    // The sender's (`loggedBy`) key of one saving; absent without one.
+    idempotencyKey: z.string().min(8).max(64).optional(),
   }),
   timestamps: true,
   optimisticLock: true,
@@ -40,6 +42,12 @@ export const timeEntries = defineCollection({
     {
       key: { projectId: 1, date: 1, _id: 1 },
       name: "timeEntries_projectIdDateId",
+    },
+    {
+      key: { loggedBy: 1, idempotencyKey: 1 },
+      name: "timeEntries_loggedByIdempotencyKey_unique",
+      unique: true,
+      partialFilterExpression: { idempotencyKey: { $exists: true } },
     },
   ],
 });

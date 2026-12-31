@@ -1,3 +1,8 @@
+export type {
+  LogTimeInput,
+  UpdateTimeEntryInput,
+  Writer,
+} from "../time-tracking.types";
 export {
   MAX_CSV_ROWS,
   type NamesOf,
@@ -14,11 +19,8 @@ export {
   type TimeWeekView,
 } from "./time-reports.service";
 export {
-  type LogTimeInput,
   type TimeTrackingMongo,
   TimeTrackingService,
-  type UpdateTimeEntryInput,
-  type Writer,
 } from "./time-tracking.service";
 export { TimerService } from "./timer.service";
 export { TimerReminderService } from "./timer-reminder.service";
