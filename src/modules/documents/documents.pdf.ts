@@ -6,9 +6,9 @@ import {
   PDFDocument,
   PDFName,
   PDFRawStream,
-  PDFSignature,
   PDFStream,
 } from "pdf-lib";
+import { detachSignatures } from "./documents.pdf-detach";
 import { addField } from "./documents.pdf-fields";
 import { fontBytes } from "./documents.pdf-font";
 import type { DocumentField } from "./models";
@@ -82,9 +82,7 @@ export async function inspectPdf(bytes: Uint8Array) {
 function flattenExisting(document: PDFDocument) {
   if (!document.catalog.has(PDFName.of("AcroForm"))) return;
   const form = document.getForm();
-  for (const field of form.getFields()) {
-    if (field instanceof PDFSignature) form.removeField(field);
-  }
+  detachSignatures(document);
   if (form.getFields().length > 0) form.flatten();
 }
 
