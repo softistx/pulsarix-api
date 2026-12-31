@@ -86,6 +86,52 @@ input CreateDocumentTemplateInput {
 }
 
 """
+`formId` names a form of the organisation, taken as last published. `name`
+defaults to its title, `language` to the request's.
+"""
+input CreateDocumentTemplateFromFormInput {
+  formId: ID!
+  name: String @constraint(minLength: 1, maxLength: 120)
+  language: Locale
+}
+
+"Why a question of the form has no field in the document."
+enum DocumentFromFormSkipReason {
+  "The form hides it."
+  hidden
+  "A PDF takes no file."
+  attachments
+  "It picks a member of the organisation."
+  person
+  "It has nothing to choose from."
+  noChoices
+  "No field of a document takes its answer."
+  unsupported
+}
+
+type DocumentFromFormSkipped {
+  questionId: String!
+  label: String!
+  reason: DocumentFromFormSkipReason!
+}
+
+"""
+A question the form shows on some answers only. A PDF cannot hide it: it is in
+the document, and not required.
+"""
+type DocumentFromFormConditional {
+  questionId: String!
+  label: String!
+}
+
+type CreateDocumentTemplateFromFormPayload {
+  template: DocumentTemplate!
+  "The questions left out, in the form's order."
+  skipped: [DocumentFromFormSkipped!]! @listSize(assumedSize: 5)
+  conditional: [DocumentFromFormConditional!]! @listSize(assumedSize: 5)
+}
+
+"""
 What is left out stays; null is refused. `fields` replaces the whole list.
 `version` is the template's as read (`documents.errors.stale-version`).
 """
@@ -106,6 +152,15 @@ type Query {
 type Mutation {
   "Imports an uploaded PDF. Needs `organisation:manage`."
   createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
+  """
+  Writes a PDF from a published form and makes it a template with its fields
+  and one signature. Needs `organisation:manage`. `forms.errors.not-found`,
+  `archived`, `not-published`; `documents.errors.too-many`,
+  `too-many-fields`, `too-many-pages`, `unsupported-characters`.
+  """
+  createDocumentTemplateFromForm(
+    input: CreateDocumentTemplateFromFormInput!
+  ): CreateDocumentTemplateFromFormPayload!
   """
   Saves the draft. Needs `organisation:manage`. `documents.errors.archived`,
   `stale-version`.

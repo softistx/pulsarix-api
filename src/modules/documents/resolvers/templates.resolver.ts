@@ -1,6 +1,10 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { dataLoaders } from "../../data-loaders";
-import { documentsManager, publisher } from "../documents.resolver-support";
+import {
+  documentsManager,
+  formsReader,
+  publisher,
+} from "../documents.resolver-support";
 
 export const templatesResolvers: Resolvers = {
   Query: {
@@ -12,6 +16,11 @@ export const templatesResolvers: Resolvers = {
   Mutation: {
     createDocumentTemplate: async (_, { input }, ctx) =>
       (await documentsManager(ctx)).create(input),
+    createDocumentTemplateFromForm: async (_, { input }, ctx) => {
+      const { documents, forms } = await formsReader(ctx);
+      const language = input.language ?? ctx.language;
+      return documents.createFromForm(forms, { ...input, language });
+    },
     updateDocumentTemplate: async (_, { id, input }, ctx) =>
       (await documentsManager(ctx)).update(id, input),
     publishDocumentTemplate: async (_, { id, version }, ctx) => {

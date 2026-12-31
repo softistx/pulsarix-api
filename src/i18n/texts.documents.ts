@@ -8,6 +8,8 @@ export const documentsTexts = {
       "This template is archived. Restore it to change it.",
     "documents.errors.too-many":
       "You have reached the limit of {max} templates.",
+    "documents.errors.too-many-fields":
+      "This form makes more than {max} fields, too many for one document.",
     "documents.errors.signature-required":
       "Add at least one signature field before publishing.",
     "documents.errors.file-not-found": "This file does not exist.",
@@ -41,6 +43,8 @@ export const documentsTexts = {
       "Ce modèle est archivé. Restaurez-le pour le modifier.",
     "documents.errors.too-many":
       "Vous avez atteint la limite de {max} modèles.",
+    "documents.errors.too-many-fields":
+      "Ce formulaire donne plus de {max} champs, trop pour un seul document.",
     "documents.errors.signature-required":
       "Ajoutez au moins un champ de signature avant de publier.",
     "documents.errors.file-not-found": "Ce fichier n’existe pas.",
@@ -71,6 +75,7 @@ export const documentsTexts = {
 // What a signer accepts and what the evidence page says.
 export const documentsWords = {
   en: {
+    "document.form.signature": "Your signature",
     "document.consent":
       "I agree to sign this document with a simple electronic signature, and I confirm that what I entered is correct.",
     "document.evidence.title": "Signature evidence",
@@ -91,6 +96,7 @@ export const documentsWords = {
       "This page records a simple electronic signature. The e-mail that delivers the file gives the SHA-256 of the whole file, this page included.",
   },
   fr: {
+    "document.form.signature": "Votre signature",
     "document.consent":
       "J’accepte de signer ce document par une signature électronique simple et je confirme que ce que j’ai saisi est exact.",
     "document.evidence.title": "Preuve de signature",

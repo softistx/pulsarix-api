@@ -10,6 +10,13 @@ export async function documentsManager(ctx: Context) {
   return new DocumentsService(mongo, tenant._id.toHexString());
 }
 
+// The service, and the forms of the same organisation it reads from.
+export async function formsReader(ctx: Context) {
+  const { mongo, tenant } = await requirePermission(ctx, "organisation:manage");
+  const documents = new DocumentsService(mongo, tenant._id.toHexString());
+  return { documents, forms: mongo };
+}
+
 export async function publisher(ctx: Context) {
   const documents = await documentsManager(ctx);
   return { documents, by: requireViewer(ctx).id };

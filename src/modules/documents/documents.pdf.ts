@@ -15,6 +15,7 @@ import type { DocumentField } from "./models";
 
 export type { EvidenceContent } from "./documents.pdf-evidence";
 export { drawable } from "./documents.pdf-font";
+export { writeFormPdf } from "./documents.pdf-form";
 export {
   pictureReadable,
   TextDoesNotFit,

@@ -1,11 +1,13 @@
 import { ConflictError } from "@softistx/mongo";
 import { invalid, required } from "../../../core/shared/errors";
 import { locked } from "../../../core/shared/locked";
+import { type FormsMongo, publishedForm } from "../../forms/public";
 import {
   signatureRequired,
   templateStale,
   tooManyTemplates,
 } from "../documents.errors";
+import { type FromFormInput, generatedDocument } from "../documents.from-form";
 import type { DocumentsMongo } from "../documents.mongo";
 import {
   frozenFiles,
@@ -59,6 +61,30 @@ export class DocumentsService {
       sourceKey: input.sourceKey,
       pageCount,
     });
+  }
+
+  // A template written from a form as last published: its PDF, its fields and
+  // a signature. The file is removed when the record cannot be made.
+  async createFromForm(forms: FormsMongo, input: FromFormInput) {
+    const count = await this.mongo.db.documentTemplates.count({});
+    if (count >= MAX_TEMPLATES) throw tooManyTemplates();
+    const form = await publishedForm(forms, input.formId);
+    const document = await generatedDocument(form, input);
+    const { bytes, fields, name, skipped, conditional } = document;
+    const sourceKey = await writeFile(this.organisationId, bytes);
+    try {
+      const { pageCount } = await importedFile(this.organisationId, sourceKey);
+      const template = await this.mongo.db.documentTemplates.create({
+        name,
+        sourceKey,
+        pageCount,
+        fields,
+      });
+      return { template, skipped, conditional };
+    } catch (error) {
+      await removeFile(this.organisationId, sourceKey);
+      throw error;
+    }
   }
 
   // A name or fields left out stay; the fields are saved whole.
