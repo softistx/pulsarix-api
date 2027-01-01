@@ -6,12 +6,17 @@ import {
   jobOf,
   mailDeps,
   Remind,
+  Resend,
+  Send,
+  type SendingRow,
   type SendingsWorld,
   send,
+  signer,
   signerAsks,
   startSendings,
   stop,
   stored,
+  template,
   uiOrigin,
 } from "~/document-sendings";
 import { MAX_LINKS } from "../rules";
@@ -39,6 +44,25 @@ describe("sendSigningMail", () => {
     expect(after.linkHashes).toHaveLength(1);
     expect(JSON.stringify(after)).not.toContain(token.split(".").at(-1));
     expect(await sendSigningMail(mailDeps(), job)).toBe("skipped");
+  });
+
+  test("prints the sender's message in an invitation, not in a reminder", async () => {
+    const templateId = await template(world);
+    const { createDocumentSending: sending } = await world.as.call<{
+      createDocumentSending: SendingRow;
+    }>(Send, {
+      input: { templateId, signers: [signer], message: "Please <b>sign</b>." },
+    });
+    const invitation = await deliver(world, sending.id);
+    expect(invitation.mail?.text).toContain("Please <b>sign</b>.");
+    expect(invitation.mail?.html).toContain("Please &lt;b&gt;sign&lt;/b&gt;.");
+    await world.as.call(Remind, { id: sending.id });
+    const reminder = await deliver(world, sending.id);
+    expect(reminder.mail?.text).not.toContain("Please");
+    expect(reminder.mail?.html).not.toContain("Please");
+    await world.as.call(Resend, { id: sending.id });
+    const again = await deliver(world, sending.id);
+    expect(again.mail?.text).toContain("Please <b>sign</b>.");
   });
 
   test("sends nothing once the sending is cancelled", async () => {

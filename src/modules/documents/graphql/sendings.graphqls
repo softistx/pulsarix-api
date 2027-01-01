@@ -56,6 +56,8 @@ type DocumentSending {
   versionNumber: Int!
   signers: [DocumentSigner!]! @listSize(assumedSize: 1)
   state: DocumentSendingState!
+  "What the sender wrote to the signer in the invitation e-mail."
+  message: String
   "Why the signer declined, when they said."
   declineReason: String
   sentAt: DateTime!
@@ -85,6 +87,22 @@ type DocumentSendingConnection {
 input DocumentSendingFilter {
   state: DocumentSendingState
   templateId: ID
+  """
+  Words of the document's name or of the signer's name or e-mail: each inside
+  any of them, in any order, without regard to case or accents. The first four
+  count.
+  """
+  search: String @constraint(maxLength: 200)
+}
+
+"How many sendings are in each state, as the list filters them."
+type DocumentSendingCounts {
+  sent: Int!
+  opened: Int!
+  signed: Int!
+  declined: Int!
+  expired: Int!
+  cancelled: Int!
 }
 
 """
@@ -94,6 +112,11 @@ Exactly one signer for now. Refusals: `documents.errors.not-found`,
 input CreateDocumentSendingInput {
   templateId: ID!
   signers: [DocumentSignerInput!]! @constraint(minItems: 1, maxItems: 1)
+  """
+  Plain text for the signer, printed in the invitation e-mail (not in the
+  reminder); a link in it is not clickable there. Blank is none.
+  """
+  message: String @constraint(maxLength: 1000)
 }
 
 extend type Query {
@@ -103,6 +126,11 @@ extend type Query {
     first: Int = 20 @constraint(min: 1, max: 100)
     after: String
   ): DocumentSendingConnection!
+  "The list's sendings, counted by state. Needs `organisation:manage`."
+  documentSendingCounts(
+    templateId: ID
+    search: String @constraint(maxLength: 200)
+  ): DocumentSendingCounts!
   "Needs `organisation:manage`. `documents.errors.sending-not-found`."
   documentSending(id: ID!): DocumentSending!
 }

@@ -1,5 +1,7 @@
+import type { ObjectId } from "mongodb";
 import { z } from "zod";
 import type { FieldIssue } from "../../../core/shared/errors";
+import { wordsFilter } from "../../../core/shared/search-words";
 import type { SendingState, Signer } from "../models";
 
 export const SENDING_DAYS = 30;
@@ -36,6 +38,29 @@ export function stateFilter(state: SendingState, now: Date) {
   }
   return LIVE.includes(state) ? { state, expiresAt: { $gt: now } } : { state };
 }
+
+// What a search looks into.
+const SEARCHED = ["documentName", "signers.name", "signers.email"];
+
+export interface SendingsMatch {
+  state?: SendingState | null | undefined;
+  templateId?: ObjectId | null | undefined;
+  search?: string | null | undefined;
+}
+
+// The stored sendings a list or a count is about.
+export const sendingsMatch = (
+  { state, templateId, search }: SendingsMatch,
+  now: Date,
+) => ({
+  ...(state && stateFilter(state, now)),
+  ...(templateId && { templateId }),
+  ...(search ? wordsFilter(search, SEARCHED) : null),
+});
+
+// The sender's message as it is stored: trimmed, null when there is none.
+export const shapedMessage = (message: string | null | undefined) =>
+  message?.replace(/\r\n?/g, "\n").trim() || null;
 
 // A sending sent again: a new period, no link left but the next e-mail's.
 export const again = (no: number, now: Date) => ({

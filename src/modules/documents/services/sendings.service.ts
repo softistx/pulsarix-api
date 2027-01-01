@@ -9,17 +9,18 @@ import type { DocumentsMongo } from "../documents.mongo";
 import { drawable } from "../documents.pdf";
 import { sendableTemplate, storedSending } from "../documents.reads";
 import { moveSending } from "../documents.records";
-import type { SendingState } from "../models";
+import { type SendingState, sendingState } from "../models";
 import {
   again,
   endOf,
   isOpen,
   LIVE,
   type SignerInput,
+  sendingsMatch,
+  shapedMessage,
   shapedSigner,
   signerIssues,
   stateAt,
-  stateFilter,
 } from "../rules";
 
 export interface SendingQuery {
@@ -27,6 +28,7 @@ export interface SendingQuery {
     | {
         state?: SendingState | null | undefined;
         templateId?: string | null | undefined;
+        search?: string | null | undefined;
       }
     | null
     | undefined;
@@ -37,6 +39,12 @@ export interface SendingQuery {
 export interface NewSending {
   templateId: string;
   signers: readonly SignerInput[];
+  message?: string | null | undefined;
+}
+
+export interface SendingCountsQuery {
+  templateId?: string | null | undefined;
+  search?: string | null | undefined;
 }
 
 export interface SendingsDeps {
@@ -57,12 +65,16 @@ export class SendingsService {
   }
 
   async list({ filter, first, after }: SendingQuery) {
-    const match = {
-      ...(filter?.state && stateFilter(filter.state, this.deps.clock())),
-      ...(filter?.templateId && {
-        templateId: idOrInvalid(filter.templateId, "filter.templateId"),
-      }),
-    };
+    const match = sendingsMatch(
+      {
+        state: filter?.state,
+        templateId: filter?.templateId
+          ? idOrInvalid(filter.templateId, "filter.templateId")
+          : null,
+        search: filter?.search,
+      },
+      this.deps.clock(),
+    );
     try {
       const page = await this.mongo.db.documentSendings.paginateByCursor({
         filter: match as never,
@@ -83,6 +95,25 @@ export class SendingsService {
       }
       throw error;
     }
+  }
+
+  // How many sendings the list holds in each state.
+  async counts({ templateId, search }: SendingCountsQuery) {
+    const now = this.deps.clock();
+    const scope = {
+      templateId: templateId ? idOrInvalid(templateId, "templateId") : null,
+      search,
+    };
+    const counted = await Promise.all(
+      sendingState.options.map(async (state) => {
+        const match = sendingsMatch({ ...scope, state }, now);
+        const total = await this.mongo.db.documentSendings.count(
+          match as never,
+        );
+        return [state, total] as const;
+      }),
+    );
+    return Object.fromEntries(counted) as Record<SendingState, number>;
   }
 
   // `language` is the one a signer who names none is written to in.
@@ -119,6 +150,7 @@ export class SendingsService {
         versionNumber: version.number,
         documentName: template.name,
         signers,
+        message: shapedMessage(input.message),
         state: "sent",
         mailNo: 1,
         pendingMail: { no: 1, kind: "invitation" },

@@ -19,6 +19,7 @@ export const mcpExclusions: readonly string[] = [
   "DocumentField.*",
   // Sendings reach people outside the organisation: not for an agent.
   "Query.documentSendings",
+  "Query.documentSendingCounts",
   "Query.documentSending",
   "Mutation.createDocumentSending",
   "Mutation.remindDocumentSending",
@@ -26,6 +27,7 @@ export const mcpExclusions: readonly string[] = [
   "Mutation.resendDocumentSending",
   "DocumentSending.*",
   "DocumentSendingConnection.*",
+  "DocumentSendingCounts.*",
   "DocumentSigner.*",
   "DocumentEvent.*",
   "Query.authConfig",

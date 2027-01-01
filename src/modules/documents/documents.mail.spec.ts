@@ -35,4 +35,22 @@ describe("signingMail", () => {
     expect(sent.subject).not.toContain("\n");
     expect(sent.subject).not.toContain("https://");
   });
+
+  test("keeps the message's lines, escaped and without links", () => {
+    const sent = signingMail({
+      ...mail,
+      message: "Hi <a>\nsee https://evil.example.com\u202e\u0000",
+    });
+    expect(sent.text).toContain("Hi <a>\nsee https[:]//evil[.]example[.]com ");
+    expect(sent.html).toContain(
+      "<blockquote>Hi &lt;a&gt;<br>see https[:]//evil[.]example[.]com </blockquote>",
+    );
+    expect(sent.subject).not.toContain("evil");
+  });
+
+  test("leaves the message out of a reminder", () => {
+    const sent = signingMail({ ...mail, kind: "reminder", message: "Hi" });
+    expect(sent.html).not.toContain("blockquote");
+    expect(sent.text).not.toContain("\n\nHi\n\n");
+  });
 });

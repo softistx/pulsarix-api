@@ -44,6 +44,8 @@ export const documentSendings = defineCollection({
     // The template's name when it was sent.
     documentName: z.string(),
     signers: z.array(signer).min(1),
+    // What the sender wrote to the signer, for the invitation e-mail alone.
+    message: z.string().nullable().default(null),
     state: sendingState,
     // The SHA-256 of the secret of every link that works: a reminder adds one.
     linkHashes: z.array(z.string()).default([]),

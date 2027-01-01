@@ -7,6 +7,8 @@ export const sendingsResolvers: Resolvers = {
   Query: {
     documentSendings: async (_, { filter, first, after }, ctx) =>
       (await sendings(ctx)).list({ filter, first: first ?? 20, after }),
+    documentSendingCounts: async (_, { templateId, search }, ctx) =>
+      (await sendings(ctx)).counts({ templateId, search }),
     documentSending: async (_, { id }, ctx) => (await sendings(ctx)).get(id),
   },
   Mutation: {
@@ -31,6 +33,7 @@ export const sendingsResolvers: Resolvers = {
     id: (sending) => sending.id,
     templateId: (sending) => sending.templateId.toHexString(),
     state: (sending) => stateAt(sending, new Date()),
+    message: (sending) => sending.message ?? null,
     mailPending: (sending) =>
       sending.pendingMail !== null || (sending.pendingCopies ?? []).length > 0,
     signedAt: (sending) => sending.signedAt ?? null,
