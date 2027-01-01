@@ -26,6 +26,7 @@ export const publicSigningTypeDefs = /* GraphQL */ `
   type SigningDocument {
     state: SigningState!
     organisationName: String!
+    organisation: PublicOrganisation!
     documentName: String!
     signerName: String!
     signerLanguage: Locale!

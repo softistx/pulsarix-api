@@ -52,7 +52,7 @@ tickets apart from the proxy secret (tickets last 15 minutes, so a rotation cost
 in flight). The widget's `PUT /public/media/report-files/<slot>` goes through Traefik like the
 rest of `/public/`. The unsubscribe links of the reporters' e-mails derive from the same secret:
 rotating it also voids the links already sent.
-The report-file reads (`GET /media/report-files/...`, `GET /public/tracking/files/...`) are for the UI server only: do not route them from the public proxy.
+The report-file reads (`GET /media/report-files/...`, `GET /public/tracking/files/...`) and the client pages' logos (`GET /public/{link,tracking,signing}/logo`) are for the UI server only: do not route them from the public proxy.
 
 Exception: `GET /public/report-files/<ticket>` (the signed 10-minute link `ClientReportFile.downloadUrl` returns) is public by design and must be routed to the API on the public host, like the rest of `/public/`.
 

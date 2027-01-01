@@ -6,6 +6,7 @@ export const publicSigningOperations = {
       signingDocument(token: $token) {
         state
         organisationName
+        organisation { name iconName hasLogo }
         documentName
         signerName
         signerLanguage
