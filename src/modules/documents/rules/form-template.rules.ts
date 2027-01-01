@@ -1,7 +1,13 @@
 // What a published form becomes on paper: its texts in one language and, for
 // each question, the document fields that take its answer.
-import type { FormDefinition, FormGroup } from "../../forms/public";
+import {
+  type FormDefinition,
+  type FormField,
+  type FormGroup,
+  isWide,
+} from "../../forms/public";
 import type { FieldKind } from "../models";
+import type { GridCell } from "./form-grid.rules";
 import {
   type BlockName,
   type CalloutTone,
@@ -30,6 +36,8 @@ export interface FormQuestion {
   // Printed with the mark of a required answer.
   marked: boolean;
   inputs: FormInput[];
+  // Where it stands in its section's grid, when the section has one.
+  cell?: GridCell;
 }
 
 export interface FormSection {
@@ -38,6 +46,8 @@ export interface FormSection {
   questions: FormQuestion[];
   // The form's blocks, in order, each placed among the questions.
   notes?: FormNote[];
+  // Of a group of two columns or more.
+  columns?: number;
 }
 
 interface QuestionName {
@@ -100,6 +110,19 @@ function inputsOf(
   }));
 }
 
+// What takes the whole row on paper besides what does on screen: a long text
+// and a list of boxes.
+function cellOf(field: FormField, shape: Shape, broke: boolean): GridCell {
+  const boxes = shape === "boxes";
+  const kind = typeof shape === "string" ? null : shape.kind;
+  return {
+    span: field.span ?? 1,
+    newLine: broke || field.newLine === true,
+    full: isWide(field) || boxes || kind === "long_text",
+    short: kind === "date" || kind === "checkbox" || field.kind === "number",
+  };
+}
+
 type Left = Pick<FormContent, "skipped" | "conditional" | "conditionalBlocks">;
 
 function sectionOf(
@@ -109,6 +132,9 @@ function sectionOf(
   content: Left,
 ): FormSection {
   const printed = new Set<string>();
+  const columns = group.columns ?? 1;
+  // A question left out of the paper still ends the row it ends on screen.
+  let broke = false;
   const questions = group.fields.flatMap((field): FormQuestion[] => {
     const label = said(field.labels, words) || field.code || field.id;
     const name = { questionId: field.id, label };
@@ -116,6 +142,7 @@ function sectionOf(
     const shape = field.hidden ? "hidden" : shapeOf(field, options);
     if (typeof shape === "string" && shape !== "boxes") {
       content.skipped.push({ ...name, reason: shape });
+      broke ||= !field.hidden && (isWide(field) || field.newLine === true);
       return [];
     }
     const conditional = [group, field].some(
@@ -127,12 +154,18 @@ function sectionOf(
     const asked = { id: field.id, label, required, options };
     const inputs = inputsOf(shape, asked, taken);
     const help = said(field.helps, words);
-    return [{ label, help, marked: required, inputs }];
+    const question = { label, help, marked: required, inputs };
+    if (columns < 2) return [question];
+    const cell = cellOf(field, shape, broke);
+    broke = false;
+    return [{ ...question, cell }];
   });
   const title = said(group.title, words);
   const { notes, conditional } = notesOf(group, words, printed);
   content.conditionalBlocks.push(...conditional);
-  const section = { title, help: said(group.help, words), questions };
+  const help = said(group.help, words);
+  const section: FormSection = { title, help, questions };
+  if (columns > 1) section.columns = columns;
   return notes.length > 0 ? { ...section, notes } : section;
 }
 

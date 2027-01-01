@@ -47,7 +47,7 @@ describe("the blocks of a document", () => {
     const { blocks, head } = questionBlocks(question, measure);
     expect(head).toBe(3);
     expect(blocks[0]?.marks[0]).toMatchObject({ text: "Name *" });
-    expect(blocks[2]?.field?.input.id).toBe("q");
+    expect(blocks[2]?.fields?.[0]?.input.id).toBe("q");
   });
 
   test("give a box to tick the room of its whole caption", () => {
