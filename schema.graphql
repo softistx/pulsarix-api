@@ -2508,6 +2508,10 @@ input IssueFilter {
   """The issues carrying ANY of these labels."""
   labelIds: [ID!]
   """
+  True: only the late issues, due before today (the organisation's time zone) and neither done nor cancelled.
+  """
+  late: Boolean
+  """
   Only the Stories, Tasks and Bugs with no Epic (the roadmap's No Epic row); `types` narrows them. With `parentId`, the children of that issue instead, still only Stories, Tasks and Bugs.
   """
   noEpic: Boolean
@@ -4211,6 +4215,12 @@ type ProjectFigures {
   late: Int!
   open: Int!
   project: Project!
+  """The active sprint; null without one. Needs `sprint:read`."""
+  sprint: ProjectSprint
+  """
+  The new client requests to triage; null when the viewer lacks `issue:write`.
+  """
+  toTriage: Int
   urgent: Int!
 }
 
@@ -4228,6 +4238,17 @@ type ProjectForm {
   tab: FormTab
   """Null while linked."""
   unlinkedAt: DateTime
+}
+
+"""
+The running sprint of a project, with its tickets (the cancelled left out).
+"""
+type ProjectSprint {
+  endDate: DateTime
+  id: ID!
+  issues: Int!
+  issuesDone: Int!
+  name: String!
 }
 
 """

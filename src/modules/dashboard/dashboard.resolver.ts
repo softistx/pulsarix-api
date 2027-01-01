@@ -9,6 +9,7 @@ import {
 import { viewerNotices } from "../notifications/public";
 import {
   assignedPage,
+  type DashboardParent,
   DEFAULT_FIRST,
   DEFAULT_LATEST,
   dashboardParent,
@@ -16,6 +17,12 @@ import {
   projectFigures,
   triageBacklog,
 } from "./services";
+
+// What a `ProjectFigures` row carries for its own fields.
+interface Figures {
+  parent: DashboardParent;
+  project: { id: string };
+}
 
 export const dashboardResolvers: Resolvers = {
   Query: {
@@ -31,6 +38,18 @@ export const dashboardResolvers: Resolvers = {
       });
     },
   },
+  ProjectFigures: {
+    sprint: async (figures, _, ctx) => {
+      await requirePermission(ctx, "sprint:read");
+      const { parent, project } = figures as unknown as Figures;
+      return ((await parent.sprints()).get(project.id) ?? null) as never;
+    },
+    toTriage: async (figures, _, ctx) => {
+      if (!(await can(ctx, "issue:write"))) return null;
+      const { parent, project } = figures as unknown as Figures;
+      return (await parent.newReports()).get(project.id) ?? 0;
+    },
+  },
   Dashboard: {
     assigned: async (parent, { first, after, filter, sort }, ctx) => {
       await requirePermission(ctx, "issue:read");
@@ -44,7 +63,8 @@ export const dashboardResolvers: Resolvers = {
     projects: async (parent, _, ctx) => {
       await requirePermission(ctx, "project:read");
       await requirePermission(ctx, "issue:read");
-      return projectFigures(parent);
+      const figures = await projectFigures(parent);
+      return figures.map((row) => ({ ...row, parent }));
     },
     triage: async (parent, _, ctx) =>
       (await can(ctx, "issue:write")) ? triageBacklog(parent) : null,

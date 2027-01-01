@@ -81,6 +81,19 @@ type ProjectFigures {
   open: Int!
   urgent: Int!
   late: Int!
+  "The active sprint; null without one. Needs `sprint:read`."
+  sprint: ProjectSprint
+  "The new client requests to triage; null when the viewer lacks `issue:write`."
+  toTriage: Int
+}
+
+"The running sprint of a project, with its tickets (the cancelled left out)."
+type ProjectSprint {
+  id: ID!
+  name: String!
+  endDate: DateTime
+  issues: Int!
+  issuesDone: Int!
 }
 
 "What waits for triage in a project: its issues in a triage status and its new client reports."

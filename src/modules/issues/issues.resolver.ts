@@ -14,8 +14,8 @@ import { scoped } from "./issues.resolver-support";
 export const issuesResolvers: Resolvers = {
   Query: {
     issues: async (_, args, ctx) => {
-      const { mongo, viewerId } = await scoped(ctx, "issue:read");
-      return listIssues(mongo, viewerId, args as never);
+      const { mongo, viewerId, startOfToday } = await scoped(ctx, "issue:read");
+      return listIssues(mongo, viewerId, args as never, startOfToday());
     },
     issue: async (_, { key }, ctx) =>
       (await scoped(ctx, "issue:read")).issues.byKey(key),
