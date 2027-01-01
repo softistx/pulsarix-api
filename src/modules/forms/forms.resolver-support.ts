@@ -14,6 +14,7 @@ import type { FormDocument, FormLanguage, ProjectFormDocument } from "./models";
 import { mappingHolds, questionsOf } from "./rules";
 import {
   FormsService,
+  LinkedFieldsService,
   LinksService,
   PublicationService,
   TranslationsService,
@@ -35,6 +36,11 @@ export async function formsReader(ctx: Context) {
 export async function formsManager(ctx: Context) {
   const { mongo } = await requirePermission(ctx, "organisation:manage");
   return new FormsService(mongo);
+}
+
+export async function linkedFields(ctx: Context) {
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
+  return new LinkedFieldsService(mongo);
 }
 
 // Runs a write of a form, then queues its translation.

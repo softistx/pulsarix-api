@@ -164,6 +164,11 @@ type FormField {
   "Unique in the form, chosen by the client, kept from draft to version."
   id: ID!
   """
+  The global custom field a `custom` question is linked to. Its labels, helps,
+  kind and options are then copies of the field's.
+  """
+  customFieldId: ID
+  """
   Stable machine name, unique in the form: the source's name for a predefined
   question. A later label change does not change it.
   """
@@ -370,6 +375,15 @@ input FormChoiceInput {
 
 input FormFieldInput {
   id: ID!
+  """
+  Links a `custom` question to a global field: `kind`, `labels`, `helps` and
+  `options` are then the field's, whatever is sent. Left out, the saved link is
+  kept; null removes it and the copy stays, editable. 400 issues on
+  `fields.<id>.customFieldId`: `forms.errors.linked-not-found`,
+  `forms.errors.linked-person`, `forms.errors.linked-archived`,
+  `forms.errors.duplicate` (a form links a field once).
+  """
+  customFieldId: ID
   "Left out, the saved one is kept, else one is made from the English label."
   code: String @constraint(maxLength: 50)
   source: FormFieldSource!
@@ -455,6 +469,11 @@ input SaveFormDraftInput {
   definition: FormDefinitionInput!
 }
 
+extend type GlobalCustomField {
+  "The forms linking it, in their draft or their published version."
+  forms: [Form!]! @listSize(assumedSize: 20)
+}
+
 extend type Project {
   "The forms the project offers, by name. Needs `project:read`."
   forms: [Form!]! @listSize(assumedSize: 20)
@@ -495,6 +514,17 @@ type Mutation {
   issue's `params.id` naming the group or field it is about.
   """
   saveFormDraft(id: ID!, input: SaveFormDraftInput!): Form!
+  """
+  Saves a `custom` question of the draft as a new global field and links the
+  question to it. Needs `organisation:manage`. The name and limit refusals are
+  those of `createGlobalCustomField`; the other issues are on `fields.<id>`.
+  """
+  saveFormQuestionAsGlobalField(
+    id: ID!
+    version: Int!
+    questionId: ID!
+    name: String!
+  ): Form!
   """
   Freezes the draft as a new version, which every linked project then offers.
   Read `Form.links` to name them before asking. 400

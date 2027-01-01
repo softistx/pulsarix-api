@@ -79,6 +79,9 @@ export const formField = z.object({
   // The machine code conditions name it by, unique in the form.
   code: z.string().default(""),
   source: formSource,
+  // The global field a `custom` question is linked to: its texts, kind and
+  // options are then copies of the field's. Absent when not linked.
+  customFieldId: z.string().nullish(),
   // A `custom` question's own answer kind and, for a choice, its options.
   kind: fieldKind.nullable().default(null),
   options: z.array(option).default([]),

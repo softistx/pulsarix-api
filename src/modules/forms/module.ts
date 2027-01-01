@@ -65,5 +65,8 @@ export const formsModule = defineModule({
     "condition-operator",
     "condition-block",
     "code-reserved",
+    "linked-not-found",
+    "linked-person",
+    "linked-archived",
   ]),
 });

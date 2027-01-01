@@ -1,5 +1,6 @@
 import { requirePermission } from "../../core/access";
 import type { Context } from "../../http/context";
+import type { GlobalFieldChangedFor } from "./fields.port";
 import {
   FieldsService,
   FieldUsesService,
@@ -20,9 +21,9 @@ export async function uses(ctx: Context) {
 
 // The organisation's side: its global fields, and turning a project's field
 // into one.
-export async function globals(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "organisation:manage");
-  return new GlobalFieldsService(mongo);
+export async function globals(ctx: Context, changed: GlobalFieldChangedFor) {
+  const { mongo, tenant } = await requirePermission(ctx, "organisation:manage");
+  return new GlobalFieldsService(mongo, changed(tenant._id.toHexString()));
 }
 
 export async function makers(ctx: Context) {
@@ -31,7 +32,7 @@ export async function makers(ctx: Context) {
 }
 
 // To choose one for a project: whoever manages projects.
-export async function choosers(ctx: Context) {
-  const { mongo } = await requirePermission(ctx, "project:manage");
-  return new GlobalFieldsService(mongo);
+export async function choosers(ctx: Context, changed: GlobalFieldChangedFor) {
+  const { mongo, tenant } = await requirePermission(ctx, "project:manage");
+  return new GlobalFieldsService(mongo, changed(tenant._id.toHexString()));
 }

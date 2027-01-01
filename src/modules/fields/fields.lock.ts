@@ -10,12 +10,12 @@ const DUPLICATE_KEY = 11000;
 const lostTheFirstLock = (error: unknown) =>
   error instanceof DataError && error.serverCode === DUPLICATE_KEY;
 
-function writing<T>(
-  mongo: FieldsMongo,
-  work: (tx: FieldsMongo) => Promise<T>,
+function writing<T, M extends FieldsMongo = FieldsMongo>(
+  mongo: M,
+  work: (tx: M) => Promise<T>,
 ): Promise<T> {
   return retryWriteConflicts(
-    () => mongo.transaction((tx) => work(tx as FieldsMongo)),
+    () => mongo.transaction((tx) => work(tx as M)),
     exhausted,
     { beaten: lostTheFirstLock },
   );
@@ -35,9 +35,9 @@ export const writingProject = <T>(
 
 // `work` holding the organisation's fields lock, which keeps the global fields'
 // limit and names true. A write on a project takes its lock AFTER this one.
-export const writingGlobal = <T>(
-  mongo: FieldsMongo,
-  work: (tx: FieldsMongo) => Promise<T>,
+export const writingGlobal = <T, M extends FieldsMongo = FieldsMongo>(
+  mongo: M,
+  work: (tx: M) => Promise<T>,
 ) =>
   writing(mongo, async (tx) => {
     await tx.db.fieldLocks.upsert(

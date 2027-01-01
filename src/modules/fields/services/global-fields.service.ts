@@ -1,4 +1,5 @@
 import type { ObjectId } from "mongodb";
+import type { AnyDb } from "../../../config/db";
 import {
   type FieldIssue,
   invalid,
@@ -9,33 +10,27 @@ import {
   fieldArchived,
   fieldNameTaken,
   fieldNotFound,
-  optionNotFound,
   tooMany,
 } from "../fields.errors";
+import {
+  type CreateGlobalFieldInput,
+  checkedGlobalField,
+  insertGlobalFieldIn,
+} from "../fields.global";
 import { lockUsingProjects, writingGlobal } from "../fields.lock";
-import type { CustomFieldDocument, FieldKind } from "../fields.model";
+import type { CustomFieldDocument } from "../fields.model";
 import { renumber } from "../fields.order";
+import type { GlobalFieldChanged } from "../fields.port";
 import { type FieldsMongo, globalFields, projectFields } from "../fields.reads";
 import {
   checkedOptions,
   foldedName,
   MAX_GLOBAL_FIELDS,
-  MAX_OPTIONS,
-  mergedOptions,
   mergedTexts,
   type OptionInput,
-  optionIssues,
   type TextInput,
   textIssues,
 } from "../fields.rules";
-
-export interface CreateGlobalFieldInput {
-  name: string;
-  kind: FieldKind;
-  options?: OptionInput[] | null;
-  labels?: TextInput[] | null;
-  helps?: TextInput[] | null;
-}
 
 export type UpdateGlobalFieldInput = Partial<
   Record<"name", string | null> &
@@ -56,45 +51,18 @@ const textsIssues = (input: UpdateGlobalFieldInput) => [
 // The organisation's global fields. Every write is serialised on the fields
 // lock, then on the locks of the projects it changes.
 export class GlobalFieldsService {
-  constructor(private readonly mongo: FieldsMongo) {}
+  constructor(
+    private readonly mongo: FieldsMongo,
+    private readonly changed: GlobalFieldChanged,
+  ) {}
 
   list(): Promise<CustomFieldDocument[]> {
     return globalFields(this.mongo);
   }
 
   async create(input: CreateGlobalFieldInput): Promise<CustomFieldDocument> {
-    const name = input.name.trim();
-    const options = input.options ?? [];
-    const issues = [
-      ...optionIssues(input.kind, options),
-      ...textsIssues(input),
-    ];
-    if (!name) issues.unshift(blankName);
-    if (issues.length > 0) throw invalid(issues);
-    if (options.length > MAX_OPTIONS) throw tooMany("options", MAX_OPTIONS);
-    const merged = mergedOptions([], options);
-    if (!merged) throw optionNotFound();
-    return writingGlobal(this.mongo, async (tx) => {
-      const fields = await globalFields(tx);
-      if (fields.filter((f) => !f.archivedAt).length >= MAX_GLOBAL_FIELDS) {
-        throw tooMany("global", MAX_GLOBAL_FIELDS);
-      }
-      const nameKey = foldedName(name);
-      if (fields.some((f) => f.nameKey === nameKey)) {
-        throw fieldNameTaken(name, "organisation");
-      }
-      return tx.db.customFields.create({
-        projectId: null,
-        name,
-        nameKey,
-        kind: input.kind,
-        options: merged,
-        types: [],
-        order: 0,
-        labels: mergedTexts([], input.labels ?? []),
-        helps: mergedTexts([], input.helps ?? []),
-      });
-    });
+    const row = checkedGlobalField(input);
+    return writingGlobal(this.mongo, (tx) => insertGlobalFieldIn(tx, row));
   }
 
   async update(
@@ -109,7 +77,7 @@ export class GlobalFieldsService {
     if (name === "") issues.push(blankName);
     if (issues.length > 0) throw invalid(issues);
     const fieldId = idOrInvalid(id);
-    return writingGlobal(this.mongo, async (tx) => {
+    const { updated, after } = await writingGlobal(this.mongo, async (tx) => {
       const fields = await globalFields(tx);
       const field = this.among(fields, fieldId);
       if (field.archivedAt) throw fieldArchived();
@@ -117,7 +85,7 @@ export class GlobalFieldsService {
       if (name && nameKey !== field.nameKey) {
         await this.freeName(tx, fields, field, name);
       }
-      return tx.db.customFields.update(field._id, {
+      const updated = await tx.db.customFields.update(field._id, {
         ...(name && { name, nameKey }),
         ...(input.options && {
           options: checkedOptions(field, input.options),
@@ -129,7 +97,10 @@ export class GlobalFieldsService {
           helps: mergedTexts(field.helps ?? [], input.helps),
         }),
       });
+      return { updated, after: await this.changed(tx as AnyDb, updated) };
     });
+    after();
+    return updated;
   }
 
   // Archives or brings back; a field already there is answered as it is. The

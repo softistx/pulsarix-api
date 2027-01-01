@@ -71,16 +71,41 @@ function assigned<T extends { id: string; code: string }>(
   });
 }
 
+// On a linked question the options come and go with its field: a code a
+// condition still names for one that is gone is not given to another.
+function goneButNamed(
+  field: FormField,
+  before: FormField | undefined,
+  definition: FormDefinition,
+): string[] {
+  if (!field.customFieldId) return [];
+  const ids = new Set(field.options.map((option) => option.id));
+  const held = new Set(
+    (before?.options ?? []).flatMap((o) => (ids.has(o.id) ? [o.code] : [])),
+  );
+  const conditions = definition.groups.flatMap((group) => [
+    group.condition,
+    ...group.fields.map((one) => one.condition),
+    ...(group.blocks ?? []).map((block) => block.condition),
+  ]);
+  return conditions
+    .flatMap((condition) => condition?.rules ?? [])
+    .filter((rule) => rule.question === field.code)
+    .flatMap((rule) => rule.values)
+    .filter((value) => !held.has(value));
+}
+
 function withOptionCodes(
   field: FormField,
   before: FormField | undefined,
   main: FormLanguage,
+  reserved: string[],
 ): FormField {
   const labels = new Map(field.optionLabels.map((o) => [o.id, o.labels]));
   const options = assigned(
     field.options,
     before?.options ?? [],
-    [],
+    reserved,
     (option, taken) =>
       derived(
         english(labels.get(option.id) ?? []) ??
@@ -119,7 +144,9 @@ export function withCodes(
       ...group,
       fields: group.fields.map(() => {
         const field = coded[at++] as FormField;
-        return withOptionCodes(field, byId.get(field.id), main);
+        const stored = byId.get(field.id);
+        const reserved = goneButNamed(field, stored, definition);
+        return withOptionCodes(field, stored, main, reserved);
       }),
     })),
   };

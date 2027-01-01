@@ -61,6 +61,34 @@ export function formsLoaders(mongo: () => Promise<FormsMongo>) {
       const byId = new Map(rows.map((row) => [row.id, row]));
       return ids.map((id) => byId.get(id) ?? null);
     }),
+    // The forms a global field is linked in: drafts, or versions in force.
+    usingField: new DataLoader<string, FormDocument[]>(async (ids) => {
+      const { db } = await mongo();
+      const versions = await db.formVersions.findMany({
+        filter: { "definition.groups.fields.customFieldId": { $in: [...ids] } },
+      });
+      const forms = await db.forms.findMany({
+        filter: {
+          $or: [
+            { "draft.groups.fields.customFieldId": { $in: [...ids] } },
+            { publishedVersionId: { $in: versions.map((v) => v._id) } },
+          ],
+        },
+        sort: { nameKey: 1 },
+      });
+      return ids.map((id) =>
+        forms.filter((form) => {
+          const inForce = versions.find((v) =>
+            form.publishedVersionId?.equals(v._id),
+          );
+          return [form.draft, inForce?.definition].some((definition) =>
+            definition?.groups.some((group) =>
+              group.fields.some((field) => field.customFieldId === id),
+            ),
+          );
+        }),
+      );
+    }),
     // A project's issue fields, which a link's mappings name.
     fields: new DataLoader<string, ProjectField[]>(async (ids) => {
       const rows = await fieldsOfProjects(

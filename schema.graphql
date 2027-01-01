@@ -1806,6 +1806,11 @@ type FormField {
   code: String!
   """Null is always shown."""
   condition: FormCondition
+  """
+  The global custom field a `custom` question is linked to. Its labels, helps,
+  kind and options are then copies of the field's.
+  """
+  customFieldId: ID
   helps: [LocalizedText!]! @listSize(assumedSize: 4)
   hidden: Boolean!
   """The key the host page prefills it by."""
@@ -1846,6 +1851,15 @@ input FormFieldInput {
   Left out, the saved one is kept; null removes it. It wins over `types`.
   """
   condition: FormConditionInput
+  """
+  Links a `custom` question to a global field: `kind`, `labels`, `helps` and
+  `options` are then the field's, whatever is sent. Left out, the saved link is
+  kept; null removes it and the copy stays, editable. 400 issues on
+  `fields.<id>.customFieldId`: `forms.errors.linked-not-found`,
+  `forms.errors.linked-person`, `forms.errors.linked-archived`,
+  `forms.errors.duplicate` (a form links a field once).
+  """
+  customFieldId: ID
   helps: [LocalizedTextInput!] @constraint(maxItems: 10)
   hidden: Boolean
   hostKey: String @constraint(maxLength: 50)
@@ -2117,6 +2131,8 @@ the same in every project; the issue types and the order are each project's.
 type GlobalCustomField {
   """Null while the field is active."""
   archivedAt: DateTime
+  """The forms linking it, in their draft or their published version."""
+  forms: [Form!]! @listSize(assumedSize: 20)
   """The help under the question."""
   helps: [LocalizedText!]! @listSize(assumedSize: 4)
   id: ID!
@@ -3358,6 +3374,12 @@ type Mutation {
   issue's `params.id` naming the group or field it is about.
   """
   saveFormDraft(id: ID!, input: SaveFormDraftInput!): Form!
+  """
+  Saves a `custom` question of the draft as a new global field and links the
+  question to it. Needs `organisation:manage`. The name and limit refusals are
+  those of `createGlobalCustomField`; the other issues are on `fields.<id>`.
+  """
+  saveFormQuestionAsGlobalField(id: ID!, name: String!, questionId: ID!, version: Int!): Form!
   """
   Sets the languages the form is read in, the main one among them (409
   `forms.errors.main-language`). 409 `forms.errors.language-has-texts` while the
