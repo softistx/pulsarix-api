@@ -14,8 +14,14 @@ import {
   questionBlocks,
   textBlocks,
 } from "./form-blocks.rules";
+import { gridRows, type PlacedCell } from "./form-grid.rules";
 import { type NoteBlocks, noteBlocks } from "./form-note-blocks.rules";
-import type { FormContent, FormSection } from "./form-template.rules";
+import { rowBlock } from "./form-row-blocks.rules";
+import type {
+  FormContent,
+  FormQuestion,
+  FormSection,
+} from "./form-template.rules";
 
 export interface FormLayout {
   pages: Mark[][];
@@ -41,6 +47,43 @@ interface Unit extends NoteBlocks {
   whole: boolean;
 }
 
+// A question on the whole width of the page.
+function alone(question: FormQuestion, measure: Measure): Unit {
+  return { ...questionBlocks(question, measure), leads: false, whole: true };
+}
+
+// A row of the grid is one block. One taller than a page, or a question that
+// has the row to itself, is set on the whole width.
+function rowUnits(
+  row: readonly (PlacedCell & { question: FormQuestion })[],
+  columns: number,
+  measure: Measure,
+): Unit[] {
+  const whole = () => row.map(({ question }) => alone(question, measure));
+  if (row.length === 1 && row[0]?.span === columns) return whole();
+  const block = rowBlock(row, columns, measure);
+  if (block.height > CONTENT_HEIGHT) return whole();
+  return [{ blocks: [block], head: 1, leads: false, whole: true }];
+}
+
+// The questions of a section as units, each with where its first one stands.
+function asked(section: FormSection, measure: Measure) {
+  const { questions, columns, notes = [] } = section;
+  if (!columns) {
+    return questions.map((one, at) => ({ at, units: [alone(one, measure)] }));
+  }
+  const cells = questions.flatMap((one) => (one.cell ? [one.cell] : []));
+  const breaks = new Set(notes.map((note) => note.after));
+  const grid = gridRows(cells, columns, breaks);
+  return grid.rows.map((placed) => {
+    const row = placed.flatMap((cell) => {
+      const question = questions[cell.at];
+      return question ? [{ ...cell, question }] : [];
+    });
+    return { at: row[0]?.at ?? 0, units: rowUnits(row, grid.columns, measure) };
+  });
+}
+
 function unitsOf(section: FormSection, measure: Measure): Unit[] {
   const blocks = headingBlocks(section, measure);
   const notes = section.notes ?? [];
@@ -48,13 +91,12 @@ function unitsOf(section: FormSection, measure: Measure): Unit[] {
     notes
       .filter((note) => note.after === after)
       .map((note) => ({ ...noteBlocks(note, measure), whole: false }));
-  const questions = section.questions.flatMap((question, i) => {
-    const made = questionBlocks(question, measure);
-    return [...placed(i), { ...made, leads: false, whole: true }];
-  });
   return [
     { blocks, head: 0, leads: true, whole: false },
-    ...questions,
+    ...asked(section, measure).flatMap(({ at, units }) => [
+      ...placed(at),
+      ...units,
+    ]),
     ...placed(section.questions.length),
   ];
 }
@@ -93,7 +135,7 @@ function signatureUnit({ signature }: FormContent, measure: Measure): Unit {
     ...questionBlocks(
       { label: "", help: "", marked: false, inputs: [signature] },
       measure,
-    ).blocks.filter((block) => block.field),
+    ).blocks.filter((block) => block.fields),
   ];
   return { blocks, head: blocks.length, leads: false, whole: false };
 }
@@ -113,22 +155,22 @@ function stacked(content: FormContent, measure: Measure): Block[] {
   ];
 }
 
-// A block's marks and field, moved down to `top` on its page.
+// A block's marks and fields, moved down to `top` on its page.
 function place(block: Block, top: number, page: number, into: FormLayout) {
   into.pages[page]?.push(
     ...block.marks.map((mark) => ({ ...mark, y: mark.y + top })),
   );
-  if (!block.field) return;
-  const { input, area } = block.field;
-  const { caption: _, ...field } = input;
-  into.fields.push({
-    ...field,
-    page,
-    x: area.x / PAGE_WIDTH,
-    y: (area.y + top) / PAGE_HEIGHT,
-    width: area.width / PAGE_WIDTH,
-    height: area.height / PAGE_HEIGHT,
-  });
+  for (const { input, area } of block.fields ?? []) {
+    const { caption: _, ...field } = input;
+    into.fields.push({
+      ...field,
+      page,
+      x: area.x / PAGE_WIDTH,
+      y: (area.y + top) / PAGE_HEIGHT,
+      width: area.width / PAGE_WIDTH,
+      height: area.height / PAGE_HEIGHT,
+    });
+  }
 }
 
 export function layoutForm(content: FormContent, measure: Measure) {

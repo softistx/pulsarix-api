@@ -57,7 +57,13 @@ interface Generated {
       sourceKey: string;
       pageCount: number;
       version: number;
-      fields: { id: string; kind: string; required: boolean }[];
+      fields: {
+        id: string;
+        kind: string;
+        required: boolean;
+        x: number;
+        y: number;
+      }[];
     };
     skipped: { questionId: string; reason: string }[];
     conditional: { questionId: string }[];
@@ -208,6 +214,30 @@ describe("createDocumentTemplateFromForm", () => {
         .getFields()
         .map((one) => one.getName()),
     ).toEqual(template.fields.map((one) => one.id));
+  });
+
+  test("sets a group of two columns side by side", async () => {
+    const form = await draft("Grid");
+    const [group] = definitionInput(custom("when", "date")).groups;
+    const { saveFormDraft } = await world.as.call<{ saveFormDraft: Form }>(
+      SAVE_FORM_DRAFT_MUTATION,
+      {
+        id: form.id,
+        input: {
+          version: form.version,
+          definition: {
+            title: en("Grid"),
+            groups: [{ ...group, columns: 2 }],
+          },
+        },
+      },
+    );
+    await world.as.call(PUBLISH_FORM_MUTATION, { id: saveFormDraft.id });
+    const made = await generate({ formId: saveFormDraft.id });
+    const fields = made.data?.createDocumentTemplateFromForm.template.fields;
+    const [title, when] = fields ?? [];
+    expect(when?.y).toBe(title?.y ?? -1);
+    expect(when?.x).toBeGreaterThan(title?.x ?? 1);
   });
 
   test("reads the published version, never the draft", async () => {

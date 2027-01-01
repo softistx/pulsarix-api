@@ -47,7 +47,8 @@ export interface Block {
   // The space above, dropped at the top of a page.
   gap: number;
   marks: Mark[];
-  field?: { input: FormInput; area: Area };
+  // Several on a row of the grid.
+  fields?: { input: FormInput; area: Area }[];
   // The room that must be left to start here, so what follows stays with it.
   need?: number;
 }
@@ -66,20 +67,29 @@ interface Style {
   tone?: Tone;
   gap: number;
   indent?: number;
+  frame?: Frame | undefined;
 }
+
+// The column a text or a box is set in.
+export interface Frame {
+  x: number;
+  width: number;
+}
+
+const PAGE_FRAME: Frame = { x: MARGIN, width: CONTENT_WIDTH };
 
 // One block per line; a paragraph of the text starts on its own line.
 export function textBlocks(
   text: string,
   measure: Measure,
-  { size, tone = "ink", gap, indent = 0 }: Style,
+  { size, tone = "ink", gap, indent = 0, frame = PAGE_FRAME }: Style,
 ): Block[] {
   if (!text) return [];
-  const width = CONTENT_WIDTH - indent;
+  const width = frame.width - indent;
   const lines = text
     .split("\n")
     .flatMap((line) => wrapped(line, width, (l) => measure(l, size)));
-  const x = MARGIN + indent;
+  const x = frame.x + indent;
   return lines.map((line, i) => ({
     height: size * 1.35,
     gap: i ? 0 : gap,
@@ -87,24 +97,26 @@ export function textBlocks(
   }));
 }
 
-function boxBlock(input: FormInput, gap: number): Block {
-  const [width, height] = BOXES[input.kind];
-  const area = { x: MARGIN, y: 0, width, height };
+function boxBlock(input: FormInput, gap: number, frame: Frame): Block {
+  const [widest, height] = BOXES[input.kind];
+  const width = Math.min(widest, frame.width);
+  const area = { x: frame.x, y: 0, width, height };
   return {
     height,
     gap,
     marks: [{ type: "box", ...area }],
-    field: { input, area },
+    fields: [{ input, area }],
   };
 }
 
 // A box to tick with its caption beside it.
-function optionBlock(input: FormInput, measure: Measure): Block {
-  const box = boxBlock(input, 6);
+function optionBlock(input: FormInput, measure: Measure, frame: Frame): Block {
+  const box = boxBlock(input, 6, frame);
   const lines = textBlocks(input.caption ?? "", measure, {
     size: 10.5,
     gap: 0,
     indent: 22,
+    frame,
   });
   let y = 0;
   for (const line of lines) {
@@ -123,20 +135,22 @@ export interface QuestionBlocks {
 export function questionBlocks(
   question: FormQuestion,
   measure: Measure,
+  frame: Frame = PAGE_FRAME,
 ): QuestionBlocks {
   const label = question.marked ? `${question.label} *` : question.label;
   const text = [
-    ...textBlocks(label, measure, { size: 10.5, gap: 16 }),
+    ...textBlocks(label, measure, { size: 10.5, gap: 16, frame }),
     ...textBlocks(question.help, measure, {
       size: 8.5,
       tone: "muted",
       gap: 1,
+      frame,
     }),
   ];
   const fields = question.inputs.map((input) =>
     input.kind === "checkbox"
-      ? optionBlock(input, measure)
-      : boxBlock(input, 4),
+      ? optionBlock(input, measure, frame)
+      : boxBlock(input, 4, frame),
   );
   return { blocks: [...text, ...fields], head: text.length + 1 };
 }

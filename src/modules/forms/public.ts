@@ -40,7 +40,7 @@ export {
   shownQuestions,
 } from "./rules/conditions.rules";
 export { aliasedMappings } from "./rules/former-ids.rules";
-export { effectiveSpan } from "./rules/grid.rules";
+export { effectiveSpan, isWide } from "./rules/grid.rules";
 export { linkedMappings } from "./rules/linked.rules";
 export {
   type MarkdownInline,
