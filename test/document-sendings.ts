@@ -32,7 +32,7 @@ const limits = {
 };
 
 export const sendingFields = `id templateId documentName versionNumber state
-  signers { name email language } declineReason sentAt expiresAt openedAt
+  signers { name email language } message declineReason sentAt expiresAt openedAt
   declinedAt cancelledAt remindedAt mailPending events { kind by }`;
 export const Send = `mutation($input: CreateDocumentSendingInput!) {
   createDocumentSending(input: $input) { ${sendingFields} } }`;
@@ -51,6 +51,7 @@ export interface SendingRow {
   documentName: string;
   versionNumber: number;
   state: string;
+  message: string | null;
   signers: { name: string; email: string; language: string }[];
   declineReason: string | null;
   sentAt: string;

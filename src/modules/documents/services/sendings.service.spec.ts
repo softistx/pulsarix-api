@@ -152,6 +152,35 @@ describe("documentSendings", () => {
   });
 });
 
+describe("the sender's message", () => {
+  test("is kept trimmed, and blank is none", async () => {
+    const templateId = await template(world);
+    const create = async (message: string) => {
+      const data = await world.as.call<{ createDocumentSending: SendingRow }>(
+        Send,
+        { input: { templateId, signers: [signer], message } },
+      );
+      return read(world, data.createDocumentSending.id);
+    };
+    expect((await create("  Hello,\r\nsee you. \n")).message).toBe(
+      "Hello,\nsee you.",
+    );
+    expect((await create(" \n ")).message).toBeNull();
+    expect((await send(world)).message).toBeNull();
+  });
+
+  test("is refused past 1000 characters", async () => {
+    const templateId = await template(world);
+    const result = await world.as.attempt(Send, {
+      input: { templateId, signers: [signer], message: "a".repeat(1001) },
+    });
+    expect(codeOf(result)).toBe("validation.errors.invalid-input");
+    expect(result.errors?.[0]?.extensions?.["fields"]).toEqual([
+      expect.objectContaining({ path: "message" }),
+    ]);
+  });
+});
+
 describe("remind, cancel and send again", () => {
   test("a reminder waits once, and keeps the earlier link", async () => {
     const sending = await send(world);

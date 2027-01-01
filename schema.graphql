@@ -1096,6 +1096,11 @@ Exactly one signer for now. Refusals: `documents.errors.not-found`,
 `archived`, `not-published`.
 """
 input CreateDocumentSendingInput {
+  """
+  Plain text for the signer, printed in the invitation e-mail (not in the
+  reminder); a link in it is not clickable there. Blank is none.
+  """
+  message: String @constraint(maxLength: 1000)
   signers: [DocumentSignerInput!]! @constraint(minItems: 1, maxItems: 1)
   templateId: ID!
 }
@@ -1510,6 +1515,8 @@ type DocumentSending {
   id: ID!
   """An e-mail waits to be sent, a signed copy included."""
   mailPending: Boolean!
+  """What the sender wrote to the signer in the invitation e-mail."""
+  message: String
   openedAt: DateTime
   """When the last reminder was asked for."""
   remindedAt: DateTime
@@ -1531,7 +1538,23 @@ type DocumentSendingConnection {
   nodes: [DocumentSending!]! @listSize(assumedSize: 50)
 }
 
+"""How many sendings are in each state, as the list filters them."""
+type DocumentSendingCounts {
+  cancelled: Int!
+  declined: Int!
+  expired: Int!
+  opened: Int!
+  sent: Int!
+  signed: Int!
+}
+
 input DocumentSendingFilter {
+  """
+  Words of the document's name or of the signer's name or e-mail: each inside
+  any of them, in any order, without regard to case or accents. The first four
+  count.
+  """
+  search: String @constraint(maxLength: 200)
   state: DocumentSendingState
   templateId: ID
 }
@@ -4295,6 +4318,8 @@ type Query {
   dashboard: Dashboard!
   """Needs `organisation:manage`. `documents.errors.sending-not-found`."""
   documentSending(id: ID!): DocumentSending!
+  """The list's sendings, counted by state. Needs `organisation:manage`."""
+  documentSendingCounts(search: String @constraint(maxLength: 200), templateId: ID): DocumentSendingCounts!
   """Newest first. Needs `organisation:manage`."""
   documentSendings(after: String, filter: DocumentSendingFilter, first: Int = 20 @constraint(min: 1, max: 100)): DocumentSendingConnection!
   """Needs `organisation:manage`. `documents.errors.not-found`."""

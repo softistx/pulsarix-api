@@ -3,6 +3,8 @@ import {
   endOf,
   isOpen,
   reminderThreshold,
+  sendingsMatch,
+  shapedMessage,
   shapedSigner,
   signerIssues,
   stateAt,
@@ -55,5 +57,25 @@ describe("sendings rules", () => {
       email: "alex@example.com",
       language: "fr",
     });
+  });
+});
+
+describe("shapedMessage", () => {
+  test("trims the text, and blank is none", () => {
+    expect(shapedMessage(" a\r\nb \n")).toBe("a\nb");
+    for (const message of ["  \n ", "", null, undefined]) {
+      expect(shapedMessage(message)).toBeNull();
+    }
+  });
+});
+
+describe("sendingsMatch", () => {
+  test("keeps the state's alternatives beside the searched words", () => {
+    const match = sendingsMatch(
+      { state: "expired", search: "ada" },
+      new Date("2026-03-01"),
+    );
+    expect(Object.keys(match).sort()).toEqual(["$and", "$or"]);
+    expect(sendingsMatch({ search: "  " }, new Date())).toEqual({});
   });
 });

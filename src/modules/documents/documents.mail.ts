@@ -1,5 +1,5 @@
 import type { Rendered } from "@softistx/mail";
-import { subjectName } from "../../core/shared/subject-name";
+import { bodyText, subjectName } from "../../core/shared/subject-name";
 import { say } from "../../i18n/say";
 import { escapeHtml } from "../../mail/escape";
 import type { CopyRecipient, MailKind } from "./models";
@@ -10,6 +10,8 @@ export interface SigningMail {
   organisationName: string;
   documentName: string;
   signerName: string;
+  // The sender's own words: printed in an invitation, not in a reminder.
+  message?: string | null | undefined;
   // The signing page, its token in the path.
   link: string;
   expiresAt: Date;
@@ -17,7 +19,8 @@ export interface SigningMail {
 
 // The e-mail that carries a signer's link, in the signer's language. The names
 // the team typed are kept on one line and never turned into links: the person
-// who receives it is outside the organisation.
+// who receives it is outside the organisation. The same goes for the sender's
+// message, set apart from our own lines.
 export function signingMail(mail: SigningMail): Rendered {
   const values = {
     organisation: subjectName(mail.organisationName),
@@ -32,11 +35,21 @@ export function signingMail(mail: SigningMail): Rendered {
   const before = [t("hello"), t(mail.kind)];
   const after = [t("expires"), t("ignore")];
   const paragraph = (line: string) => `<p>${escapeHtml(line)}</p>`;
+  const message =
+    mail.kind === "invitation" && mail.message ? bodyText(mail.message) : null;
+  const quoted = (text: string) =>
+    `<blockquote>${escapeHtml(text).replaceAll("\n", "<br>")}</blockquote>`;
   return {
     subject: t(`subject.${mail.kind}`),
-    text: [...before, `${t("action")}: ${mail.link}`, ...after].join("\n\n"),
+    text: [
+      ...before,
+      ...(message ? [message] : []),
+      `${t("action")}: ${mail.link}`,
+      ...after,
+    ].join("\n\n"),
     html: [
       ...before.map(paragraph),
+      ...(message ? [quoted(message)] : []),
       `<p><a href="${escapeHtml(mail.link)}">${escapeHtml(t("action"))}</a></p>`,
       ...after.map(paragraph),
     ].join("\n"),

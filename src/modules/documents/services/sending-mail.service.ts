@@ -62,6 +62,7 @@ export async function sendSigningMail(
         organisationName: organisation.name,
         documentName: sending.documentName,
         signerName: signer.name,
+        message: sending.message,
         link: `${deps.uiOrigin}/s/${token}`,
         expiresAt: sending.expiresAt,
       }),
