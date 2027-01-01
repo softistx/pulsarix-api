@@ -2,7 +2,7 @@ import { publicSigningTypeDefs } from "./public-signing.typedefs";
 // The form a widget key shows, on /public/graphql (appended to
 // graphql/public.typedefs.ts). Texts are resolved to one string: the language
 // asked, else the form's main language. The list sizes are the real ones: at
-// most 8 groups and 30 fields a form.
+// most 8 groups and 30 fields a form, 5 choices a field as in forms.graphqls.
 
 import { publicTypeDefs } from "./public.typedefs";
 import { publicAnswerTypeDefs } from "./public-answers.typedefs";
@@ -167,7 +167,7 @@ export const publicFormTypeDefs = /* GraphQL */ `
     label: String!
     help: String
     "What a choice field offers (\`type\`, \`impact\`, a custom choice); empty otherwise."
-    choices: [PublicFormChoice!]! @listSize(assumedSize: 10)
+    choices: [PublicFormChoice!]! @listSize(assumedSize: 5)
   }
 
   type PublicFormChoice {

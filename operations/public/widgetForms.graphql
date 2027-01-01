@@ -14,6 +14,8 @@ query widgetForms($publicKey: String!) {
         id
         title
         help
+        columns
+        order
         condition {
           match
           rules {
@@ -31,6 +33,8 @@ query widgetForms($publicKey: String!) {
           hidden
           multiline
           width
+          span
+          newLine
           code
           condition {
             match
@@ -49,6 +53,20 @@ query widgetForms($publicKey: String!) {
             code
             label
             colour
+          }
+        }
+        blocks {
+          id
+          kind
+          tone
+          text
+          condition {
+            match
+            rules {
+              question
+              operator
+              values
+            }
           }
         }
       }

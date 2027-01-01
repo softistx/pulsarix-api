@@ -12,6 +12,8 @@ query publicFormLink($key: String!) {
         id
         title
         help
+        columns
+        order
         condition {
           match
           rules {
@@ -29,6 +31,8 @@ query publicFormLink($key: String!) {
           hidden
           multiline
           width
+          span
+          newLine
           code
           condition {
             match
@@ -47,6 +51,20 @@ query publicFormLink($key: String!) {
             code
             label
             colour
+          }
+        }
+        blocks {
+          id
+          kind
+          tone
+          text
+          condition {
+            match
+            rules {
+              question
+              operator
+              values
+            }
           }
         }
       }
