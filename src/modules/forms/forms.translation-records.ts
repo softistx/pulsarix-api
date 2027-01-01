@@ -23,7 +23,8 @@ export async function keepEntries(
 // Every write of a draft goes through here, so that the records kept beside it
 // follow: the languages it names, what each person's text was written against,
 // and the automatic texts that still have a place. `restored` are automatic
-// texts to put back, `changes` what else the form takes.
+// texts to put back, `changes` what else the form takes. A `silent` write is
+// not an author's: the form's version does not move.
 export async function writeDraft(
   tx: FormsMongo,
   form: FormDocument,
@@ -32,6 +33,7 @@ export async function writeDraft(
   changes: Partial<
     Pick<FormDocument, "publishedVersionId" | "publishedAt">
   > = {},
+  silent = false,
 ) {
   const languages = [...new Set([...form.languages, ...languagesNamed(draft)])];
   const humanSources = humanSourcesAfter(form, draft);
@@ -48,10 +50,9 @@ export async function writeDraft(
       draft,
     }),
   );
-  return tx.db.forms.update(form._id, {
-    ...changes,
-    draft,
-    languages,
-    humanSources,
-  });
+  return tx.db.forms.update(
+    form._id,
+    { ...changes, draft, languages, humanSources },
+    { audit: !silent },
+  );
 }

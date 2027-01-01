@@ -2,6 +2,7 @@
 
 export { holdingPublishedForms } from "./forms.assignment";
 export { formNotLinked } from "./forms.errors";
+export { refreshingForms } from "./forms.linked";
 export { writingLinks } from "./forms.lock";
 export {
   activeLink,
@@ -39,6 +40,7 @@ export {
   shownQuestions,
 } from "./rules/conditions.rules";
 export { effectiveSpan } from "./rules/grid.rules";
+export { linkedMappings } from "./rules/linked.rules";
 export {
   type MarkdownInline,
   type MarkdownNode,

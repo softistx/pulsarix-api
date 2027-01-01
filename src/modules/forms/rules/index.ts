@@ -6,6 +6,7 @@ export * from "./conditions.rules";
 export * from "./draft.rules";
 export * from "./grid.rules";
 export * from "./grid-conversion.rules";
+export * from "./linked.rules";
 export * from "./links.rules";
 export * from "./markdown.rules";
 export * from "./paths.rules";

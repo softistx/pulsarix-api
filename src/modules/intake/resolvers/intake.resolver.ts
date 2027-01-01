@@ -2,6 +2,7 @@ import type { Resolvers } from "@/generated/graphql/resolvers";
 import { env } from "../../../config/env";
 import { requirePermission } from "../../../core/access";
 import { dataLoaders } from "../../data-loaders";
+import { linkedMappings } from "../../forms/public";
 import { serverTicketSecret } from "../intake.secret";
 import { suggestionsOf } from "../rules/suggestions.rules";
 import {
@@ -150,15 +151,21 @@ export const intakeResolvers: Resolvers = {
       await requirePermission(ctx, "issue:write");
       if (!report.form) return [];
       const { forms, fields } = dataLoaders(ctx);
-      const { formId, answers } = report.form;
+      const { formId, versionId, answers } = report.form;
       const projectId = report.projectId.toHexString();
-      const [links, own] = await Promise.all([
+      const [links, own, version] = await Promise.all([
         forms.everyLinkByProject.load(projectId),
         fields.byProject.load(projectId),
+        forms.version.load(String(versionId)),
       ]);
       // An unlinked form still prefills from the requests it brought.
       const link = links.find((one) => one.formId.toHexString() === formId);
-      return link ? suggestionsOf(answers, link.mappings, own) : [];
+      const explicit = link?.mappings ?? [];
+      // The questions linked in the version sent fill their field by themselves.
+      const linked = version
+        ? linkedMappings(version.definition, explicit)
+        : [];
+      return suggestionsOf(answers, [...explicit, ...linked], own);
     },
     pendingFiles: (report, _, ctx) =>
       dataLoaders(ctx).intake.pending.load(report._id.toHexString()),

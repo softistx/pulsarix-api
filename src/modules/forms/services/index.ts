@@ -1,4 +1,5 @@
 export * from "./forms.service";
+export * from "./linked.service";
 export * from "./links.service";
 export * from "./publication.service";
 export * from "./translation-job.service";

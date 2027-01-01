@@ -1,5 +1,6 @@
 import type { Resolvers } from "@/generated/graphql/resolvers";
 import { dataLoaders } from "../data-loaders";
+import type { GlobalFieldChangedFor } from "./fields.port";
 import {
   choosers,
   globals,
@@ -10,20 +11,23 @@ import {
 import { listed } from "./fields.rules";
 import { shownOptions } from "./fields.utils";
 
-export const fieldsResolvers: Resolvers = {
+export const fieldsResolvers = (changed: GlobalFieldChangedFor): Resolvers => ({
   Query: {
     globalCustomFields: async (_, { includeArchived }, ctx) =>
-      listed(await (await choosers(ctx)).list(), includeArchived ?? false),
+      listed(
+        await (await choosers(ctx, changed)).list(),
+        includeArchived ?? false,
+      ),
   },
   Mutation: {
     createGlobalCustomField: async (_, { input }, ctx) =>
-      (await globals(ctx)).create(input),
+      (await globals(ctx, changed)).create(input),
     updateGlobalCustomField: async (_, { id, input }, ctx) =>
-      (await globals(ctx)).update(id, input),
+      (await globals(ctx, changed)).update(id, input),
     archiveGlobalCustomField: async (_, { id }, ctx) =>
-      (await globals(ctx)).setArchived(id, true),
+      (await globals(ctx, changed)).setArchived(id, true),
     unarchiveGlobalCustomField: async (_, { id }, ctx) =>
-      (await globals(ctx)).setArchived(id, false),
+      (await globals(ctx, changed)).setArchived(id, false),
     useGlobalCustomField: async (_, { fieldId, projectId, types }, ctx) =>
       (await uses(ctx)).use(fieldId, projectId, types ?? []),
     setGlobalCustomFieldTypes: async (_, { fieldId, projectId, types }, ctx) =>
@@ -63,4 +67,4 @@ export const fieldsResolvers: Resolvers = {
     projects: (field, _, ctx) =>
       dataLoaders(ctx).fields.usingProjects.load(field.id),
   },
-};
+});
