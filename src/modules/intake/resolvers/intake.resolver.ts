@@ -60,6 +60,10 @@ export const intakeResolvers: Resolvers = {
       (await reportsOf(ctx)).accept(id, projectId),
     declineClientReport: async (_, { id, reason, projectId }, ctx) =>
       (await reportsOf(ctx)).decline(id, reason, projectId),
+    declineClientReports: async (_, args, ctx) =>
+      (await reportsOf(ctx)).declineMany(args),
+    undoClientReportDecision: async (_, { id, projectId }, ctx) =>
+      (await reportsOf(ctx)).undo(id, projectId),
     createIssuesFromClientReport: async (_, { id, issues, projectId }, ctx) =>
       (await reportsOf(ctx)).createIssues(id, issues, projectId),
     unlinkClientReport: async (_, { id, issueId, projectId }, ctx) =>

@@ -54,6 +54,10 @@ export const reportNotFound = () =>
 export const reportDecided = () =>
   fail("intake.errors.report-decided", { status: 409 });
 
+// 409: the decision can no longer be taken back.
+export const undoUnavailable = () =>
+  fail("intake.errors.undo-unavailable", { status: 409 });
+
 // 409: the report is already linked to that issue.
 export const linkExists = () =>
   fail("intake.errors.link-exists", { status: 409 });

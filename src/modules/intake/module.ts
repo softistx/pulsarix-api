@@ -106,6 +106,7 @@ export const intakeModule = defineModule({
     "key-not-found",
     "not-found",
     "report-decided",
+    "undo-unavailable",
     "link-exists",
     "last-link",
     "issue-other-project",

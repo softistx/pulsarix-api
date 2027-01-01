@@ -30,6 +30,7 @@ const PROJECT_WRITES = [
   "rotateWidgetKey",
   "setFormPublicLink",
   "startSprint",
+  "undoClientReportDecision",
   "unlinkClientReport",
   "unwatchIssue",
   "updateIssue",

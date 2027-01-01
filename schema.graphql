@@ -822,6 +822,8 @@ type ClientReportCounts {
   closed: Int!
   declined: Int!
   new: Int!
+  """New requests and those the reporter waits on, each counted once."""
+  toHandle: Int!
   total: Int!
 }
 
@@ -928,8 +930,12 @@ input ClientReportFilter {
   """
   formIds: [ID!] @constraint(maxItems: 50)
   states: [ClientReportState!]
-  """Words of the title or the description."""
+  """Words of the title, the description or the reporter's name."""
   text: String @constraint(maxLength: 200)
+  """
+  True: only what waits for the team, a reporter's reply or a new request.
+  """
+  toHandle: Boolean
   types: [ClientReportType!]
 }
 
@@ -984,6 +990,19 @@ type ClientReportMessageEvent {
 type ClientReportMetadata {
   key: String!
   value: String!
+}
+
+"""How `clientReports` orders the requests."""
+enum ClientReportSort {
+  """
+  Requests the reporter waits on and new ones first, each group newest first.
+  """
+  newest
+  """
+  The oldest first, in one list. With `filter.toHandle`, the requests the
+  reporter waits on come first, then the others, each oldest first.
+  """
+  oldest
 }
 
 enum ClientReportState {
@@ -3090,6 +3109,14 @@ type Mutation {
   """
   declineClientReport(id: ID!, projectId: ID!, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
   """
+  Declines up to 100 new requests with one reason, which each reporter reads.
+  All or nothing: a refused id is `validation.errors.invalid-input` on
+  `ids.<i>` (unknown, accepted or closed, archived project) and nothing is
+  declined. The ids may be of several projects, so it takes no `projectId`. Already declined ones
+  are left as they are. Answers the ids declined now. Needs `issue:write`.
+  """
+  declineClientReports(ids: [ID!]! @constraint(maxItems: 100), reason: String! @constraint(minLength: 1, maxLength: 1000)): [ID!]!
+  """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
   `attachments.errors.not-found`. The `projectId` is the project the
@@ -3599,6 +3626,16 @@ type Mutation {
   unarchiveGlobalCustomField(id: ID!): GlobalCustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
+  """
+  Takes back a decline, or an acceptance without an issue, made less than 5
+  minutes ago: the request is new again. The reporter's e-mail waits 10 minutes
+  after a decision, so none is sent; their widget showed the decision
+  meanwhile. A new request is answered as it is. Needs `issue:write`. 409
+  `intake.errors.undo-unavailable` (too late, already mailed, linked to issues,
+  closed or resolved by the reporter), 409 `intake.errors.wrong-project`, 409
+  `issues.errors.project-archived`.
+  """
+  undoClientReportDecision(id: ID!, projectId: ID!): ClientReport!
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
@@ -4365,7 +4402,7 @@ type Query {
   again from the first page. Needs
   `issue:write` (those who triage). 404 `projects.errors.not-found`.
   """
-  clientReports(after: String, filter: ClientReportFilter, first: Int = 50, projectId: ID, state: ClientReportState @deprecated(reason: "Use filter.states.")): ClientReportConnection!
+  clientReports(after: String, filter: ClientReportFilter, first: Int = 50, projectId: ID, sort: ClientReportSort = newest, state: ClientReportState @deprecated(reason: "Use filter.states.")): ClientReportConnection!
   """
   The comments of an issue, oldest first, paged by cursor (`first` 1 to 100,
   default 50), with the messages of the issue's client reports merged in as
