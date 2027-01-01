@@ -3,7 +3,16 @@ import type { FormDefinition, FormField } from "../../forms/public";
 import { formContent, printedTexts } from "./form-template.rules";
 import { MAX_LABEL } from "./templates.rules";
 
-const words = { language: "fr", mainLanguage: "en", signature: "Signature" };
+const words = {
+  language: "fr",
+  mainLanguage: "en",
+  signature: "Signature",
+  callouts: {
+    info: "Information",
+    warning: "Attention",
+    important: "Important",
+  },
+};
 
 const texts = (en: string, fr?: string) => [
   { language: "en", label: en },
@@ -58,22 +67,24 @@ const inputsOf = (one: FormField) =>
   content(one).sections[0]?.questions[0]?.inputs ?? [];
 
 describe("formContent", () => {
-  test("ignores blocks, and drops a section holding only blocks", () => {
+  test("keeps a section holding only blocks, and drops an empty one", () => {
     const given = definition(field("q"));
     const [group] = given.groups;
     const note = {
       id: "note",
       kind: "text" as const,
       tone: null,
-      texts: texts("Read this"),
+      texts: texts("Read this", "À lire"),
       condition: null,
     };
-    const blocks = { blocks: [note], order: ["note"] };
     given.groups = [
-      { ...group, ...blocks, order: ["note", "q"] },
-      { ...group, ...blocks, id: "only", fields: [] },
+      { ...group, id: "only", fields: [], blocks: [note], order: ["note"] },
+      { ...group, id: "empty", fields: [] },
     ] as FormDefinition["groups"];
-    expect(formContent(given, words)).toEqual(content(field("q")));
+    const made = formContent(given, words);
+    expect(made.sections).toHaveLength(1);
+    expect(made.sections[0]?.notes).toMatchObject([{ kind: "text" }]);
+    expect(printedTexts(made)).toContain("À lire");
   });
 
   test("maps each source and kind to its field", () => {

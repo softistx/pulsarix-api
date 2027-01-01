@@ -2,6 +2,13 @@
 // each question, the document fields that take its answer.
 import type { FormDefinition, FormGroup } from "../../forms/public";
 import type { FieldKind } from "../models";
+import {
+  type BlockName,
+  type CalloutTone,
+  type FormNote,
+  notesOf,
+  noteTexts,
+} from "./form-notes.rules";
 import { cut, optionsOf, type Shape, said, shapeOf } from "./form-shapes.rules";
 
 export type SkipReason =
@@ -29,6 +36,8 @@ export interface FormSection {
   title: string;
   help: string;
   questions: FormQuestion[];
+  // The form's blocks, in order, each placed among the questions.
+  notes?: FormNote[];
 }
 
 interface QuestionName {
@@ -43,6 +52,7 @@ export interface FormContent {
   signature: FormInput;
   skipped: (QuestionName & { reason: SkipReason })[];
   conditional: QuestionName[];
+  conditionalBlocks: BlockName[];
 }
 
 export interface FormWords {
@@ -50,6 +60,8 @@ export interface FormWords {
   mainLanguage: string;
   // The signature field's label.
   signature: string;
+  // The word printed on a callout of each tone.
+  callouts: Record<CalloutTone, string>;
 }
 
 // An id no other field of the document has.
@@ -88,12 +100,15 @@ function inputsOf(
   }));
 }
 
+type Left = Pick<FormContent, "skipped" | "conditional" | "conditionalBlocks">;
+
 function sectionOf(
   group: FormGroup,
   words: FormWords,
   taken: Set<string>,
-  content: Pick<FormContent, "skipped" | "conditional">,
+  content: Left,
 ): FormSection {
+  const printed = new Set<string>();
   const questions = group.fields.flatMap((field): FormQuestion[] => {
     const label = said(field.labels, words) || field.code || field.id;
     const name = { questionId: field.id, label };
@@ -107,6 +122,7 @@ function sectionOf(
       (one) => (one.condition?.rules.length ?? 0) > 0,
     );
     if (conditional) content.conditional.push(name);
+    printed.add(field.id);
     const required = field.required && !conditional;
     const asked = { id: field.id, label, required, options };
     const inputs = inputsOf(shape, asked, taken);
@@ -114,7 +130,10 @@ function sectionOf(
     return [{ label, help, marked: required, inputs }];
   });
   const title = said(group.title, words);
-  return { title, help: said(group.help, words), questions };
+  const { notes, conditional } = notesOf(group, words, printed);
+  content.conditionalBlocks.push(...conditional);
+  const section = { title, help: said(group.help, words), questions };
+  return notes.length > 0 ? { ...section, notes } : section;
 }
 
 export function formContent(
@@ -122,13 +141,14 @@ export function formContent(
   words: FormWords,
 ): FormContent {
   const taken = new Set<string>();
-  const left: Pick<FormContent, "skipped" | "conditional"> = {
+  const left: Left = {
     skipped: [],
     conditional: [],
+    conditionalBlocks: [],
   };
   const sections = definition.groups
     .map((group) => sectionOf(group, words, taken, left))
-    .filter((section) => section.questions.length > 0);
+    .filter((section) => section.questions.length > 0 || section.notes);
   return {
     title: said(definition.title, words),
     intro: said(definition.intro, words),
@@ -152,6 +172,7 @@ export const printedTexts = (content: FormContent): string[] => [
   ...content.sections.flatMap((section) => [
     section.title,
     section.help,
+    ...(section.notes ?? []).flatMap(noteTexts),
     ...section.questions.flatMap((question) => [
       question.label,
       question.help,

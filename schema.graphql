@@ -1112,6 +1112,11 @@ input CreateDocumentTemplateFromFormInput {
 
 type CreateDocumentTemplateFromFormPayload {
   conditional: [DocumentFromFormConditional!]! @listSize(assumedSize: 5)
+  """
+  The conditional blocks printed, in the form's order: 20 at most, as a form
+  holds. A separator is never listed.
+  """
+  conditionalBlocks: [DocumentFromFormConditionalBlock!]! @listSize(assumedSize: 5)
   """The questions left out, in the form's order."""
   skipped: [DocumentFromFormSkipped!]! @listSize(assumedSize: 5)
   template: DocumentTemplate!
@@ -1440,6 +1445,16 @@ the document, and not required.
 type DocumentFromFormConditional {
   label: String!
   questionId: String!
+}
+
+"""
+A block of the form (text, heading or callout) shown on some answers only, by
+its own condition or its group's. A PDF cannot hide it: it is printed.
+"""
+type DocumentFromFormConditionalBlock {
+  blockId: String!
+  """The start of its text as printed: 200 characters at most."""
+  text: String!
 }
 
 """Why a question of the form has no field in the document."""
@@ -2854,9 +2869,10 @@ type Mutation {
   createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
   """
   Writes a PDF from a published form and makes it a template with its fields
-  and one signature. Needs `organisation:manage`. `forms.errors.not-found`,
-  `archived`, `not-published`; `documents.errors.too-many`,
-  `too-many-fields`, `too-many-pages`, `unsupported-characters`.
+  and one signature; the form's blocks are printed where they stand. Needs
+  `organisation:manage`. `forms.errors.not-found`, `archived`,
+  `not-published`; `documents.errors.too-many`, `too-many-fields`,
+  `too-many-pages`, `unsupported-characters`.
   """
   createDocumentTemplateFromForm(input: CreateDocumentTemplateFromFormInput!): CreateDocumentTemplateFromFormPayload!
   """

@@ -70,7 +70,8 @@ export class DocumentsService {
     if (count >= MAX_TEMPLATES) throw tooManyTemplates();
     const form = await publishedForm(forms, input.formId);
     const document = await generatedDocument(form, input);
-    const { bytes, fields, name, skipped, conditional } = document;
+    const { bytes, fields, name, skipped, conditional, conditionalBlocks } =
+      document;
     const sourceKey = await writeFile(this.organisationId, bytes);
     try {
       const { pageCount } = await importedFile(this.organisationId, sourceKey);
@@ -80,7 +81,7 @@ export class DocumentsService {
         pageCount,
         fields,
       });
-      return { template, skipped, conditional };
+      return { template, skipped, conditional, conditionalBlocks };
     } catch (error) {
       await removeFile(this.organisationId, sourceKey);
       throw error;
