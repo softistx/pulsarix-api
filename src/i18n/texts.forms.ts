@@ -32,7 +32,11 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "This condition names a question or option it cannot use. Fix it first.",
     "forms.errors.condition-operator":
       "This comparison does not fit that question.",
+    "forms.errors.condition-block": "A condition cannot read a block.",
     "forms.errors.code-reserved": "This code is reserved.",
+    "forms.errors.linked-not-found": "This global field does not exist.",
+    "forms.errors.linked-person": "A person field cannot be in a form.",
+    "forms.errors.linked-archived": "This global field is archived.",
     "forms.errors.main-language": "The form's main language cannot be removed.",
     "forms.errors.language-has-texts":
       "The form has texts written in {language}. Remove them first.",
@@ -75,7 +79,13 @@ export const formsTexts: Record<"en" | "fr", Record<string, string>> = {
       "Cette condition vise une question ou une option inutilisable. Corrigez-la d'abord.",
     "forms.errors.condition-operator":
       "Cette comparaison ne convient pas à cette question.",
+    "forms.errors.condition-block":
+      "Une condition ne peut pas porter sur un bloc.",
     "forms.errors.code-reserved": "Ce code est réservé.",
+    "forms.errors.linked-not-found": "Ce champ global n'existe pas.",
+    "forms.errors.linked-person":
+      "Un champ de type personne ne peut pas figurer dans un formulaire.",
+    "forms.errors.linked-archived": "Ce champ global est archivé.",
     "forms.errors.main-language":
       "La langue principale du formulaire ne peut pas être retirée.",
     "forms.errors.language-has-texts":

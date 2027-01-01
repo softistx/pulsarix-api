@@ -3,7 +3,16 @@ import type { FormDefinition, FormField } from "../../forms/public";
 import { formContent, printedTexts } from "./form-template.rules";
 import { MAX_LABEL } from "./templates.rules";
 
-const words = { language: "fr", mainLanguage: "en", signature: "Signature" };
+const words = {
+  language: "fr",
+  mainLanguage: "en",
+  signature: "Signature",
+  callouts: {
+    info: "Information",
+    warning: "Attention",
+    important: "Important",
+  },
+};
 
 const texts = (en: string, fr?: string) => [
   { language: "en", label: en },
@@ -22,6 +31,8 @@ const field = (id: string, more: Partial<FormField> = {}): FormField => ({
   hidden: false,
   multiline: false,
   width: "auto",
+  span: null,
+  newLine: false,
   condition: null,
   hostKey: null,
   choices: [],
@@ -37,7 +48,15 @@ const definition = (...fields: FormField[]): FormDefinition => ({
   intro: [],
   thanks: [],
   groups: [
-    { id: "g", title: texts("You", "Vous"), help: [], condition: null, fields },
+    {
+      id: "g",
+      title: texts("You", "Vous"),
+      help: [],
+      condition: null,
+      columns: null,
+      mixedWidths: false,
+      fields,
+    },
   ],
 });
 
@@ -48,6 +67,26 @@ const inputsOf = (one: FormField) =>
   content(one).sections[0]?.questions[0]?.inputs ?? [];
 
 describe("formContent", () => {
+  test("keeps a section holding only blocks, and drops an empty one", () => {
+    const given = definition(field("q"));
+    const [group] = given.groups;
+    const note = {
+      id: "note",
+      kind: "text" as const,
+      tone: null,
+      texts: texts("Read this", "À lire"),
+      condition: null,
+    };
+    given.groups = [
+      { ...group, id: "only", fields: [], blocks: [note], order: ["note"] },
+      { ...group, id: "empty", fields: [] },
+    ] as FormDefinition["groups"];
+    const made = formContent(given, words);
+    expect(made.sections).toHaveLength(1);
+    expect(made.sections[0]?.notes).toMatchObject([{ kind: "text" }]);
+    expect(printedTexts(made)).toContain("À lire");
+  });
+
   test("maps each source and kind to its field", () => {
     const cases: [Partial<FormField>, string][] = [
       [{ source: "title", kind: null }, "text"],

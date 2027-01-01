@@ -1,4 +1,5 @@
 import type { FormChoice, FormDefinition, LocalizedText } from "../models";
+import { blocksOf } from "./blocks.rules";
 
 // Where each list of texts sits, by item ids and never by position, so that a
 // key survives a reorder: `title`, `groups[#g1].fields[#f2].labels`.
@@ -32,6 +33,10 @@ export const textSlots = (definition: FormDefinition): TextSlot[] => [
           ...choiceSlots(field.optionLabels, `${of}.optionLabels`),
         ];
       }),
+      ...blocksOf(group).map(({ id, texts }) => ({
+        path: `${at}.blocks[#${id}].texts`,
+        texts,
+      })),
     ];
   }),
 ];

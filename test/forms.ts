@@ -6,6 +6,7 @@ const DEFINITION = `{
   title ${TEXTS} intro ${TEXTS} thanks ${TEXTS}
   groups {
     id title ${TEXTS} types
+    order blocks { id kind tone texts ${TEXTS} }
     fields {
       id source kind options { id label colour } labels ${TEXTS} types
       required hidden hostKey
@@ -76,7 +77,12 @@ export interface Field {
 
 export interface Definition {
   title: Text[];
-  groups: { id: string; fields: Field[] }[];
+  groups: {
+    id: string;
+    order: string[];
+    blocks: { id: string; kind: string; tone: string | null; texts: Text[] }[];
+    fields: Field[];
+  }[];
 }
 
 export interface Translation {

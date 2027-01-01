@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import type { FormField } from "../../forms/public";
 import { optionsOf, said, shapeOf } from "./form-shapes.rules";
 
-const words = { language: "fr", mainLanguage: "en", signature: "Signature" };
+const words = {
+  language: "fr",
+  mainLanguage: "en",
+  signature: "Signature",
+  callouts: { info: "Info", warning: "Attention", important: "Important" },
+};
 
 const field = (more: Partial<FormField>) =>
   ({

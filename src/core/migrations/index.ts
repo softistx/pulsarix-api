@@ -9,6 +9,7 @@ import { organisationForms } from "./2026-12-25-organisation-forms.migration";
 import { formCodesConditions } from "./2026-12-26-form-codes-conditions.migration";
 import { formFieldWidths } from "./2026-12-26-form-field-widths.migration";
 import { searchKeys } from "./2026-12-30-search-keys.migration";
+import { formGrid } from "./2026-12-31-form-grid.migration";
 
 // The data migrations, in EXECUTION order: the only list `provision` and `migrateAtBoot`
 // read: run on every organisation database and recorded
@@ -28,4 +29,5 @@ export const migrations = [
   formFieldWidths,
   formCodesConditions,
   searchKeys,
+  formGrid,
 ];

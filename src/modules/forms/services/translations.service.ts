@@ -17,6 +17,7 @@ import {
 } from "../forms.translation-records";
 import type { FormDocument, FormLanguage } from "../models";
 import {
+  isFieldText,
   languagesNamed,
   MAX_LANGUAGES,
   over,
@@ -63,7 +64,9 @@ export class TranslationsService {
       const entry = (await entriesOf(tx, form._id)).find(
         (e) => e.path === path && e.language === language,
       );
-      if (!slot || !entry?.proposal) throw formNoProposal();
+      if (!slot || !entry?.proposal || isFieldText(draft, path)) {
+        throw formNoProposal();
+      }
       // The person may have removed their text since the proposal was made.
       const text = slot.texts.find((t) => t.language === language);
       if (text) text.label = entry.proposal.text;

@@ -63,6 +63,10 @@ export const formsModule = defineModule({
     "invalid-mapping",
     "condition-broken",
     "condition-operator",
+    "condition-block",
     "code-reserved",
+    "linked-not-found",
+    "linked-person",
+    "linked-archived",
   ]),
 });

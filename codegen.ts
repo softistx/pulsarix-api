@@ -43,11 +43,14 @@ const config: CodegenConfig = {
           Label: "@/modules/projects/projects.model#LabelDocument",
           IssueTemplate:
             "@/modules/projects/projects.model#IssueTemplateDocument",
-          CustomField: "@/modules/fields/fields.model#CustomFieldDocument",
+          CustomField: "@/modules/fields/fields.model#ProjectField",
+          GlobalCustomField:
+            "@/modules/fields/fields.model#CustomFieldDocument",
           Form: "@/modules/forms/models#FormDocument",
           FormVersion: "@/modules/forms/models#FormVersionDocument",
           FormTranslation:
             "@/modules/forms/rules/translations.rules#Translation",
+          FormBlock: "@/modules/forms/models#FormBlockDocument",
           FormDefinition: "@/modules/forms/models#FormDefinitionDocument",
           FormGroup: "@/modules/forms/models#FormGroupDocument",
           FormField: "@/modules/forms/models#FormFieldDocument",

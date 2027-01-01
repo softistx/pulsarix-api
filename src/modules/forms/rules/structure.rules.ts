@@ -5,7 +5,9 @@ import type {
   FormGroup,
   LocalizedText,
 } from "../models";
+import { blockSetIssues, blocksOf, MAX_BLOCKS } from "./blocks.rules";
 import { codeIssues } from "./codes.rules";
+import { gridIssues } from "./grid.rules";
 
 // What every saved draft must respect. A draft may be incomplete: the texts
 // and the custom questions are checked at publication (publication.rules.ts).
@@ -13,9 +15,9 @@ import { codeIssues } from "./codes.rules";
 export const MAX_GROUPS = 8;
 export const MAX_FIELDS_PER_FORM = 30;
 export const MAX_LANGUAGES = 10;
-const LABEL = 200;
-const LONG = 1000;
-const SHORT = 100;
+export const LABEL = 200;
+export const LONG = 1000;
+export const SHORT = 100;
 const ID = /^[A-Za-z0-9_-]{1,50}$/;
 const HOST_KEY = /^[A-Za-z][A-Za-z0-9_-]{0,49}$/;
 
@@ -137,6 +139,7 @@ function groupIssues(group: FormGroup): FieldIssue[] {
       : [issue(`${at}.id`, "validation.errors.invalid", group.id)]),
     ...long(group.title, LABEL, `${at}.title`, group.id),
     ...long(group.help, LONG, `${at}.help`, group.id),
+    ...gridIssues(group),
     ...group.fields.flatMap((field) => fieldIssues(field, group)),
   ];
 }
@@ -156,6 +159,7 @@ function setIssues(fields: FormField[]): FieldIssue[] {
     ...twice((f) => f.id, "id"),
     ...twice((f) => (f.source === "custom" ? null : f.source), "source"),
     ...twice((f) => f.hostKey, "hostKey"),
+    ...twice((f) => f.customFieldId ?? null, "customFieldId"),
     ...(fields.some((f) => f.source === "title")
       ? []
       : [issue("groups", "forms.errors.title-field")]),
@@ -188,6 +192,8 @@ export function structureIssues(definition: FormDefinition): FieldIssue[] {
     ),
     ...groups.flatMap(groupIssues),
     ...setIssues(fields),
+    ...over("blocks", groups.flatMap(blocksOf).length, MAX_BLOCKS),
+    ...blockSetIssues(groups, ID),
     ...codeIssues(definition),
   ];
 }

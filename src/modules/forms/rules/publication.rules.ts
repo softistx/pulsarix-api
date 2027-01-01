@@ -7,6 +7,7 @@ import type {
   FormLanguage,
   LocalizedText,
 } from "../models";
+import { blocksOf } from "./blocks.rules";
 import { brokenConditionIssues } from "./condition-checks.rules";
 
 // What a draft must respect to be published, beside the structural rules: the
@@ -47,6 +48,11 @@ function groupProblems(group: FormGroup, main: FormLanguage, missing: Missing) {
     }
   }
   for (const field of group.fields) fieldProblems(field, main, missing);
+  for (const { id, kind, texts } of blocksOf(group)) {
+    if (kind !== "separator" && !textIn(texts, main)) {
+      missing(`blocks.${id}.texts`, id);
+    }
+  }
 }
 
 // A custom question has a kind, and a choice has its options.

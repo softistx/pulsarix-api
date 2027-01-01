@@ -18,6 +18,7 @@ import { dashboardModule } from "./dashboard/module";
 import { documentsModule } from "./documents/module";
 import { fieldsModule } from "./fields/module";
 import { formsModule } from "./forms/module";
+import { refreshingForms } from "./forms/public";
 import { glossaryModule } from "./glossary/module";
 import { intakeModule } from "./intake/module";
 import { issuesModule } from "./issues/module";
@@ -42,7 +43,7 @@ const registered = [
   invitationsModule,
   platformModule,
   projectsModule,
-  fieldsModule,
+  fieldsModule(refreshingForms),
   glossaryModule,
   formsModule,
   issuesModule,

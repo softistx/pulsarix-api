@@ -1112,6 +1112,11 @@ input CreateDocumentTemplateFromFormInput {
 
 type CreateDocumentTemplateFromFormPayload {
   conditional: [DocumentFromFormConditional!]! @listSize(assumedSize: 5)
+  """
+  The conditional blocks printed, in the form's order: 20 at most, as a form
+  holds. A separator is never listed.
+  """
+  conditionalBlocks: [DocumentFromFormConditionalBlock!]! @listSize(assumedSize: 5)
   """The questions left out, in the form's order."""
   skipped: [DocumentFromFormSkipped!]! @listSize(assumedSize: 5)
   template: DocumentTemplate!
@@ -1134,6 +1139,19 @@ input CreateFormInput {
   preset: FormPreset!
   """Left out, `ticket`."""
   processing: FormProcessing
+}
+
+"""
+`options` are needed (at least one) for `singleChoice` and `multiChoice` and
+refused for the other kinds. In `labels` and `helps`, each language is given
+once and is one the API ships.
+"""
+input CreateGlobalCustomFieldInput {
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  kind: CustomFieldKind!
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
 }
 
 """
@@ -1246,6 +1264,10 @@ scalar Currency @specifiedBy(url: "https://www.iso.org/iso-4217-currency-codes.h
 type CustomField {
   """Null while the field is active."""
   archivedAt: DateTime
+  """
+  Whether it is one of the organisation's global fields, that the project uses.
+  """
+  global: Boolean!
   id: ID!
   kind: CustomFieldKind!
   """
@@ -1442,6 +1464,16 @@ type DocumentFromFormConditional {
   questionId: String!
 }
 
+"""
+A block of the form (text, heading or callout) shown on some answers only, by
+its own condition or its group's. A PDF cannot hide it: it is printed.
+"""
+type DocumentFromFormConditionalBlock {
+  blockId: String!
+  """The start of its text as printed: 200 characters at most."""
+  text: String!
+}
+
 """Why a question of the form has no field in the document."""
 enum DocumentFromFormSkipReason {
   """A PDF takes no file."""
@@ -1617,6 +1649,50 @@ type Form {
 }
 
 """
+What a group shows between its questions: nobody answers it, no request or
+export holds it, and it takes the whole row.
+"""
+type FormBlock {
+  """Null is always shown; it reads the answers of questions above."""
+  condition: FormCondition
+  """Unique in the form among groups, questions and blocks."""
+  id: ID!
+  kind: FormBlockKind!
+  """
+  Plain text on a `heading`, else a Markdown subset (bold, italic, lists, links);
+  never HTML. Empty on a `separator`.
+  """
+  texts: [LocalizedText!]! @listSize(assumedSize: 4)
+  """Set on a `callout` only."""
+  tone: FormCalloutTone
+}
+
+input FormBlockInput {
+  """As `FormFieldInput.condition`."""
+  condition: FormConditionInput
+  id: ID!
+  kind: FormBlockKind!
+  texts: [LocalizedTextInput!] @constraint(maxItems: 10)
+  """Left out on a `callout`, the saved one is kept, else `info`."""
+  tone: FormCalloutTone
+}
+
+"""What a block shows."""
+enum FormBlockKind {
+  callout
+  heading
+  separator
+  text
+}
+
+"""How a `callout` block stands out."""
+enum FormCalloutTone {
+  important
+  info
+  warning
+}
+
+"""
 A choice of the `type` or `impact` field, by its `ClientReportType` or
 `ClientReportImpact` value, or the labels of a custom field's option, by its id.
 """
@@ -1663,6 +1739,8 @@ enum FormConditionOperator {
 
 """A rule that cannot be evaluated. It blocks `publishForm`."""
 type FormConditionProblem {
+  """The block whose condition it is, or null."""
+  blockId: ID
   """The question whose condition it is, or null."""
   fieldId: ID
   """The group whose condition it is, or null."""
@@ -1728,6 +1806,11 @@ type FormField {
   code: String!
   """Null is always shown."""
   condition: FormCondition
+  """
+  The global custom field a `custom` question is linked to. Its labels, helps,
+  kind and options are then copies of the field's.
+  """
+  customFieldId: ID
   helps: [LocalizedText!]! @listSize(assumedSize: 4)
   hidden: Boolean!
   """The key the host page prefills it by."""
@@ -1738,11 +1821,18 @@ type FormField {
   kind: CustomFieldKind
   labels: [LocalizedText!]! @listSize(assumedSize: 4)
   multiline: Boolean!
+  """Starts a row, even where it would fit on the one before."""
+  newLine: Boolean!
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
   """A `custom` choice question's options."""
   options: [FormOption!]! @listSize(assumedSize: 5)
   required: Boolean!
   source: FormFieldSource!
+  """
+  The columns it takes of its group's `columns`; a long text, choice chips and
+  files take them all. Null on a version older than the grid.
+  """
+  span: Int
   """
   The request types its `condition` limits it to, when that is all the condition
   says; empty otherwise. For clients that do not read `condition`.
@@ -1761,6 +1851,15 @@ input FormFieldInput {
   Left out, the saved one is kept; null removes it. It wins over `types`.
   """
   condition: FormConditionInput
+  """
+  Links a `custom` question to a global field: `kind`, `labels`, `helps` and
+  `options` are then the field's, whatever is sent. Left out, the saved link is
+  kept; null removes it and the copy stays, editable. 400 issues on
+  `fields.<id>.customFieldId`: `forms.errors.linked-not-found`,
+  `forms.errors.linked-person`, `forms.errors.linked-archived`,
+  `forms.errors.duplicate` (a form links a field once).
+  """
+  customFieldId: ID
   helps: [LocalizedTextInput!] @constraint(maxItems: 10)
   hidden: Boolean
   hostKey: String @constraint(maxLength: 50)
@@ -1768,13 +1867,23 @@ input FormFieldInput {
   kind: CustomFieldKind
   labels: [LocalizedTextInput!] @constraint(maxItems: 10)
   multiline: Boolean
+  """Left out, the saved one is kept."""
+  newLine: Boolean
   optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
   options: [FormOptionInput!] @constraint(maxItems: 50)
   required: Boolean
   source: FormFieldSource!
+  """
+  1 to the group's `columns`; ignored on a long text, choice chips and files.
+  Left out, the saved one is kept, else it follows `width`.
+  """
+  span: Int @constraint(min: 1, max: 4)
   """A limit on the request's type, for clients that send no `condition`."""
   types: [ClientReportType!] @constraint(maxItems: 10)
-  """`auto` when left out."""
+  """
+  `auto` when left out. When the group is sent with `columns`, or one of its
+  questions with `span` or `newLine`, the stored width follows `span`.
+  """
   width: FormFieldWidth
 }
 
@@ -1802,11 +1911,24 @@ enum FormFieldWidth {
 }
 
 type FormGroup {
+  blocks: [FormBlock!]! @listSize(assumedSize: 2)
+  """
+  The grid's columns on a wide form, 1 to 4; one column on a phone. Null on a
+  version older than the grid, packed by `width`.
+  """
+  columns: Int
   """Null is always shown; a hidden group hides its questions."""
   condition: FormCondition
   fields: [FormField!]! @listSize(assumedSize: 4)
   help: [LocalizedText!]! @listSize(assumedSize: 4)
   id: ID!
+  """
+  The group held halves and thirds together when it was converted to the grid:
+  its rows want a look.
+  """
+  mixedWidths: Boolean!
+  """The ids of the questions and blocks, as displayed."""
+  order: [ID!]! @listSize(assumedSize: 6)
   """Empty for an untitled group."""
   title: [LocalizedText!]! @listSize(assumedSize: 4)
   """As `FormField.types`."""
@@ -1814,11 +1936,29 @@ type FormGroup {
 }
 
 input FormGroupInput {
+  """
+  At most 20 a form. Left out, the saved ones are kept; an empty list removes
+  them.
+  """
+  blocks: [FormBlockInput!] @constraint(maxItems: 50)
+  """
+  Left out with every `span` and `newLine`, a grid never edited follows `width`;
+  an edited one is kept, and only what a changed `width` asks moves.
+  """
+  columns: Int @constraint(min: 1, max: 4)
   """As `FormFieldInput.condition`."""
   condition: FormConditionInput
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
   help: [LocalizedTextInput!] @constraint(maxItems: 10)
   id: ID!
+  """`false` clears the flag; it cannot set it."""
+  mixedWidths: Boolean
+  """
+  The ids of the group's questions and blocks, each once, the questions as in
+  `fields`. Left out, each saved block stays above the question it was above,
+  else at the end.
+  """
+  order: [ID!] @constraint(maxItems: 150)
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
   """As `FormFieldInput.types`."""
   types: [ClientReportType!] @constraint(maxItems: 10)
@@ -1920,7 +2060,7 @@ input FormTabInput {
 
 """
 One text of the draft in one language. `path` names it by ids, such as
-`groups[#g1].fields[#f2].labels`.
+`groups[#g1].fields[#f2].labels`, `groups[#g1].blocks[#b3].texts`.
 """
 type FormTranslation {
   """Why the last automatic translation of this text failed."""
@@ -1983,6 +2123,29 @@ type FormVersion {
 
 """A GUID: 8-4-4-4-12 hexadecimal digits, with no version check."""
 scalar GUID
+
+"""
+A field of the organisation, that projects use. Its name, kind and options are
+the same in every project; the issue types and the order are each project's.
+"""
+type GlobalCustomField {
+  """Null while the field is active."""
+  archivedAt: DateTime
+  """The forms linking it, in their draft or their published version."""
+  forms: [Form!]! @listSize(assumedSize: 20)
+  """The help under the question."""
+  helps: [LocalizedText!]! @listSize(assumedSize: 4)
+  id: ID!
+  kind: CustomFieldKind!
+  """The question a form asks for it, in the languages it was written in."""
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
+  """Unique among the global fields, and in every project that uses it."""
+  name: String!
+  """In order; empty unless the kind is a choice."""
+  options: [CustomFieldOption!]!
+  """The projects that use it, by name."""
+  projects: [Project!]! @listSize(assumedSize: 20)
+}
 
 """
 A term of the organisation's translation glossary, sent with each machine translation it matters to.
@@ -2650,13 +2813,20 @@ type Mutation {
   """
   Takes the field out of use; issues keep their values. Archiving an archived
   field changes nothing. Needs `project:manage`. 404
-  `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
+  `fields.errors.not-found`; 409 `projects.errors.wrong-project`,
+  `fields.errors.global`.
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
   """Needs `organisation:manage`. A template is never deleted."""
   archiveDocumentTemplate(id: ID!): DocumentTemplate!
   """No project and no widget offers it any more; its requests stay."""
   archiveForm(id: ID!): Form!
+  """
+  Takes a global field out of use in every project; issues keep their values,
+  and the projects keep using it. Needs `organisation:manage`. 404
+  `fields.errors.not-found`.
+  """
+  archiveGlobalCustomField(id: ID!): GlobalCustomField!
   """
   Hides the project from the default list and makes it read-only: changes to
   it, its settings and its issues are refused with 409
@@ -2749,8 +2919,8 @@ type Mutation {
   """
   Adds a field after the project's active ones. Needs `project:manage`. 404
   `projects.errors.not-found`; 409 `fields.errors.name-taken`; 409
-  `fields.errors.too-many` (50 active fields per project, 50 options per
-  field); 409 `fields.errors.option-not-found` (an option given an `id`);
+  `fields.errors.too-many` (50 active fields per project, the global ones it
+  uses included, 50 options per field); 409 `fields.errors.option-not-found` (an option given an `id`);
   400 `validation.errors.invalid-input`.
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
@@ -2760,9 +2930,10 @@ type Mutation {
   createDocumentTemplate(input: CreateDocumentTemplateInput!): DocumentTemplate!
   """
   Writes a PDF from a published form and makes it a template with its fields
-  and one signature. Needs `organisation:manage`. `forms.errors.not-found`,
-  `archived`, `not-published`; `documents.errors.too-many`,
-  `too-many-fields`, `too-many-pages`, `unsupported-characters`.
+  and one signature; the form's blocks are printed where they stand. Needs
+  `organisation:manage`. `forms.errors.not-found`, `archived`,
+  `not-published`; `documents.errors.too-many`, `too-many-fields`,
+  `too-many-pages`, `unsupported-characters`.
   """
   createDocumentTemplateFromForm(input: CreateDocumentTemplateFromFormInput!): CreateDocumentTemplateFromFormPayload!
   """
@@ -2770,6 +2941,13 @@ type Mutation {
   `forms.errors.too-many` (50 per organisation, archived ones aside).
   """
   createForm(input: CreateFormInput!): Form!
+  """
+  Adds a global field to the organisation. Needs `organisation:manage`. 409
+  `fields.errors.name-taken`; 409 `fields.errors.too-many` (100 active global
+  fields, 50 options per field); 409 `fields.errors.option-not-found`;
+  400 `validation.errors.invalid-input`.
+  """
+  createGlobalCustomField(input: CreateGlobalCustomFieldInput!): GlobalCustomField!
   """
   Needs `organisation:manage`. A term changed or added retranslates nothing by
   itself. 409 `glossary.errors.duplicate`, `glossary.errors.too-many` (200
@@ -2984,6 +3162,15 @@ type Mutation {
   """
   logTime(input: LogTimeInput!, issueId: ID!): TimeEntry!
   """
+  Turns a project's field into a global one the project uses: same id, same
+  values, same types and place. It cannot be undone. Needs
+  `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken` (a global field has the
+  name), `fields.errors.too-many`, `projects.errors.wrong-project`,
+  `projects.errors.archived`.
+  """
+  makeCustomFieldGlobal(id: ID!, projectId: ID!): CustomField!
+  """
   Marks the given notices of the viewer as read (an unknown or foreign id is
   ignored; at most 100), or every unread one when `ids` is left out. Answers how
   many it marked. Needs organisation membership.
@@ -3188,6 +3375,12 @@ type Mutation {
   """
   saveFormDraft(id: ID!, input: SaveFormDraftInput!): Form!
   """
+  Saves a `custom` question of the draft as a new global field and links the
+  question to it. Needs `organisation:manage`. The name and limit refusals are
+  those of `createGlobalCustomField`; the other issues are on `fields.<id>`.
+  """
+  saveFormQuestionAsGlobalField(id: ID!, name: String!, questionId: ID!, version: Int!): Form!
+  """
   Sets the languages the form is read in, the main one among them (409
   `forms.errors.main-language`). 409 `forms.errors.language-has-texts` while the
   draft holds a person's text in a removed one; its automatic texts are dropped.
@@ -3210,6 +3403,13 @@ type Mutation {
   setFormPublicLink(active: Boolean!, formId: ID!, projectId: ID!): FormPublicLink!
   """`tab` left out or null removes it. 404 `forms.errors.not-linked`."""
   setFormTab(formId: ID!, projectId: ID!, tab: FormTabInput): ProjectForm!
+  """
+  Sets the issue types a global field applies to in this project; `[]` is
+  every type. Needs `project:manage`. 404 `fields.errors.not-found` (the
+  project does not use it); 409 `fields.errors.archived`,
+  `projects.errors.archived`.
+  """
+  setGlobalCustomFieldTypes(fieldId: ID!, projectId: ID!, types: [IssueType!]! @constraint(maxItems: 20)): CustomField!
   """
   Sets or clears custom field values, all or nothing; a field left out stays
   as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
@@ -3280,6 +3480,13 @@ type Mutation {
   """
   stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
   """
+  Stops using a global field in a project. The issues keep their values,
+  hidden until the project uses it again. Needs `project:manage`. 404
+  `fields.errors.not-found` (the project does not use it); 409
+  `projects.errors.archived`.
+  """
+  stopUsingGlobalCustomField(fieldId: ID!, projectId: ID!): Boolean!
+  """
   Records a device of the viewer's for push, for every organisation they belong
   to (each keeps its own preferences); the public key to subscribe with is
   `notificationPreferences.push.publicKey`. A viewer keeps at most 10, the
@@ -3312,9 +3519,16 @@ type Mutation {
   """
   Brings an archived field back, after the active ones. Needs
   `project:manage`. 404 `fields.errors.not-found`; 409
-  `fields.errors.too-many`, `projects.errors.wrong-project`.
+  `fields.errors.too-many`, `projects.errors.wrong-project`,
+  `fields.errors.global`.
   """
   unarchiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """
+  Brings an archived global field back, after the active fields of each project
+  using it. Needs `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.too-many`.
+  """
+  unarchiveGlobalCustomField(id: ID!): GlobalCustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
   """
@@ -3354,7 +3568,8 @@ type Mutation {
   `fields.errors.too-many`, `fields.errors.option-not-found`;
   400 `validation.errors.invalid-input`. The `projectId` is the project the
   caller works in: a field of another one is refused with 409
-  `projects.errors.wrong-project`.
+  `projects.errors.wrong-project`, and a global one with 409
+  `fields.errors.global`.
   """
   updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
   """
@@ -3362,6 +3577,14 @@ type Mutation {
   `stale-version`.
   """
   updateDocumentTemplate(id: ID!, input: UpdateDocumentTemplateInput!): DocumentTemplate!
+  """
+  Changes a global field, in every project that uses it. Needs
+  `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken` (among the global fields
+  or in a project using it), `fields.errors.too-many`,
+  `fields.errors.option-not-found`; 400 `validation.errors.invalid-input`.
+  """
+  updateGlobalCustomField(id: ID!, input: UpdateGlobalCustomFieldInput!): GlobalCustomField!
   """
   Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
   `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
@@ -3445,6 +3668,15 @@ type Mutation {
   project refuses it: 409 `issues.errors.project-archived`.
   """
   updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID!): WidgetKey!
+  """
+  Uses a global field in a project, after its active fields; `types` left out
+  or empty is every type. A field the project already uses is answered as it
+  is. Needs `project:manage`. 404 `projects.errors.not-found`,
+  `fields.errors.not-found`; 409 `fields.errors.archived`,
+  `fields.errors.name-taken`, `fields.errors.too-many` (50 active fields per
+  project, global ones included), `projects.errors.archived`.
+  """
+  useGlobalCustomField(fieldId: ID!, projectId: ID!, types: [IssueType!] @constraint(maxItems: 20)): CustomField!
   """
   Adds the viewer to the watchers; repeatable. Needs `issue:read`: a
   read-only member watches for themselves.
@@ -3860,7 +4092,8 @@ type Project {
   createdAt: DateTime!
   description: String!
   """
-  The project's custom fields: the active ones in order; with
+  The project's custom fields, its own and the global ones it uses, with this
+  project's types and order: the active ones in order; with
   `includeArchived`, the archived ones follow, by name. Needs `project:read`.
   """
   fields(includeArchived: Boolean = false): [CustomField!]!
@@ -4074,6 +4307,11 @@ type Query {
   formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
   """The organisation's forms, by name. Needs `project:read`."""
   forms(includeArchived: Boolean = false): [Form!]! @listSize(assumedSize: 20)
+  """
+  The organisation's global custom fields, by name: the active ones; with
+  `includeArchived`, the archived ones follow. Needs `project:manage`.
+  """
+  globalCustomFields(includeArchived: Boolean = false): [GlobalCustomField!]! @listSize(assumedSize: 100)
   """The organisation's glossary, by term (200 at most). Any member."""
   glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
@@ -4877,6 +5115,18 @@ input UpdateDocumentTemplateInput {
   fields: [DocumentFieldInput!] @constraint(maxItems: 100)
   name: String @constraint(minLength: 1, maxLength: 120)
   version: Int
+}
+
+"""
+A field left out stays as it is; null is refused. `options` is the whole list,
+in order, as for a project's field. In `labels` and `helps`, a language left
+out stays, and a null or blank `label` drops it. The kind cannot change.
+"""
+input UpdateGlobalCustomFieldInput {
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  name: String @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
 }
 
 """

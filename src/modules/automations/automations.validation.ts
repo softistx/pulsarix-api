@@ -6,7 +6,7 @@ import type {
 } from "@/generated/graphql/resolvers";
 import type { ModuleMongo } from "../../config/db";
 import { OBJECT_ID } from "../../core/shared/ids";
-import { parsedValue, type ValueInput } from "../fields/public";
+import { parsedValue, projectFields, type ValueInput } from "../fields/public";
 import type { Action, Condition, Trigger } from "./automations.model";
 import { WATCHED_FIELDS } from "./automations.rules";
 
@@ -227,12 +227,9 @@ export class RuleParts {
   }
 
   private async customField(given: string, path: string) {
-    const found = OBJECT_ID.test(given)
-      ? await this.mongo.db.customFields.findById(new ObjectId(given))
-      : undefined;
-    if (!found?.projectId.equals(this.projectId) || found.archivedAt) {
-      throw this.refused(path);
-    }
+    const fields = await projectFields(this.mongo, this.projectId);
+    const found = fields.find((f) => f.id === given.toLowerCase());
+    if (!found || found.archivedAt) throw this.refused(path);
     return found;
   }
 }

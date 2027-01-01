@@ -2,6 +2,15 @@ import { unshipped } from "../../../core/languages";
 import type { FieldIssue } from "../../../core/shared/errors";
 import { isShipped } from "../../../i18n/shipped";
 import type {
+  BlockInput,
+  ChoiceInput,
+  DefinitionInput,
+  FieldInput,
+  GroupInput,
+  TextInput,
+} from "../forms.types";
+import type {
+  FormBlock,
   FormChoice,
   FormCondition,
   FormDefinition,
@@ -9,69 +18,30 @@ import type {
   FormGroup,
   FormLanguage,
   LocalizedText,
-  RequestType,
 } from "../models";
+import { blocksOf } from "./blocks.rules";
+import { withBlocks } from "./blocks-save.rules";
 import { withCodes } from "./codes.rules";
 import { conditionIssues } from "./condition-checks.rules";
-import { type ConditionInput, mergedCondition } from "./type-limit.rules";
+import { withGrid } from "./grid-save.rules";
+import { type LinkedSources, materialised } from "./linked.rules";
+import { mergedCondition } from "./type-limit.rules";
 
 // A draft as the API gives it, turned into the stored shape: texts trimmed,
 // blank ones dropped, a language given twice or not shipped reported. What an
-// older client leaves out (codes, conditions) is kept from the stored draft.
+// older client leaves out (codes, conditions, the grid, blocks) is kept from the stored
+// draft.
+
+export type {
+  BlockInput,
+  ChoiceInput,
+  DefinitionInput,
+  FieldInput,
+  GroupInput,
+  TextInput,
+};
 
 const DEFAULT_COLOUR = "#6b7280";
-
-export interface TextInput {
-  language: string;
-  label?: string | null;
-}
-
-export interface ChoiceInput {
-  id: string;
-  labels?: TextInput[] | null;
-}
-
-export interface FieldInput {
-  id: string;
-  source: FormField["source"];
-  kind?: FormField["kind"];
-  code?: string | null;
-  options?:
-    | {
-        id: string;
-        code?: string | null;
-        label: string;
-        colour?: string | null;
-      }[]
-    | null;
-  condition?: ConditionInput | null;
-  labels?: TextInput[] | null;
-  helps?: TextInput[] | null;
-  required?: boolean | null;
-  hidden?: boolean | null;
-  multiline?: boolean | null;
-  width?: FormField["width"] | null;
-  types?: RequestType[] | null;
-  hostKey?: string | null;
-  choices?: ChoiceInput[] | null;
-  optionLabels?: ChoiceInput[] | null;
-}
-
-export interface GroupInput {
-  id: string;
-  title?: TextInput[] | null;
-  help?: TextInput[] | null;
-  types?: RequestType[] | null;
-  condition?: ConditionInput | null;
-  fields: FieldInput[];
-}
-
-export interface DefinitionInput {
-  title?: TextInput[] | null;
-  intro?: TextInput[] | null;
-  thanks?: TextInput[] | null;
-  groups: GroupInput[];
-}
 
 const id = (path: string): FieldIssue => ({
   path,
@@ -84,7 +54,12 @@ interface Read {
   issues: FieldIssue[];
   accepts: (language: string) => boolean;
   stored: Map<string, FormCondition | null>;
+  groups: Map<string, FormGroup>;
+  blocks: Map<string, FormBlock>;
   sent: Set<string>;
+  fields: Map<string, FormField>;
+  linked: LinkedSources;
+  main: FormLanguage;
 }
 
 function textsOf(
@@ -122,7 +97,7 @@ const optionsOf = (input: FieldInput["options"]): FormField["options"] =>
   }));
 
 function conditionOf(
-  input: FieldInput | GroupInput,
+  input: Pick<FieldInput, "condition" | "types">,
   at: string,
   { issues, stored, sent }: Read,
 ): FormCondition | null {
@@ -132,9 +107,23 @@ function conditionOf(
   return mergedCondition(input, stored.get(at) ?? null);
 }
 
-function fieldOf(input: FieldInput, read: Read): FormField {
-  const at = `fields.${input.id}`;
-  return {
+// The link a save leaves: left out, the stored one; null detaches.
+const linkOf = (input: FieldInput, read: Read) =>
+  input.customFieldId === undefined
+    ? read.fields.get(input.id)?.customFieldId
+    : input.customFieldId;
+
+function fieldOf(given: FieldInput, read: Read): FormField {
+  const at = `fields.${given.id}`;
+  const link = linkOf(given, read);
+  const source = link ? read.linked.get(link) : undefined;
+  const copied =
+    given.source === "custom" && source && source.kind !== "person";
+  // A linked question's texts and options are the field's: not read.
+  const input = copied
+    ? { ...given, labels: null, helps: null, options: null }
+    : given;
+  const field: FormField = {
     id: input.id,
     code: input.code?.trim() ?? "",
     source: input.source,
@@ -146,22 +135,44 @@ function fieldOf(input: FieldInput, read: Read): FormField {
     hidden: input.hidden ?? false,
     multiline: input.multiline ?? false,
     width: input.width ?? "auto",
+    span: null,
+    newLine: false,
     condition: conditionOf(input, at, read),
     hostKey: input.hostKey?.trim() || null,
     choices: choicesOf(input.choices, `${at}.choices`, read),
     optionLabels: choicesOf(input.optionLabels, `${at}.optionLabels`, read),
+    ...(link && { customFieldId: link }),
+  };
+  return copied ? materialised(field, source, read.main) : field;
+}
+
+function blockOf(input: BlockInput, read: Read): FormBlock {
+  const at = `blocks.${input.id}`;
+  const callout = input.kind === "callout";
+  const before = read.blocks.get(input.id)?.tone;
+  return {
+    id: input.id,
+    kind: input.kind,
+    tone: input.tone ?? (callout ? (before ?? "info") : null),
+    texts: textsOf(input.texts, `${at}.texts`, read),
+    condition: conditionOf(input, at, read),
   };
 }
 
 function groupOf(input: GroupInput, read: Read): FormGroup {
   const at = `groups.${input.id}`;
-  return {
+  const group = {
     id: input.id,
     title: textsOf(input.title, `${at}.title`, read),
     help: textsOf(input.help, `${at}.help`, read),
     condition: conditionOf(input, at, read),
+    columns: null,
+    mixedWidths: false,
     fields: input.fields.map((field) => fieldOf(field, read)),
   };
+  const gridded = withGrid(group, input, read.groups.get(input.id));
+  const stored = read.groups.get(input.id);
+  return withBlocks(gridded, input, stored, (block) => blockOf(block, read));
 }
 
 const conditionsOf = (definition: FormDefinition | undefined) =>
@@ -171,20 +182,40 @@ const conditionsOf = (definition: FormDefinition | undefined) =>
       ...group.fields.map(
         (field) => [`fields.${field.id}`, field.condition ?? null] as const,
       ),
+      ...blocksOf(group).map(
+        (block) => [`blocks.${block.id}`, block.condition ?? null] as const,
+      ),
     ]),
   );
 
 export function toDefinition(
   input: DefinitionInput,
   accepts: Read["accepts"] = isShipped,
-  from: { stored?: FormDefinition; main?: FormLanguage } = {},
+  from: {
+    stored?: FormDefinition;
+    main?: FormLanguage;
+    linked?: LinkedSources;
+  } = {},
 ): {
   definition: FormDefinition;
   issues: FieldIssue[];
 } {
   const issues: FieldIssue[] = [];
   const stored = conditionsOf(from.stored);
-  const read = { issues, accepts, stored, sent: new Set<string>() };
+  const groups = new Map(from.stored?.groups.map((group) => [group.id, group]));
+  const blocks = new Map(
+    from.stored?.groups.flatMap(blocksOf).map((block) => [block.id, block]),
+  );
+  const sent = new Set<string>();
+  const fields = new Map(
+    from.stored?.groups.flatMap((g) => g.fields).map((f) => [f.id, f]),
+  );
+  const main = from.main ?? "en";
+  const linked = from.linked ?? new Map();
+  const read = {
+    ...{ issues, accepts, stored, groups, blocks, sent },
+    ...{ fields, linked, main },
+  };
   const given = {
     title: textsOf(input.title, "title", read),
     intro: textsOf(input.intro, "intro", read),
@@ -192,7 +223,7 @@ export function toDefinition(
     groups: input.groups.map((group) => groupOf(group, read)),
   };
   const definition = withCodes(given, {
-    main: from.main ?? "en",
+    main,
     stored: from.stored,
   });
   issues.push(...conditionIssues(definition, read.sent));

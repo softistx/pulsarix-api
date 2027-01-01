@@ -79,6 +79,9 @@ export const formField = z.object({
   // The machine code conditions name it by, unique in the form.
   code: z.string().default(""),
   source: formSource,
+  // The global field a `custom` question is linked to: its texts, kind and
+  // options are then copies of the field's. Absent when not linked.
+  customFieldId: z.string().nullish(),
   // A `custom` question's own answer kind and, for a choice, its options.
   kind: fieldKind.nullable().default(null),
   options: z.array(option).default([]),
@@ -88,6 +91,10 @@ export const formField = z.object({
   hidden: z.boolean().default(false),
   multiline: z.boolean().default(false),
   width: fieldWidth.default("auto"),
+  // Its columns in its group's grid; null on a version older than the grid.
+  span: z.number().int().nullable().default(null),
+  // Starts a row, even where it would fit on the one before.
+  newLine: z.boolean().default(false),
   // When it is shown; null is always. A limit by request type is one.
   condition: formCondition.nullable().default(null),
   // The key the host page prefills it by.
@@ -99,12 +106,37 @@ export const formField = z.object({
 });
 export type FormField = z.infer<typeof formField>;
 
+export const blockKind = z.enum(["text", "heading", "callout", "separator"]);
+export const calloutTone = z.enum(["info", "warning", "important"]);
+
+// What a group shows between its questions. It is answered by nobody.
+export const formBlock = z.object({
+  id: z.string(),
+  kind: blockKind,
+  // A callout's; null on the others.
+  tone: calloutTone.nullable().default(null),
+  // A Markdown subset (rules/markdown.rules.ts), plain on a heading; none on a
+  // separator.
+  texts,
+  condition: formCondition.nullable().default(null),
+});
+export type FormBlock = z.infer<typeof formBlock>;
+
 export const formGroup = z.object({
   id: z.string(),
   title: texts,
   help: texts,
   condition: formCondition.nullable().default(null),
+  // 1 to 4; null on a version older than the grid, packed by `width`.
+  columns: z.number().int().nullable().default(null),
+  // The conversion found halves and thirds together: the rows want a look.
+  mixedWidths: z.boolean().default(false),
   fields: z.array(formField).default([]),
+  // Absent on what was stored before blocks: read them with `blocksOf` and
+  // `orderOf` (rules/blocks.rules.ts).
+  blocks: z.array(formBlock).optional(),
+  // The ids of its questions and blocks, as displayed.
+  order: z.array(z.string()).optional(),
 });
 export type FormGroup = z.infer<typeof formGroup>;
 

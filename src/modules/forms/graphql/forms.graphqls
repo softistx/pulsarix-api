@@ -114,12 +114,29 @@ enum FormConditionProblemReason {
   noTypeQuestion
 }
 
+"What a block shows."
+enum FormBlockKind {
+  text
+  heading
+  callout
+  separator
+}
+
+"How a `callout` block stands out."
+enum FormCalloutTone {
+  info
+  warning
+  important
+}
+
 "A rule that cannot be evaluated. It blocks `publishForm`."
 type FormConditionProblem {
   "The group whose condition it is, or null."
   groupId: ID
   "The question whose condition it is, or null."
   fieldId: ID
+  "The block whose condition it is, or null."
+  blockId: ID
   "The rule's index in the condition."
   rule: Int!
   reason: FormConditionProblemReason!
@@ -147,6 +164,11 @@ type FormField {
   "Unique in the form, chosen by the client, kept from draft to version."
   id: ID!
   """
+  The global custom field a `custom` question is linked to. Its labels, helps,
+  kind and options are then copies of the field's.
+  """
+  customFieldId: ID
+  """
   Stable machine name, unique in the form: the source's name for a predefined
   question. A later label change does not change it.
   """
@@ -162,6 +184,13 @@ type FormField {
   hidden: Boolean!
   multiline: Boolean!
   width: FormFieldWidth!
+  """
+  The columns it takes of its group's `columns`; a long text, choice chips and
+  files take them all. Null on a version older than the grid.
+  """
+  span: Int
+  "Starts a row, even where it would fit on the one before."
+  newLine: Boolean!
   "Null is always shown."
   condition: FormCondition
   """
@@ -176,6 +205,25 @@ type FormField {
   optionLabels: [FormChoice!]! @listSize(assumedSize: 5)
 }
 
+"""
+What a group shows between its questions: nobody answers it, no request or
+export holds it, and it takes the whole row.
+"""
+type FormBlock {
+  "Unique in the form among groups, questions and blocks."
+  id: ID!
+  kind: FormBlockKind!
+  "Set on a `callout` only."
+  tone: FormCalloutTone
+  """
+  Plain text on a `heading`, else a Markdown subset (bold, italic, lists, links);
+  never HTML. Empty on a `separator`.
+  """
+  texts: [LocalizedText!]! @listSize(assumedSize: 4)
+  "Null is always shown; it reads the answers of questions above."
+  condition: FormCondition
+}
+
 type FormGroup {
   id: ID!
   "Empty for an untitled group."
@@ -185,7 +233,20 @@ type FormGroup {
   condition: FormCondition
   "As `FormField.types`."
   types: [ClientReportType!]! @listSize(assumedSize: 3)
+  """
+  The grid's columns on a wide form, 1 to 4; one column on a phone. Null on a
+  version older than the grid, packed by `width`.
+  """
+  columns: Int
+  """
+  The group held halves and thirds together when it was converted to the grid:
+  its rows want a look.
+  """
+  mixedWidths: Boolean!
   fields: [FormField!]! @listSize(assumedSize: 4)
+  blocks: [FormBlock!]! @listSize(assumedSize: 2)
+  "The ids of the questions and blocks, as displayed."
+  order: [ID!]! @listSize(assumedSize: 6)
 }
 
 type FormDefinition {
@@ -314,6 +375,15 @@ input FormChoiceInput {
 
 input FormFieldInput {
   id: ID!
+  """
+  Links a `custom` question to a global field: `kind`, `labels`, `helps` and
+  `options` are then the field's, whatever is sent. Left out, the saved link is
+  kept; null removes it and the copy stays, editable. 400 issues on
+  `fields.<id>.customFieldId`: `forms.errors.linked-not-found`,
+  `forms.errors.linked-person`, `forms.errors.linked-archived`,
+  `forms.errors.duplicate` (a form links a field once).
+  """
+  customFieldId: ID
   "Left out, the saved one is kept, else one is made from the English label."
   code: String @constraint(maxLength: 50)
   source: FormFieldSource!
@@ -324,8 +394,18 @@ input FormFieldInput {
   required: Boolean
   hidden: Boolean
   multiline: Boolean
-  "`auto` when left out."
+  """
+  `auto` when left out. When the group is sent with `columns`, or one of its
+  questions with `span` or `newLine`, the stored width follows `span`.
+  """
   width: FormFieldWidth
+  """
+  1 to the group's `columns`; ignored on a long text, choice chips and files.
+  Left out, the saved one is kept, else it follows `width`.
+  """
+  span: Int @constraint(min: 1, max: 4)
+  "Left out, the saved one is kept."
+  newLine: Boolean
   """
   Left out, the saved one is kept; null removes it. It wins over `types`.
   """
@@ -337,6 +417,16 @@ input FormFieldInput {
   optionLabels: [FormChoiceInput!] @constraint(maxItems: 50)
 }
 
+input FormBlockInput {
+  id: ID!
+  kind: FormBlockKind!
+  "Left out on a `callout`, the saved one is kept, else `info`."
+  tone: FormCalloutTone
+  texts: [LocalizedTextInput!] @constraint(maxItems: 10)
+  "As `FormFieldInput.condition`."
+  condition: FormConditionInput
+}
+
 input FormGroupInput {
   id: ID!
   title: [LocalizedTextInput!] @constraint(maxItems: 10)
@@ -345,7 +435,25 @@ input FormGroupInput {
   condition: FormConditionInput
   "As `FormFieldInput.types`."
   types: [ClientReportType!] @constraint(maxItems: 10)
+  """
+  Left out with every `span` and `newLine`, a grid never edited follows `width`;
+  an edited one is kept, and only what a changed `width` asks moves.
+  """
+  columns: Int @constraint(min: 1, max: 4)
+  "`false` clears the flag; it cannot set it."
+  mixedWidths: Boolean
   fields: [FormFieldInput!]! @constraint(maxItems: 100)
+  """
+  At most 20 a form. Left out, the saved ones are kept; an empty list removes
+  them.
+  """
+  blocks: [FormBlockInput!] @constraint(maxItems: 50)
+  """
+  The ids of the group's questions and blocks, each once, the questions as in
+  `fields`. Left out, each saved block stays above the question it was above,
+  else at the end.
+  """
+  order: [ID!] @constraint(maxItems: 150)
 }
 
 input FormDefinitionInput {
@@ -359,6 +467,11 @@ input SaveFormDraftInput {
   "The `version` read; another one is `forms.errors.stale-version`."
   version: Int!
   definition: FormDefinitionInput!
+}
+
+extend type GlobalCustomField {
+  "The forms linking it, in their draft or their published version."
+  forms: [Form!]! @listSize(assumedSize: 20)
 }
 
 extend type Project {
@@ -401,6 +514,17 @@ type Mutation {
   issue's `params.id` naming the group or field it is about.
   """
   saveFormDraft(id: ID!, input: SaveFormDraftInput!): Form!
+  """
+  Saves a `custom` question of the draft as a new global field and links the
+  question to it. Needs `organisation:manage`. The name and limit refusals are
+  those of `createGlobalCustomField`; the other issues are on `fields.<id>`.
+  """
+  saveFormQuestionAsGlobalField(
+    id: ID!
+    version: Int!
+    questionId: ID!
+    name: String!
+  ): Form!
   """
   Freezes the draft as a new version, which every linked project then offers.
   Read `Form.links` to name them before asking. 400

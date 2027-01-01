@@ -6,6 +6,7 @@ import { formNotFound } from "./forms.errors";
 import {
   formsManager,
   formsReader,
+  linkedFields,
   linker,
   mappingsRead,
   publisher,
@@ -19,9 +20,11 @@ import {
   translationSetup,
 } from "./forms.translation-setup";
 import {
+  blocksOf,
   conditionProblems,
   differs,
   monthOf,
+  orderOf,
   PRESETS,
   presetDescriptions,
   presetNames,
@@ -72,6 +75,13 @@ export const formsResolvers: Resolvers = {
       const forms = await formsManager(ctx);
       return thenTranslated(ctx, () =>
         forms.saveDraft(id, input.version, input.definition),
+      );
+    },
+    saveFormQuestionAsGlobalField: async (_, args, ctx) => {
+      const { id, version, questionId, name } = args;
+      const service = await linkedFields(ctx);
+      return thenTranslated(ctx, () =>
+        service.saveAsGlobalField(id, version, questionId, name),
       );
     },
     publishForm: async (_, { id, version }, ctx) => {
@@ -189,11 +199,25 @@ export const formsResolvers: Resolvers = {
   FormDefinition: {
     conditionProblems: (definition) => conditionProblems(definition),
   },
+  // A version published before the grid holds none of its members.
   FormGroup: {
     types: (group) => typesOf(group.condition),
+    columns: (group) => group.columns ?? null,
+    mixedWidths: (group) => group.mixedWidths ?? false,
+    blocks: (group) => blocksOf(group),
+    order: (group) => orderOf(group),
+  },
+  FormBlock: {
+    tone: (block) => block.tone ?? null,
   },
   FormField: {
     types: (field) => typesOf(field.condition),
+    span: (field) => field.span ?? null,
+    newLine: (field) => field.newLine ?? false,
+    customFieldId: (field) => field.customFieldId ?? null,
+  },
+  GlobalCustomField: {
+    forms: (field, _, ctx) => dataLoaders(ctx).forms.usingField.load(field.id),
   },
   FormVersion: {
     id: (version) => version.id,

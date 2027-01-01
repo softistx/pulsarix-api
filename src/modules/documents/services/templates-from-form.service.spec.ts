@@ -44,6 +44,7 @@ const Generate = `mutation($input: CreateDocumentTemplateFromFormInput!) {
       fields { id kind label required options page x y width height } }
     skipped { questionId label reason }
     conditional { questionId label }
+    conditionalBlocks { blockId text }
   } }`;
 const Publish = `mutation($id: ID!) {
   publishDocumentTemplate(id: $id) { published { fillableKey } } }`;
@@ -60,6 +61,7 @@ interface Generated {
     };
     skipped: { questionId: string; reason: string }[];
     conditional: { questionId: string }[];
+    conditionalBlocks: { blockId: string; text: string }[];
   };
 }
 
@@ -106,6 +108,67 @@ const choices = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `o${i}`, label: `O ${i}` }));
 
 describe("createDocumentTemplateFromForm", () => {
+  // A published form of one question, the blocks between its title and it.
+  async function blocked(
+    name: string,
+    blocks: { id: string; [key: string]: unknown }[],
+  ) {
+    const form = await draft(name, custom("when", "date"));
+    const [group] = definitionInput(custom("when", "date")).groups;
+    const order = ["title", ...blocks.map((one) => one.id), "when"];
+    const { saveFormDraft } = await world.as.call<{ saveFormDraft: Form }>(
+      SAVE_FORM_DRAFT_MUTATION,
+      {
+        id: form.id,
+        input: {
+          version: form.version,
+          definition: {
+            title: en(name),
+            groups: [{ ...group, blocks, order }],
+          },
+        },
+      },
+    );
+    await world.as.call(PUBLISH_FORM_MUTATION, { id: saveFormDraft.id });
+    return saveFormDraft.id;
+  }
+
+  test("prints a form's blocks, listing the conditional ones", async () => {
+    const condition = {
+      match: "all",
+      rules: [{ question: "title", operator: "filled" }],
+    };
+    const formId = await blocked("With blocks", [
+      { id: "note", kind: "text", texts: en("**Read** *this*\n\n- one") },
+      { id: "warn", kind: "callout", texts: en("Careful"), condition },
+      { id: "line", kind: "separator", condition },
+    ]);
+    const made = await generate({ formId });
+    const result = made.data?.createDocumentTemplateFromForm;
+    if (!result) throw new Error(JSON.stringify(made.errors));
+    expect(result.template.fields.map((f) => f.id)).toEqual([
+      "title",
+      "when",
+      "signature",
+    ]);
+    expect(result.conditionalBlocks).toEqual([
+      { blockId: "warn", text: "Careful" },
+    ]);
+    expect(result.conditional).toEqual([]);
+    expect(result.skipped).toEqual([]);
+  });
+
+  test("refuses a block the font cannot draw", async () => {
+    const formId = await blocked("Foreign block", [
+      { id: "note", kind: "text", texts: en("名前") },
+    ]);
+    const before = await stored();
+    expect(codeOf(await generate({ formId }))).toBe(
+      "documents.errors.unsupported-characters",
+    );
+    expect(await stored()).toEqual(before);
+  });
+
   test("makes a template that publishes with its fields", async () => {
     const form = await published(
       "Intake",

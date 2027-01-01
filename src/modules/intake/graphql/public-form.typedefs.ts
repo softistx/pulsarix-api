@@ -2,7 +2,7 @@ import { publicSigningTypeDefs } from "./public-signing.typedefs";
 // The form a widget key shows, on /public/graphql (appended to
 // graphql/public.typedefs.ts). Texts are resolved to one string: the language
 // asked, else the form's main language. The list sizes are the real ones: at
-// most 8 groups and 30 fields a form.
+// most 8 groups and 30 fields a form, 5 choices a field as in forms.graphqls.
 
 import { publicTypeDefs } from "./public.typedefs";
 import { publicAnswerTypeDefs } from "./public-answers.typedefs";
@@ -37,6 +37,36 @@ export const publicFormTypeDefs = /* GraphQL */ `
     groups: [PublicFormGroup!]! @listSize(assumedSize: 8)
   }
 
+  "What a block shows."
+  enum PublicBlockKind {
+    text
+    heading
+    callout
+    separator
+  }
+
+  "How a \`callout\` block stands out."
+  enum PublicCalloutTone {
+    info
+    warning
+    important
+  }
+
+  "Shown between the questions, on a whole row; nobody answers it."
+  type PublicFormBlock {
+    id: ID!
+    kind: PublicBlockKind!
+    "Set on a \`callout\` only."
+    tone: PublicCalloutTone
+    """
+    Plain on a \`heading\`, else a Markdown subset (bold, italic, lists, links),
+    never HTML. Null on a \`separator\`.
+    """
+    text: String
+    "Null is always shown; it reads the answers of questions above."
+    condition: PublicFormCondition
+  }
+
   type PublicFormGroup {
     id: ID!
     title: String
@@ -45,7 +75,12 @@ export const publicFormTypeDefs = /* GraphQL */ `
     condition: PublicFormCondition
     "As \`PublicFormField.types\`."
     types: [ReportType!]! @listSize(assumedSize: 3)
+    "The grid's columns on a wide form; null on a form older than the grid."
+    columns: Int
     fields: [PublicFormField!]! @listSize(assumedSize: 4)
+    blocks: [PublicFormBlock!]! @listSize(assumedSize: 2)
+    "The ids of the questions and blocks, as displayed."
+    order: [ID!]! @listSize(assumedSize: 6)
   }
 
   "Where a field's answer goes: a property of the request, or a project field."
@@ -122,13 +157,17 @@ export const publicFormTypeDefs = /* GraphQL */ `
     "A \`text\` answer drawn on several lines."
     multiline: Boolean!
     width: PublicFieldWidth!
+    "The columns it takes of its group's; null on a form older than the grid."
+    span: Int
+    "Starts a row, even where it would fit on the one before."
+    newLine: Boolean!
     "The request types \`condition\` limits it to, when it says nothing else."
     types: [ReportType!]! @listSize(assumedSize: 3)
     hostKey: String
     label: String!
     help: String
     "What a choice field offers (\`type\`, \`impact\`, a custom choice); empty otherwise."
-    choices: [PublicFormChoice!]! @listSize(assumedSize: 10)
+    choices: [PublicFormChoice!]! @listSize(assumedSize: 5)
   }
 
   type PublicFormChoice {

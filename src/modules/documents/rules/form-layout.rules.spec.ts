@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { parseMarkdown } from "../../forms/public";
 import { MARGIN, PAGE_HEIGHT, PAGE_WIDTH } from "./form-blocks.rules";
 import { layoutForm } from "./form-layout.rules";
+import type { FormNote } from "./form-notes.rules";
 import type { FormContent, FormQuestion } from "./form-template.rules";
 import { draftIssues } from "./templates.rules";
 
@@ -43,6 +45,7 @@ const content = (...groups: FormQuestion[][]): FormContent => ({
   },
   skipped: [],
   conditional: [],
+  conditionalBlocks: [],
 });
 
 // Every field on the page, inside the margins, over no other field.
@@ -73,6 +76,78 @@ const pageOf = (made: ReturnType<typeof layoutForm>, text: string) =>
 
 const fieldPage = (made: ReturnType<typeof layoutForm>, id: string) =>
   made.fields.find((one) => one.id === id)?.page ?? -1;
+
+const note = (kind: FormNote["kind"], text: string, after = 0): FormNote => ({
+  after,
+  kind,
+  word: "",
+  body: parseMarkdown(text),
+});
+
+const noted = (questions: FormQuestion[], notes: FormNote[]): FormContent => {
+  const made = content(questions);
+  Object.assign(made.sections[0] ?? {}, { notes });
+  return made;
+};
+
+describe("layoutForm with blocks", () => {
+  test("prints each block where it stands among the questions", () => {
+    const made = layoutForm(
+      noted(
+        [question("a"), question("b")],
+        [note("text", "Before"), note("text", "Between", 1)],
+      ),
+      measure,
+    );
+    const order = made.pages
+      .flat()
+      .flatMap((mark) => (mark.type === "text" ? [mark.text] : []));
+    expect(order).toEqual([
+      "Title",
+      "Intro",
+      "Group 0",
+      "Before",
+      "Question a",
+      "Between",
+      "Question b",
+      "Signature *",
+    ]);
+  });
+
+  test("never leaves a heading alone at the foot of a page", () => {
+    // Every count of lines before, so each break case comes up.
+    for (let before = 0; before < 50; before += 1) {
+      const notes = [
+        note("text", "line\n".repeat(before + 1)),
+        note("heading", "Alone"),
+        note("separator", ""),
+        note("text", "Follows\nand more"),
+      ];
+      const made = layoutForm(noted([], notes), measure);
+      sound(made);
+      expect(pageOf(made, "Alone")).toBe(pageOf(made, "Follows"));
+    }
+  });
+
+  test("breaks a long text over pages, inside the margins", () => {
+    const long = note("text", "word ".repeat(3000).trim());
+    const made = layoutForm(noted([question("q")], [long]), measure);
+    sound(made);
+    expect(made.pages.length).toBeGreaterThan(2);
+    expect(made.fields.map((one) => one.id)).toEqual(["q_0", "signature"]);
+  });
+
+  test("takes a trailing heading along with the signature", () => {
+    for (let before = 0; before < 50; before += 1) {
+      const notes = [
+        note("text", "line\n".repeat(before + 1)),
+        note("heading", "Last"),
+      ];
+      const made = layoutForm(noted([], notes), measure);
+      expect(pageOf(made, "Last")).toBe(fieldPage(made, "signature"));
+    }
+  });
+});
 
 describe("layoutForm", () => {
   test("flows many questions over pages, keeping each with its box", () => {

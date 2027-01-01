@@ -2,6 +2,7 @@
 
 export { holdingPublishedForms } from "./forms.assignment";
 export { formNotLinked } from "./forms.errors";
+export { refreshingForms } from "./forms.linked";
 export { writingLinks } from "./forms.lock";
 export {
   activeLink,
@@ -19,6 +20,7 @@ export {
 } from "./forms.registry";
 export { requeueTranslations } from "./forms.translation-requeue";
 export type {
+  FormBlock,
   FormCondition,
   FormDefinition,
   FormDocument,
@@ -32,10 +34,18 @@ export type {
   ProjectFormDocument,
   RequestType,
 } from "./models";
+export { blocksOf, orderOf } from "./rules/blocks.rules";
 export {
   type Answer,
   shownQuestions,
 } from "./rules/conditions.rules";
+export { effectiveSpan } from "./rules/grid.rules";
+export { linkedMappings } from "./rules/linked.rules";
+export {
+  type MarkdownInline,
+  type MarkdownNode,
+  parseMarkdown,
+} from "./rules/markdown.rules";
 export {
   impactChoices,
   keptChoices,

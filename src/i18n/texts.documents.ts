@@ -76,6 +76,9 @@ export const documentsTexts = {
 export const documentsWords = {
   en: {
     "document.form.signature": "Your signature",
+    "document.form.callout.info": "Information",
+    "document.form.callout.warning": "Warning",
+    "document.form.callout.important": "Important",
     "document.consent":
       "I agree to sign this document with a simple electronic signature, and I confirm that what I entered is correct.",
     "document.evidence.title": "Signature evidence",
@@ -97,6 +100,9 @@ export const documentsWords = {
   },
   fr: {
     "document.form.signature": "Votre signature",
+    "document.form.callout.info": "Information",
+    "document.form.callout.warning": "Attention",
+    "document.form.callout.important": "Important",
     "document.consent":
       "J’accepte de signer ce document par une signature électronique simple et je confirme que ce que j’ai saisi est exact.",
     "document.evidence.title": "Preuve de signature",

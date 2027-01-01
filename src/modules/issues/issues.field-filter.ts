@@ -9,6 +9,7 @@ import {
   isChoice,
   memberOf,
   optionNotFound,
+  projectFields,
 } from "../fields/public";
 import type { IssueType } from "./issues.model";
 import type { IssuesMongo } from "./issues.types";
@@ -54,9 +55,7 @@ async function fieldsOf(
   mongo: IssuesMongo,
   projectId: ObjectId,
 ): Promise<Map<string, CustomFieldDocument>> {
-  const fields = await mongo.db.customFields.findMany({
-    filter: { projectId },
-  });
+  const fields = await projectFields(mongo, projectId);
   return new Map(fields.map((field) => [field._id.toHexString(), field]));
 }
 

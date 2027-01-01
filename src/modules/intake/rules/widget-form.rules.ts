@@ -1,11 +1,15 @@
 import { textFor } from "../../../i18n/chain";
 import { type FieldKind, isChoice } from "../../fields/public";
 import {
+  blocksOf,
+  effectiveSpan,
+  type FormBlock,
   type FormDefinition,
   type FormField,
   type FormGroup,
   type FormLanguage,
   type LocalizedText,
+  orderOf,
   type RequestType,
   typesOf,
 } from "../../forms/public";
@@ -32,6 +36,8 @@ export interface PublicFormField
     | "hidden"
     | "multiline"
     | "width"
+    | "span"
+    | "newLine"
     | "hostKey"
   > {
   types: RequestType[];
@@ -41,11 +47,19 @@ export interface PublicFormField
   choices: PublicFormChoice[];
 }
 
-export interface PublicFormGroup extends Pick<FormGroup, "id" | "condition"> {
+export interface PublicFormBlock
+  extends Pick<FormBlock, "id" | "kind" | "tone" | "condition"> {
+  text: string | null;
+}
+
+export interface PublicFormGroup
+  extends Pick<FormGroup, "id" | "condition" | "columns"> {
   types: RequestType[];
   title: string | null;
   help: string | null;
   fields: PublicFormField[];
+  blocks: PublicFormBlock[];
+  order: string[];
 }
 
 export interface PublicFormContent {
@@ -94,6 +108,7 @@ function optionChoices(
 function publicField(
   field: FormField,
   languages: Languages,
+  columns: number | null,
 ): PublicFormField | null {
   if (!askable(field)) return null;
   const { id, source, required, hidden, multiline, hostKey } = field;
@@ -109,6 +124,8 @@ function publicField(
     hidden,
     multiline,
     width,
+    span: columns === null ? null : effectiveSpan(field, columns),
+    newLine: field.newLine ?? false,
     types: typesOf(condition),
     hostKey,
   };
@@ -127,20 +144,38 @@ function publicField(
   return { ...shared, kind: null, help, label: label ?? source, choices };
 }
 
+const publicBlock = (
+  { id, kind, tone, texts, condition }: FormBlock,
+  languages: Languages,
+): PublicFormBlock => ({
+  id,
+  kind,
+  tone,
+  text: said(texts, languages),
+  condition,
+});
+
 export function publicForm(
   definition: FormDefinition,
   languages: Languages,
 ): PublicFormContent {
   const groups = definition.groups.flatMap((group) => {
+    const columns = group.columns ?? null;
     const fields = group.fields.flatMap(
-      (field) => publicField(field, languages) ?? [],
+      (field) => publicField(field, languages, columns) ?? [],
     );
     if (fields.length === 0) return [];
     const title = said(group.title, languages);
     const help = said(group.help, languages);
     const condition = group.condition ?? null;
     const types = typesOf(condition);
-    return [{ id: group.id, condition, types, title, help, fields }];
+    const { id } = group;
+    const blocks = blocksOf(group).map((b) => publicBlock(b, languages));
+    // A question the widget cannot ask has no place in the order either.
+    const shown = new Set([...fields, ...blocks].map((item) => item.id));
+    const order = orderOf(group).filter((one) => shown.has(one));
+    const shared = { id, condition, types, title, help, columns };
+    return [{ ...shared, fields, blocks, order }];
   });
   return {
     title: said(definition.title, languages) ?? "",

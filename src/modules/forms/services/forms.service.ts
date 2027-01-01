@@ -1,7 +1,7 @@
 import { requireShipped } from "../../../core/languages";
 import { invalid } from "../../../core/shared/errors";
 import { isShipped, shippedLanguages } from "../../../i18n/shipped";
-import { foldedName } from "../../fields/public";
+import { foldedName, globalFields } from "../../fields/public";
 import {
   formHasRequests,
   formInUse,
@@ -30,9 +30,12 @@ import type {
 import {
   type DefinitionInput,
   emptyEntry,
+  griddedDefinition,
   languagesNamed,
+  linkIssues,
   MAX_LANGUAGES,
   presetDefinition,
+  refreshedLinks,
   structureIssues,
   textIn,
   textSlots,
@@ -137,12 +140,14 @@ export class FormsService {
       const form = await writableForm(tx, id, version);
       // A language retired since the draft was written may stay on it.
       const kept = languagesNamed(form.draft).add(form.mainLanguage);
+      const linked = await this.sources(tx);
       const { definition, issues } = toDefinition(
         input,
         (language) => isShipped(language) || kept.has(language),
-        { stored: form.draft, main: form.mainLanguage },
+        { stored: form.draft, main: form.mainLanguage, linked },
       );
       issues.push(...structureIssues(definition));
+      issues.push(...linkIssues(definition, linked, form.draft));
       if (issues.length > 0) throw invalid(issues);
       return writeDraft(tx, form, definition);
     });
@@ -157,7 +162,12 @@ export class FormsService {
         : null;
       if (!published) throw formNotPublished();
       // The version's automatic texts go back beside the draft, reviewed.
-      const draft = without(published.definition, published.automatic);
+      // Its linked questions are copied from their fields as they are now.
+      const draft = refreshedLinks(
+        griddedDefinition(without(published.definition, published.automatic)),
+        await this.sources(tx),
+        form.mainLanguage,
+      );
       const restored = published.automatic.map((text) => {
         const found = textSlots(published.definition).find(
           (slot) => slot.path === text.path,
@@ -209,6 +219,11 @@ export class FormsService {
       const form = await writableForm(tx, id);
       return tx.db.forms.update(form._id, { processing });
     });
+  }
+
+  private async sources(tx: FormsMongo) {
+    const fields = await globalFields(tx);
+    return new Map(fields.map((field) => [field.id, field]));
   }
 
   private named(given: string) {
