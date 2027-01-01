@@ -32,9 +32,12 @@ export const dashboardResolvers: Resolvers = {
     },
   },
   Dashboard: {
-    assigned: async (parent, { first, after }, ctx) => {
+    assigned: async (parent, { first, after, filter, sort }, ctx) => {
       await requirePermission(ctx, "issue:read");
-      return assignedPage(parent, first ?? DEFAULT_FIRST, after) as never;
+      return assignedPage(parent, first ?? DEFAULT_FIRST, after, {
+        filter,
+        sort,
+      }) as never;
     },
     inbox: async (_, { latest }, ctx) =>
       inboxOf(await viewerNotices(ctx), latest ?? DEFAULT_LATEST) as never,

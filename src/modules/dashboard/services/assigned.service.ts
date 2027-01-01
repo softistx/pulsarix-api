@@ -1,5 +1,16 @@
 import type { ObjectId } from "mongodb";
 import { invalid } from "../../../core/shared/errors";
+import {
+  type AssignedFilter,
+  type AssignedSort,
+  afterDue,
+  assignedFields,
+  chipMatch,
+  countsGroup,
+  dayStart,
+  encodeDue,
+  scopeMatch,
+} from "../dashboard.assigned.utils";
 import { after, decode, encode, lateOf } from "../dashboard.utils";
 import type { DashboardParent } from "./base.service";
 
@@ -11,52 +22,97 @@ interface Row {
   late: number;
   priorityLevel: number;
   updatedAt: Date;
+  dueKey: Date;
 }
 
-// The viewer's open issues of the active projects: late first, then the higher
-// priority, then the most recently updated, `first` at a time.
+const NO_COUNTS = {
+  total: 0,
+  overdue: 0,
+  today: 0,
+  nextSevenDays: 0,
+  later: 0,
+  noDueDate: 0,
+  urgent: 0,
+  inProgress: 0,
+};
+
+export interface AssignedQuery {
+  filter?: AssignedFilter | null | undefined;
+  sort?: AssignedSort | null | undefined;
+}
+
+// The viewer's open issues of the active projects, `first` at a time. By
+// default late first, then the higher priority, then the most recently
+// updated; with `sort: due`, the oldest due date first, no due date last.
 export async function assignedPage(
   parent: DashboardParent,
   first: number,
   cursor: string | null | undefined,
+  query: AssignedQuery = {},
 ) {
   if (!Number.isInteger(first) || first < 1 || first > MAX_FIRST) {
     throw invalid([{ path: "first", code: "validation.errors.out-of-range" }]);
   }
-  const position = cursor ? decode(cursor, parent.today) : null;
+  const byDue = query.sort === "due";
+  const filter = query.filter ?? {};
+  let position: object | null = null;
+  if (cursor) {
+    position = byDue
+      ? afterDue(cursor, parent.today)
+      : after(decode(cursor, parent.today));
+  }
   const base = await parent.base();
   const empty = {
     nodes: [],
     totalCount: 0,
     lateCount: 0,
+    counts: NO_COUNTS,
     endCursor: null,
     hasNextPage: false,
   };
   if (base.openIds.length === 0) return empty;
 
-  const match = {
-    assigneeId: parent.viewerId,
-    statusId: { $in: base.openIds },
-  };
-  const late = lateOf(parent.startOfToday);
+  const scoped = [
+    {
+      $match: {
+        assigneeId: parent.viewerId,
+        statusId: { $in: base.openIds },
+      },
+    },
+    { $addFields: { late: lateOf(parent.startOfToday) } },
+    { $addFields: assignedFields(base) },
+    { $match: scopeMatch(filter) },
+  ];
+  const day = (days: number) =>
+    dayStart(parent.startOfToday, days, parent.timeZone);
   const issues = parent.mongo.db.issues;
   const [rows, totals] = await Promise.all([
     issues.raw
       .aggregate([
-        { $match: match },
-        { $addFields: { late } },
-        ...(position ? [{ $match: after(position) }] : []),
-        { $sort: { late: -1, priorityLevel: -1, updatedAt: -1, _id: -1 } },
+        ...scoped,
+        { $match: chipMatch(filter, base) },
+        ...(position ? [{ $match: position }] : []),
+        {
+          $sort: byDue
+            ? { dueKey: 1, _id: 1 }
+            : { late: -1, priorityLevel: -1, updatedAt: -1, _id: -1 },
+        },
         { $limit: first + 1 },
-        { $project: { late: 1, priorityLevel: 1, updatedAt: 1 } },
+        { $project: { late: 1, priorityLevel: 1, updatedAt: 1, dueKey: 1 } },
       ])
       .toArray() as Promise<Row[]>,
     issues.raw
       .aggregate([
-        { $match: match },
-        { $group: { _id: null, total: { $sum: 1 }, late: { $sum: late } } },
+        ...scoped,
+        {
+          $group: countsGroup(filter, base, {
+            today: parent.startOfToday,
+            tomorrow: day(1),
+            week: day(8),
+          }),
+        },
       ])
-      .toArray() as Promise<{ total: number; late: number }[]>,
+      .toArray() as Promise<(typeof NO_COUNTS)[]>,
   ]);
   const page = rows.slice(0, first);
   const found = await issues.findMany({
@@ -69,25 +125,36 @@ export async function assignedPage(
     const status = issue && base.statuses.get(issue.statusId.toHexString());
     const project = issue && projects.get(issue.projectId.toHexString());
     return issue && status && project
-      ? [{ issue, status, projectKey: project.key, late: row.late === 1 }]
+      ? [
+          {
+            issue,
+            status,
+            projectKey: project.key,
+            projectName: project.name,
+            late: row.late === 1,
+          },
+        ]
       : [];
   });
   const last = page.at(-1);
   const hasNextPage = rows.length > first;
+  const counts = totals[0] ?? NO_COUNTS;
+  const endCursor = (row: Row) =>
+    byDue
+      ? encodeDue(row.dueKey, row._id.toHexString(), parent.today)
+      : encode([
+          row.late,
+          row.priorityLevel,
+          row.updatedAt.getTime(),
+          row._id.toHexString(),
+          parent.today,
+        ]);
   return {
     nodes,
-    totalCount: totals[0]?.total ?? 0,
-    lateCount: totals[0]?.late ?? 0,
-    endCursor:
-      hasNextPage && last
-        ? encode([
-            last.late,
-            last.priorityLevel,
-            last.updatedAt.getTime(),
-            last._id.toHexString(),
-            parent.today,
-          ])
-        : null,
+    totalCount: counts.total,
+    lateCount: counts.overdue,
+    counts,
+    endCursor: hasNextPage && last ? endCursor(last) : null,
     hasNextPage,
   };
 }
