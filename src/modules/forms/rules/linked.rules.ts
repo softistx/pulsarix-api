@@ -15,6 +15,7 @@ import type {
   LocalizedText,
 } from "../models";
 import { withCodes } from "./codes.rules";
+import { reidentified } from "./former-ids.rules";
 import { LABEL, LONG, SHORT } from "./structure.rules";
 
 // A question linked to a global field keeps a copy of what the field says: its
@@ -58,14 +59,18 @@ function optionsOf(
   source: CustomFieldDocument,
   main: FormLanguage,
 ): Pick<FormField, "options" | "optionLabels"> {
-  const options = (isChoice(source.kind) ? source.options : []).map(
-    (option) => ({
+  const former = new Map(field.options.map((o) => [o.id, o.formerIds]));
+  const options = (isChoice(source.kind) ? source.options : [])
+    .map((option) => ({
       id: option.id.toHexString(),
       code: "",
       label: option.label.slice(0, SHORT),
       colour: option.colour,
-    }),
-  );
+    }))
+    .map((option) => {
+      const formerIds = former.get(option.id);
+      return formerIds ? { ...option, formerIds } : option;
+    });
   const own = new Map(field.optionLabels.map((one) => [one.id, one.labels]));
   const optionLabels = options.flatMap(({ id, label }) => {
     const labels = own.get(id) ?? [];
@@ -186,7 +191,7 @@ export const globalFieldOf = (
 });
 
 // The definition with the question linked to the field made of it: its options
-// take the field's ids, in their order, and keep their codes.
+// take the field's ids, in their order, and keep their codes and former ids.
 export function linkedAs(
   definition: FormDefinition,
   questionId: string,
@@ -207,7 +212,9 @@ export function linkedAs(
     return {
       ...field,
       customFieldId: source.id,
-      options: field.options.map(moved),
+      options: field.options.map((option) =>
+        reidentified(option, ids.get(option.id) ?? option.id),
+      ),
       optionLabels: field.optionLabels.map(moved),
     };
   };

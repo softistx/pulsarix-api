@@ -23,6 +23,7 @@ import { blocksOf } from "./blocks.rules";
 import { withBlocks } from "./blocks-save.rules";
 import { withCodes } from "./codes.rules";
 import { conditionIssues } from "./condition-checks.rules";
+import { keptFormerIds } from "./former-ids.rules";
 import { withGrid } from "./grid-save.rules";
 import { type LinkedSources, materialised } from "./linked.rules";
 import { mergedCondition } from "./type-limit.rules";
@@ -222,10 +223,8 @@ export function toDefinition(
     thanks: textsOf(input.thanks, "thanks", read),
     groups: input.groups.map((group) => groupOf(group, read)),
   };
-  const definition = withCodes(given, {
-    main,
-    stored: from.stored,
-  });
+  const coded = withCodes(given, { main, stored: from.stored });
+  const definition = keptFormerIds(coded, from.stored);
   issues.push(...conditionIssues(definition, read.sent));
   return { definition, issues };
 }

@@ -1,6 +1,7 @@
 import type { ObjectId } from "mongodb";
 import { type CustomFieldDocument, isChoice } from "../../fields/public";
 import type { FormDefinition, FormField, FormMapping } from "../models";
+import { optionIdsOf } from "./former-ids.rules";
 
 // Which of a form's custom questions fill which of a project's fields.
 
@@ -32,8 +33,12 @@ const questionOf = (questions: readonly FormField[], id: string) =>
 const answers = (question: FormField, field: MappedField) =>
   !field.archivedAt && field.kind !== "person" && question.kind === field.kind;
 
-// False once the question or the field is gone, or their kinds differ: the
-// mapping then prefills nothing.
+const offeredBy = (question: FormField) =>
+  new Set(question.options.flatMap(optionIdsOf));
+
+// False once the question or the field is gone, their kinds differ, or no pair
+// of a choice names an option of the question: the mapping then prefills
+// nothing.
 export function mappingHolds(
   mapping: FormMapping,
   questions: readonly FormField[],
@@ -41,7 +46,31 @@ export function mappingHolds(
 ) {
   const question = questionOf(questions, mapping.questionId);
   const field = fields.find((f) => f._id.equals(mapping.customFieldId));
-  return !!question && !!field && answers(question, field);
+  if (!question || !field || !answers(question, field)) return false;
+  if (!isChoice(field.kind)) return true;
+  const offered = offeredBy(question);
+  return mapping.options.some((pair) => offered.has(pair.optionId));
+}
+
+// The pairs under the ids the question's options have today, so that a client
+// matches them to what it shows and may save them back. One naming no option
+// any more stays as stored.
+export function currentPairs(
+  mapping: FormMapping,
+  questions: readonly FormField[],
+): FormMapping["options"] {
+  const options = questionOf(questions, mapping.questionId)?.options ?? [];
+  const current = (id: string) =>
+    options.find((one) => one.id === id) ??
+    options.find((one) => one.formerIds?.includes(id));
+  const found = new Map<string, FormMapping["options"][number]>();
+  for (const pair of mapping.options) {
+    const optionId = current(pair.optionId)?.id ?? pair.optionId;
+    // The pair stored under the current id wins over one under a former id.
+    if (found.has(optionId) && optionId !== pair.optionId) continue;
+    found.set(optionId, { optionId, fieldOptionId: pair.fieldOptionId });
+  }
+  return [...found.values()];
 }
 
 function pairsOf(
@@ -52,7 +81,7 @@ function pairsOf(
   const byHex = new Map<string, ObjectId>(
     field.options.map((o) => [o.id.toHexString(), o.id]),
   );
-  const offered = new Set(question.options.map((o) => o.id));
+  const offered = offeredBy(question);
   const seen = new Set<string>();
   const pairs: FormMapping["options"] = [];
   for (const { optionId, fieldOptionId } of given) {

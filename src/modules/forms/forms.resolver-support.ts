@@ -11,7 +11,7 @@ import {
   translationSetup,
 } from "./forms.translation-setup";
 import type { FormDocument, FormLanguage, ProjectFormDocument } from "./models";
-import { mappingHolds, questionsOf } from "./rules";
+import { currentPairs, mappingHolds, questionsOf } from "./rules";
 import {
   FormsService,
   LinkedFieldsService,
@@ -104,6 +104,7 @@ export async function mappingsRead(ctx: Context, link: ProjectFormDocument) {
   const fields = await loaders.fields.load(link.projectId.toHexString());
   return link.mappings.map((mapping) => ({
     ...mapping,
+    options: currentPairs(mapping, questions),
     broken: !mappingHolds(mapping, questions, fields),
   }));
 }
