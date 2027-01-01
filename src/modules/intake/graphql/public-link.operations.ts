@@ -16,6 +16,8 @@ export const publicLinkOperations = {
             id
             title
             help
+            columns
+            order
             condition { match rules { question operator values } }
             types
             fields {
@@ -26,6 +28,8 @@ export const publicLinkOperations = {
               hidden
               multiline
               width
+              span
+              newLine
               code
               condition { match rules { question operator values } }
               types
@@ -33,6 +37,13 @@ export const publicLinkOperations = {
               label
               help
               choices { id code label colour }
+            }
+            blocks {
+              id
+              kind
+              tone
+              text
+              condition { match rules { question operator values } }
             }
           }
         }
