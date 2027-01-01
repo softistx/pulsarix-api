@@ -37,6 +37,7 @@ export interface IssueFilter {
   dueAfter?: Date | null;
   dueBefore?: Date | null;
   fields?: FieldFilter[] | null;
+  late?: boolean | null;
 }
 
 export type IssueSortField =
@@ -161,6 +162,21 @@ async function statusesOf(
     : wanted;
 }
 
+// The `late` clauses: due before today and neither done nor cancelled.
+async function lateClauses(
+  mongo: IssuesMongo,
+  projectId: ObjectId,
+  startOfToday: Date,
+) {
+  const open = await mongo.db.statuses.findMany({
+    filter: { projectId, category: { $nin: ["done", "cancelled"] } as never },
+  });
+  return [
+    { dueDate: { $lt: startOfToday } },
+    { statusId: { $in: open.map((status) => status._id) } },
+  ];
+}
+
 const range = (from?: Date | null, to?: Date | null) =>
   from || to
     ? { ...(from && { $gte: from }), ...(to && { $lte: to }) }
@@ -178,6 +194,7 @@ export async function listIssues(
     first?: number | null;
     after?: string | null;
   },
+  startOfToday: Date = new Date(),
 ): Promise<IssuePage> {
   const projectId = idOrInvalid(args.projectId, "projectId");
   const f = args.filter ?? {};
@@ -191,7 +208,8 @@ export async function listIssues(
   const text = f.text?.trim();
   const due = range(f.dueAfter, f.dueBefore);
   const start = range(f.startAfter, f.startBefore);
-  const base = {
+  const late = f.late ? await lateClauses(mongo, projectId, startOfToday) : [];
+  const found: Record<string, unknown> = {
     projectId,
     ...(statusIds && { statusId: { $in: statusIds } }),
     ...(f.priorities && { priority: { $in: f.priorities } }),
@@ -210,6 +228,10 @@ export async function listIssues(
     ...(due && { dueDate: due }),
     ...(start && { startDate: start }),
   };
+  const base =
+    late.length > 0
+      ? { ...found, $and: [...((found["$and"] as object[]) ?? []), ...late] }
+      : found;
   const sort = args.sort ?? { field: "number", direction: "asc" };
   const { filter, sortField } = await withFields(mongo, {
     projectId,

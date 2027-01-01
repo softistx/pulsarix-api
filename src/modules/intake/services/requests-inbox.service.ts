@@ -12,19 +12,19 @@ import {
 import type { FormScope } from "../utils/form-scope.utils";
 import {
   cursorOf,
-  FIRST_GROUP,
   type InboxFilter,
+  type InboxSort,
   inboxFilter,
+  inboxGroups,
   parseCursor,
-  SECOND_GROUP,
 } from "../utils/inbox.utils";
 import { MAX_PAGE } from "./reports.service";
 import { formFilters } from "./requests-tabs.service";
 
 // The team's inbox over the whole organisation (A25): every request of every
-// project, or of one, for those who triage (the resolver's guard). Requests a
-// reporter waits on and new ones come first, then the others, each group
-// newest first.
+// project, or of one, for those who triage (the resolver's guard). By default
+// requests a reporter waits on and new ones come first, then the others, each
+// group newest first (utils/inbox.utils.ts, `inboxGroups`).
 
 export interface InboxArgs {
   projectId?: string | null | undefined;
@@ -33,6 +33,7 @@ export interface InboxArgs {
   state?: ReportState | null | undefined;
   first?: number | null | undefined;
   after?: string | null | undefined;
+  sort?: InboxSort | null | undefined;
 }
 
 export async function projectOf(
@@ -63,21 +64,28 @@ export async function listRequests(
     ...inboxFilter(project, { ...args.filter, states }),
     ...(await formFilters(mongo, project, args.filter)),
   ];
-  const read = (group: object, before: ObjectId | null, size: number) =>
+  const sort = args.sort ?? "newest";
+  const [head, tail] = inboxGroups(sort, args.filter?.toHandle === true);
+  const oldest = sort === "oldest";
+  const read = (group: object, from: ObjectId | null, size: number) =>
     mongo.db.clientReports.findMany({
       filter: {
-        $and: [...narrow, group, ...(before ? [{ _id: { $lt: before } }] : [])],
+        $and: [
+          ...narrow,
+          group,
+          ...(from ? [{ _id: oldest ? { $gt: from } : { $lt: from } }] : []),
+        ],
       },
-      sort: { _id: -1 },
+      sort: { _id: oldest ? 1 : -1 },
       limit: size,
     });
   const first =
-    cursor.group === "a" ? await read(FIRST_GROUP, cursor.id, limit + 1) : [];
+    cursor.group === "a" ? await read(head.filter, cursor.id, limit + 1) : [];
   const second =
-    first.length > limit
+    !tail || first.length > limit
       ? []
       : await read(
-          SECOND_GROUP,
+          tail.filter,
           cursor.group === "b" ? cursor.id : null,
           limit + 1 - first.length,
         );
@@ -87,7 +95,7 @@ export async function listRequests(
   const hasNextPage = found.length > limit;
   return {
     nodes,
-    endCursor: hasNextPage && last ? cursorOf(last) : null,
+    endCursor: hasNextPage && last ? cursorOf(last, head.has) : null,
     hasNextPage,
   };
 }

@@ -1,3 +1,4 @@
+import { startOfDayIn } from "@softistx/alxia";
 import { requirePermission, requireViewer } from "../../core/access";
 import type { Context } from "../../http/context";
 import { IssuesService, RoadmapService } from "./services";
@@ -10,6 +11,7 @@ export async function scoped(ctx: Context, permission: Permission) {
   const viewerId = requireViewer(ctx).id;
   return {
     viewerId,
+    startOfToday: () => startOfDayIn(tenant.timeZone, new Date()),
     mongo,
     roadmap: new RoadmapService(mongo),
     issues: new IssuesService(

@@ -15,7 +15,9 @@ import {
   type NewIssueInput,
   ReportLinks,
 } from "./reports-links.service";
+import { declineMany } from "./requests-bulk.service";
 import { SimpleRequests } from "./requests-simple.service";
+import { undoDecision } from "./requests-undo.service";
 
 export const MAX_PAGE = 100;
 
@@ -24,6 +26,7 @@ export const MAX_PAGE = 100;
 export class ReportsService {
   private readonly links: ReportLinks;
   private readonly simple: SimpleRequests;
+  private readonly host: LinksHost;
 
   constructor(
     private readonly mongo: IntakeMongo,
@@ -45,6 +48,7 @@ export class ReportsService {
     };
     this.links = new ReportLinks(mongo, issues, viewerId, host);
     this.simple = new SimpleRequests(mongo, viewerId, host);
+    this.host = host;
   }
 
   // The reporter's stream hears that their request was decided.
@@ -187,6 +191,16 @@ export class ReportsService {
 
   complete(id: string, projectId: string) {
     return this.simple.complete(id, projectId);
+  }
+
+  // A decision taken back, and several declines at once
+  // (services/requests-undo.service.ts, requests-bulk.service.ts).
+  undo(id: string, projectId: string) {
+    return undoDecision(this.mongo, this.host, id, projectId);
+  }
+
+  declineMany(args: { ids: string[]; reason: string }) {
+    return declineMany(this.mongo, this.viewerId, this.host, args);
   }
 
   // The report's files go to its issue; a release that fails is logged, never

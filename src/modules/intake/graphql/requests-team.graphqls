@@ -47,4 +47,25 @@ extend type Mutation {
   Needs `issue:write`. Same refusals as `acceptClientReportWithoutIssue`.
   """
   completeClientReport(id: ID!, projectId: ID!): ClientReport!
+  """
+  Declines up to 100 new requests with one reason, which each reporter reads.
+  All or nothing: a refused id is `validation.errors.invalid-input` on
+  `ids.<i>` (unknown, accepted or closed, archived project) and nothing is
+  declined. The ids may be of several projects, so it takes no `projectId`. Already declined ones
+  are left as they are. Answers the ids declined now. Needs `issue:write`.
+  """
+  declineClientReports(
+    ids: [ID!]! @constraint(maxItems: 100)
+    reason: String! @constraint(minLength: 1, maxLength: 1000)
+  ): [ID!]!
+  """
+  Takes back a decline, or an acceptance without an issue, made less than 5
+  minutes ago: the request is new again. The reporter's e-mail waits 10 minutes
+  after a decision, so none is sent; their widget showed the decision
+  meanwhile. A new request is answered as it is. Needs `issue:write`. 409
+  `intake.errors.undo-unavailable` (too late, already mailed, linked to issues,
+  closed or resolved by the reporter), 409 `intake.errors.wrong-project`, 409
+  `issues.errors.project-archived`.
+  """
+  undoClientReportDecision(id: ID!, projectId: ID!): ClientReport!
 }

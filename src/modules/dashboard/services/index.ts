@@ -5,5 +5,8 @@ export {
   type DashboardParent,
   dashboardParent,
 } from "./base.service";
-export { projectFigures, triageBacklog } from "./figures.service";
+export {
+  projectFigures,
+  triageBacklog,
+} from "./figures.service";
 export { DEFAULT_LATEST, inboxOf } from "./inbox.service";

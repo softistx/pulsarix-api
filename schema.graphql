@@ -225,6 +225,38 @@ input AlwaysTranslateInput {
 }
 
 """
+Counts over the whole filtered set, not the page. `urgent` and `inProgress`
+follow `search` and `projectId` only: what each of those filters would show.
+"""
+type AssignedCounts {
+  inProgress: Int!
+  later: Int!
+  """Due after today, up to 7 days from today."""
+  nextSevenDays: Int!
+  noDueDate: Int!
+  """Due before today."""
+  overdue: Int!
+  today: Int!
+  urgent: Int!
+}
+
+"""
+What narrows the assigned issues. Every field narrows; none given lists them all.
+"""
+input AssignedFilter {
+  """True: only issues in a status of the `inProgress` category."""
+  inProgress: Boolean
+  projectId: ID
+  """
+  Words of the title, the issue's key or its project's name: the first four must
+  all match, in any order, inside words, without regard to case or accents.
+  """
+  search: String @constraint(maxLength: 200)
+  """True: only urgent issues."""
+  urgent: Boolean
+}
+
+"""
 An issue assigned to the viewer, with what Home shows beside it: its status,
 its project's key, and whether it is late (due before the start of today in the
 organisation's time zone).
@@ -233,21 +265,30 @@ type AssignedIssue {
   issue: Issue!
   late: Boolean!
   projectKey: String!
+  projectName: String!
   status: Status!
 }
 
 """
 A page of the viewer's open issues (not done, not cancelled; archived projects
-left out): late first, then the higher priority, then the most recently
-updated. The totals count every open assigned issue, whatever the page.
+left out), in the order of `sort`. The totals count every issue the filter
+keeps, whatever the page.
 """
 type AssignedIssueConnection {
+  counts: AssignedCounts!
   """Pass it as `after` for the next page; null on the last."""
   endCursor: String
   hasNextPage: Boolean!
   lateCount: Int!
   nodes: [AssignedIssue!]!
   totalCount: Int!
+}
+
+enum AssignedSort {
+  """The oldest due date first, no due date last."""
+  due
+  """Late first, then the higher priority, then the most recently updated."""
+  priority
 }
 
 """
@@ -781,6 +822,8 @@ type ClientReportCounts {
   closed: Int!
   declined: Int!
   new: Int!
+  """New requests and those the reporter waits on, each counted once."""
+  toHandle: Int!
   total: Int!
 }
 
@@ -887,8 +930,12 @@ input ClientReportFilter {
   """
   formIds: [ID!] @constraint(maxItems: 50)
   states: [ClientReportState!]
-  """Words of the title or the description."""
+  """Words of the title, the description or the reporter's name."""
   text: String @constraint(maxLength: 200)
+  """
+  True: only what waits for the team, a reporter's reply or a new request.
+  """
+  toHandle: Boolean
   types: [ClientReportType!]
 }
 
@@ -943,6 +990,19 @@ type ClientReportMessageEvent {
 type ClientReportMetadata {
   key: String!
   value: String!
+}
+
+"""How `clientReports` orders the requests."""
+enum ClientReportSort {
+  """
+  Requests the reporter waits on and new ones first, each group newest first.
+  """
+  newest
+  """
+  The oldest first, in one list. With `filter.toHandle`, the requests the
+  reporter waits on come first, then the others, each oldest first.
+  """
+  oldest
 }
 
 enum ClientReportState {
@@ -1355,7 +1415,7 @@ type Dashboard {
   Needs `issue:read`. A cursor taken on another day is refused, since late
   moves at midnight. 400 `validation.errors.invalid-input` on `first` or `after`.
   """
-  assigned(after: String, first: Int = 8): AssignedIssueConnection!
+  assigned(after: String, filter: AssignedFilter, first: Int = 8, sort: AssignedSort = priority): AssignedIssueConnection!
   """The viewer's inbox, `latest` notices (1 to 20, default 5)."""
   inbox(latest: Int = 5): DashboardInbox!
   """
@@ -2467,6 +2527,10 @@ input IssueFilter {
   """The issues carrying ANY of these labels."""
   labelIds: [ID!]
   """
+  True: only the late issues, due before today (the organisation's time zone) and neither done nor cancelled.
+  """
+  late: Boolean
+  """
   Only the Stories, Tasks and Bugs with no Epic (the roadmap's No Epic row); `types` narrows them. With `parentId`, the children of that issue instead, still only Stories, Tasks and Bugs.
   """
   noEpic: Boolean
@@ -3045,6 +3109,14 @@ type Mutation {
   """
   declineClientReport(id: ID!, projectId: ID!, reason: String! @constraint(minLength: 1, maxLength: 1000)): ClientReport!
   """
+  Declines up to 100 new requests with one reason, which each reporter reads.
+  All or nothing: a refused id is `validation.errors.invalid-input` on
+  `ids.<i>` (unknown, accepted or closed, archived project) and nothing is
+  declined. The ids may be of several projects, so it takes no `projectId`. Already declined ones
+  are left as they are. Answers the ids declined now. Needs `issue:write`.
+  """
+  declineClientReports(ids: [ID!]! @constraint(maxItems: 100), reason: String! @constraint(minLength: 1, maxLength: 1000)): [ID!]!
+  """
   Deletes a file and its thumbnail; answers its id. Needs `attachment:write`
   and being the uploader, or `attachment:delete`; otherwise 404
   `attachments.errors.not-found`. The `projectId` is the project the
@@ -3554,6 +3626,16 @@ type Mutation {
   unarchiveGlobalCustomField(id: ID!): GlobalCustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
+  """
+  Takes back a decline, or an acceptance without an issue, made less than 5
+  minutes ago: the request is new again. The reporter's e-mail waits 10 minutes
+  after a decision, so none is sent; their widget showed the decision
+  meanwhile. A new request is answered as it is. Needs `issue:write`. 409
+  `intake.errors.undo-unavailable` (too late, already mailed, linked to issues,
+  closed or resolved by the reporter), 409 `intake.errors.wrong-project`, 409
+  `issues.errors.project-archived`.
+  """
+  undoClientReportDecision(id: ID!, projectId: ID!): ClientReport!
   """
   Removes the link between a report and an issue. The report keeps at least
   one: 409 `intake.errors.last-link` for the last. Needs `issue:write`. 404
@@ -4170,6 +4252,12 @@ type ProjectFigures {
   late: Int!
   open: Int!
   project: Project!
+  """The active sprint; null without one. Needs `sprint:read`."""
+  sprint: ProjectSprint
+  """
+  The new client requests to triage; null when the viewer lacks `issue:write`.
+  """
+  toTriage: Int
   urgent: Int!
 }
 
@@ -4187,6 +4275,17 @@ type ProjectForm {
   tab: FormTab
   """Null while linked."""
   unlinkedAt: DateTime
+}
+
+"""
+The running sprint of a project, with its tickets (the cancelled left out).
+"""
+type ProjectSprint {
+  endDate: DateTime
+  id: ID!
+  issues: Int!
+  issuesDone: Int!
+  name: String!
 }
 
 """
@@ -4303,7 +4402,7 @@ type Query {
   again from the first page. Needs
   `issue:write` (those who triage). 404 `projects.errors.not-found`.
   """
-  clientReports(after: String, filter: ClientReportFilter, first: Int = 50, projectId: ID, state: ClientReportState @deprecated(reason: "Use filter.states.")): ClientReportConnection!
+  clientReports(after: String, filter: ClientReportFilter, first: Int = 50, projectId: ID, sort: ClientReportSort = newest, state: ClientReportState @deprecated(reason: "Use filter.states.")): ClientReportConnection!
   """
   The comments of an issue, oldest first, paged by cursor (`first` 1 to 100,
   default 50), with the messages of the issue's client reports merged in as

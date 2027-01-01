@@ -7,18 +7,57 @@ type AssignedIssue {
   issue: Issue!
   status: Status!
   projectKey: String!
+  projectName: String!
   late: Boolean!
+}
+
+"What narrows the assigned issues. Every field narrows; none given lists them all."
+input AssignedFilter {
+  """
+  Words of the title, the issue's key or its project's name: the first four must
+  all match, in any order, inside words, without regard to case or accents.
+  """
+  search: String @constraint(maxLength: 200)
+  projectId: ID
+  "True: only urgent issues."
+  urgent: Boolean
+  "True: only issues in a status of the `inProgress` category."
+  inProgress: Boolean
+}
+
+enum AssignedSort {
+  "Late first, then the higher priority, then the most recently updated."
+  priority
+  "The oldest due date first, no due date last."
+  due
+}
+
+"""
+Counts over the whole filtered set, not the page. `urgent` and `inProgress`
+follow `search` and `projectId` only: what each of those filters would show.
+"""
+type AssignedCounts {
+  "Due before today."
+  overdue: Int!
+  today: Int!
+  "Due after today, up to 7 days from today."
+  nextSevenDays: Int!
+  later: Int!
+  noDueDate: Int!
+  urgent: Int!
+  inProgress: Int!
 }
 
 """
 A page of the viewer's open issues (not done, not cancelled; archived projects
-left out): late first, then the higher priority, then the most recently
-updated. The totals count every open assigned issue, whatever the page.
+left out), in the order of `sort`. The totals count every issue the filter
+keeps, whatever the page.
 """
 type AssignedIssueConnection {
   nodes: [AssignedIssue!]!
   totalCount: Int!
   lateCount: Int!
+  counts: AssignedCounts!
   "Pass it as `after` for the next page; null on the last."
   endCursor: String
   hasNextPage: Boolean!
@@ -42,6 +81,19 @@ type ProjectFigures {
   open: Int!
   urgent: Int!
   late: Int!
+  "The active sprint; null without one. Needs `sprint:read`."
+  sprint: ProjectSprint
+  "The new client requests to triage; null when the viewer lacks `issue:write`."
+  toTriage: Int
+}
+
+"The running sprint of a project, with its tickets (the cancelled left out)."
+type ProjectSprint {
+  id: ID!
+  name: String!
+  endDate: DateTime
+  issues: Int!
+  issuesDone: Int!
 }
 
 "What waits for triage in a project: its issues in a triage status and its new client reports."
@@ -62,7 +114,12 @@ type Dashboard {
   Needs `issue:read`. A cursor taken on another day is refused, since late
   moves at midnight. 400 `validation.errors.invalid-input` on `first` or `after`.
   """
-  assigned(first: Int = 8, after: String): AssignedIssueConnection!
+  assigned(
+    first: Int = 8
+    after: String
+    filter: AssignedFilter
+    sort: AssignedSort = priority
+  ): AssignedIssueConnection!
   "The viewer's inbox, `latest` notices (1 to 20, default 5)."
   inbox(latest: Int = 5): DashboardInbox!
   "Every active project the viewer reads, by name, with its figures (zeros included). Needs `project:read` and `issue:read`."

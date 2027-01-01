@@ -13,6 +13,7 @@ export const dashboardModule = defineModule({
     "organisations",
     "projects",
     "issues",
+    "sprints",
     "notifications",
     "intake",
   ],

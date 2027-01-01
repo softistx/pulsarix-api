@@ -1,6 +1,8 @@
 import type { ModuleMongo } from "../../../config/db";
+import type { RunningSprint } from "../../sprints/public";
 import type { Base, FigureRow } from "../dashboard.types";
 import { baseOf, byName, figuresPipeline, rowsById } from "../dashboard.utils";
+import { newReportsOf, sprintsOf } from "./figures.service";
 
 export type { Base };
 
@@ -17,6 +19,9 @@ export interface DashboardParent {
   // The figures of every project, by project id; one aggregation per request,
   // shared by `projects` and `triage`.
   rows: () => Promise<Map<string, FigureRow>>;
+  // The running sprints and the new reports by project id, once per request.
+  sprints: () => Promise<Map<string, RunningSprint>>;
+  newReports: () => Promise<Map<string, number>>;
 }
 
 async function readBase(mongo: DashboardMongo): Promise<Base> {
@@ -31,7 +36,7 @@ async function readBase(mongo: DashboardMongo): Promise<Base> {
 }
 
 async function readRows(
-  scope: Omit<DashboardParent, "base" | "rows">,
+  scope: Omit<DashboardParent, "base" | "rows" | "sprints" | "newReports">,
   base: Base,
 ): Promise<Map<string, FigureRow>> {
   if (base.openIds.length === 0) return new Map();
@@ -48,14 +53,19 @@ async function readRows(
 }
 
 export function dashboardParent(
-  scope: Omit<DashboardParent, "base" | "rows">,
+  scope: Omit<DashboardParent, "base" | "rows" | "sprints" | "newReports">,
 ): DashboardParent {
   let base: Promise<Base> | undefined;
   let rows: Promise<Map<string, FigureRow>> | undefined;
+  let sprints: Promise<Map<string, RunningSprint>> | undefined;
+  let newReports: Promise<Map<string, number>> | undefined;
   const readBaseOnce = () => (base ??= readBase(scope.mongo));
-  return {
+  const parent: DashboardParent = {
     ...scope,
+    sprints: () => (sprints ??= sprintsOf(parent)),
+    newReports: () => (newReports ??= newReportsOf(parent)),
     base: readBaseOnce,
     rows: () => (rows ??= readBaseOnce().then((b) => readRows(scope, b))),
   };
+  return parent;
 }

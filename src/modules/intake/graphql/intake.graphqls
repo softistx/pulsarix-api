@@ -115,11 +115,24 @@ type ClientReportMetadata {
   value: String!
 }
 
+"How `clientReports` orders the requests."
+enum ClientReportSort {
+  "Requests the reporter waits on and new ones first, each group newest first."
+  newest
+  """
+  The oldest first, in one list. With `filter.toHandle`, the requests the
+  reporter waits on come first, then the others, each oldest first.
+  """
+  oldest
+}
+
 "What the inbox keeps. Every field narrows; none given lists them all."
 input ClientReportFilter {
+  "True: only what waits for the team, a reporter's reply or a new request."
+  toHandle: Boolean
   states: [ClientReportState!]
   types: [ClientReportType!]
-  "Words of the title or the description."
+  "Words of the title, the description or the reporter's name."
   text: String @constraint(maxLength: 200)
   "True: only the requests the reporter waits on; false: only the others."
   clientWaiting: Boolean
@@ -146,6 +159,8 @@ type ClientReportCounts {
   "Requests the reporter waits on, whatever their state."
   clientWaiting: Int!
   total: Int!
+  "New requests and those the reporter waits on, each counted once."
+  toHandle: Int!
 }
 
 "Where a thread entry comes from."
@@ -408,6 +423,7 @@ type Query {
     state: ClientReportState @deprecated(reason: "Use filter.states.")
     first: Int = 50
     after: String
+    sort: ClientReportSort = newest
   ): ClientReportConnection!
   """
   How many requests are in each state, of the organisation or of one project

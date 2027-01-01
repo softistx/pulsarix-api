@@ -30,6 +30,7 @@ describe("countsOf", () => {
       closed: 3,
       clientWaiting: 1,
       total: 6,
+      toHandle: 3,
     });
   });
 });

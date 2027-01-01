@@ -20,6 +20,7 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.key-not-found": "This widget key does not exist.",
     "intake.errors.not-found": "This report does not exist.",
     "intake.errors.report-decided": "This report has been decided already.",
+    "intake.errors.undo-unavailable": "This decision can no longer be undone.",
     "intake.errors.not-simple-request":
       "This request is handled with a ticket, not on its own.",
     "intake.errors.request-has-issues":
@@ -84,6 +85,8 @@ export const intakeTexts: Record<"en" | "fr", Record<string, string>> = {
     "intake.errors.key-not-found": "Cette clé de widget n'existe pas.",
     "intake.errors.not-found": "Ce signalement n'existe pas.",
     "intake.errors.report-decided": "Ce signalement a déjà été traité.",
+    "intake.errors.undo-unavailable":
+      "Cette décision ne peut plus être annulée.",
     "intake.errors.not-simple-request":
       "Cette demande se traite avec un ticket, pas seule.",
     "intake.errors.request-has-issues":

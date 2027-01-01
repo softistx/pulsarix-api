@@ -14,6 +14,7 @@ export interface InboxFilter {
     | undefined;
   text?: string | null | undefined;
   clientWaiting?: boolean | null | undefined;
+  toHandle?: boolean | null | undefined;
 }
 
 // The requests that come first: a reporter waits for the team, or nobody has
@@ -41,18 +42,54 @@ export function inboxFilter(
   if (filter?.clientWaiting === true) all.push({ clientWaiting: true });
   if (filter?.clientWaiting === false)
     all.push({ clientWaiting: { $ne: true } });
+  if (filter?.toHandle === true) all.push({ ...FIRST_GROUP });
   const text = filter?.text?.trim();
   if (text) {
-    const words = wordsFilter(text, ["title", "description"]);
+    const words = wordsFilter(text, ["title", "description", "reporterName"]);
     if (words) all.push(words);
   }
   return all;
 }
 
+export type InboxSort = "newest" | "oldest";
+
+export interface InboxGroup {
+  filter: object;
+  has: (
+    report: Pick<ClientReportDocument, "clientWaiting" | "state">,
+  ) => boolean;
+}
+
+// The groups the list reads one after the other: replies first when listing
+// what to handle, one single group for the plain oldest-first list.
+export function inboxGroups(
+  sort: InboxSort,
+  toHandle: boolean,
+): [InboxGroup, InboxGroup?] {
+  if (toHandle) {
+    const waiting = (r: { clientWaiting?: boolean }) =>
+      r.clientWaiting === true;
+    return [
+      { filter: { clientWaiting: true }, has: waiting },
+      {
+        filter: { clientWaiting: { $ne: true } },
+        has: (r) => !waiting(r),
+      },
+    ];
+  }
+  if (sort === "oldest") return [{ filter: {}, has: () => true }];
+  return [
+    { filter: FIRST_GROUP, has: inFirstGroup },
+    { filter: SECOND_GROUP, has: (r) => !inFirstGroup(r) },
+  ];
+}
+
 // A page cursor: the group the last request was in (a first, b second) and
-// its id, since the list reads the first group, then the second, newest first.
-export const cursorOf = (report: ClientReportDocument) =>
-  `${inFirstGroup(report) ? "a" : "b"}:${report.id}`;
+// its id.
+export const cursorOf = (
+  report: ClientReportDocument,
+  first: InboxGroup["has"] = inFirstGroup,
+) => `${first(report) ? "a" : "b"}:${report.id}`;
 
 export function parseCursor(after: string | null | undefined): {
   group: "a" | "b";

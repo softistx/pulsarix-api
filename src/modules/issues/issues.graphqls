@@ -170,6 +170,8 @@ input IssueFilter {
   "Due on or after (for a calendar's range)."
   dueAfter: DateTime
   dueBefore: DateTime
+  "True: only the late issues, due before today (the organisation's time zone) and neither done nor cancelled."
+  late: Boolean
   "Conditions on custom fields, all of which hold (AND)."
   fields: [IssueFieldFilter!] @constraint(maxItems: 20)
 }
