@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import { fieldsLoaders } from "./fields.data-loader";
-import type { FieldsMongo } from "./fields.service";
+import type { FieldsMongo } from "./fields.reads";
 
 describe("fieldsLoaders", () => {
   test("reads the fields of several projects at once, grouped", async () => {
@@ -20,6 +20,7 @@ describe("fieldsLoaders", () => {
             return rows;
           },
         },
+        customFieldUses: { findMany: async () => [] },
       },
     } as unknown as FieldsMongo;
     const { byProject } = fieldsLoaders(async () => mongo);

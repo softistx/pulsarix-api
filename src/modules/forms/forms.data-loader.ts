@@ -1,7 +1,7 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
 import { grouped } from "../../core/shared/ids";
-import type { CustomFieldDocument } from "../fields/public";
+import { fieldsOfProjects, type ProjectField } from "../fields/public";
 import type { ProjectDocument } from "../projects/public";
 import type { FormsMongo } from "./forms.registry";
 import { translationSetup } from "./forms.translation-setup";
@@ -62,10 +62,11 @@ export function formsLoaders(mongo: () => Promise<FormsMongo>) {
       return ids.map((id) => byId.get(id) ?? null);
     }),
     // A project's issue fields, which a link's mappings name.
-    fields: new DataLoader<string, CustomFieldDocument[]>(async (ids) => {
-      const rows = await (await mongo()).db.customFields.findMany({
-        filter: { projectId: idsIn(ids) },
-      });
+    fields: new DataLoader<string, ProjectField[]>(async (ids) => {
+      const rows = await fieldsOfProjects(
+        await mongo(),
+        ids.map((id) => toObjectId(id)),
+      );
       return grouped(ids, rows, (row) => row.projectId.toHexString());
     }),
     // A form's automatic texts.

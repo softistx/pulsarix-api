@@ -27,6 +27,7 @@ export {
   labelsByIds,
   type ProjectReads,
   projectExists,
+  projectsByIds,
   statusesOfProject,
 } from "./projects.reads";
 export {

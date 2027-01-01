@@ -3,15 +3,20 @@ import { fail } from "../../core/shared/errors";
 export const fieldNotFound = () =>
   fail("fields.errors.not-found", { status: 404 });
 
-export const fieldNameTaken = (name: string) =>
+// Taken in one project (the default), or among the global fields.
+export const fieldNameTaken = (
+  name: string,
+  of: "project" | "organisation" = "project",
+) =>
   fail("fields.errors.name-taken", {
-    params: { name },
+    params: { name, of },
     status: 409,
     field: "name",
   });
 
-// 50 active fields per project, 50 options per field.
-export const tooMany = (of: "fields" | "options", max: number) =>
+// 50 active fields per project, both scopes counted; 100 active global fields
+// per organisation; 50 options per field.
+export const tooMany = (of: "fields" | "global" | "options", max: number) =>
   fail("fields.errors.too-many", {
     params: { of, max },
     status: 409,
@@ -34,3 +39,7 @@ export const fieldTypeNotAllowed = () =>
 
 export const fieldPersonNotMember = () =>
   fail("fields.errors.person-not-member", { status: 409 });
+
+// A global field's name, kind and options change at the organisation's level
+// only, and it is archived there.
+export const fieldGlobal = () => fail("fields.errors.global", { status: 409 });

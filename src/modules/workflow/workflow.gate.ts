@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongodb";
 import { localeOfRequest } from "../../i18n/locale";
+import { projectFields } from "../fields/public";
 import type { Mover, MovingIssue, StatusGate } from "../issues/public";
 import { withOpenChildren } from "./workflow.children";
 import { failedConditions } from "./workflow.conditions.rules";
@@ -38,9 +39,7 @@ async function checkConditions(
   const has = (kind: ConditionDocument["kind"]) =>
     conditions.some((condition) => condition.kind === kind);
   const fields = has("requiredField")
-    ? await mongo.db.customFields.findMany({
-        filter: { projectId: issue.projectId },
-      })
+    ? await projectFields(mongo, issue.projectId)
     : [];
   const openChildren =
     has("childrenDone") &&

@@ -24,3 +24,7 @@ export function labelsByIds(mongo: LabelReads, ids: ObjectId[]) {
     ...LABELS_ORDER,
   });
 }
+
+export function projectsByIds(mongo: ProjectReads, ids: ObjectId[]) {
+  return mongo.db.projects.findMany({ filter: { _id: { $in: ids } } });
+}
