@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import type { FormDefinition, FormField } from "../models";
-import { mappingHolds, mappingsOf, questionsOf } from "./links.rules";
+import {
+  currentPairs,
+  mappingHolds,
+  mappingsOf,
+  questionsOf,
+} from "./links.rules";
 
 const question = (
   id: string,
@@ -83,7 +88,7 @@ describe("the mappings of a link", () => {
     const mapping = {
       questionId: "team",
       customFieldId: team._id,
-      options: [],
+      options: [{ optionId: "r", fieldOptionId: red }],
     };
     expect(mappingHolds(mapping, questions, [team])).toBe(true);
     expect(mappingHolds(mapping, [], [team])).toBe(false);
@@ -94,6 +99,60 @@ describe("the mappings of a link", () => {
     expect(mappingHolds(mapping, [question("team", "text")], [team])).toBe(
       false,
     );
+  });
+
+  test("holds a choice only while a pair names an option of the question", () => {
+    const mapping = (optionId?: string) => ({
+      questionId: "team",
+      customFieldId: team._id,
+      options: optionId ? [{ optionId, fieldOptionId: red }] : [],
+    });
+    const moved = question("team", "singleChoice", ["new"]);
+    const [option] = moved.options;
+    if (option) option.formerIds = ["r"];
+    expect(mappingHolds(mapping(), [moved], [team])).toBe(false);
+    expect(mappingHolds(mapping("gone"), [moved], [team])).toBe(false);
+    expect(mappingHolds(mapping("r"), [moved], [team])).toBe(true);
+    expect(mappingHolds(mapping("new"), [moved], [team])).toBe(true);
+  });
+
+  test("takes and gives a pair under the id its option has today", () => {
+    const moved = question("team", "singleChoice", ["new"]);
+    const [option] = moved.options;
+    if (option) option.formerIds = ["r"];
+    const { mappings, issues } = mappingsOf(
+      [
+        {
+          questionId: "team",
+          customFieldId: team._id.toHexString(),
+          options: [pair],
+        },
+      ],
+      [moved],
+      [team],
+    );
+    expect(issues).toEqual([]);
+    const other = new ObjectId();
+    const read = (
+      ...options: { optionId: string; fieldOptionId: ObjectId }[]
+    ) =>
+      currentPairs({ questionId: "team", customFieldId: team._id, options }, [
+        moved,
+      ]);
+    expect(read(...(mappings[0]?.options ?? []))).toEqual([
+      { optionId: "new", fieldOptionId: red },
+    ]);
+    // Stored under both ids, the current one wins; one naming nothing stays.
+    expect(
+      read(
+        { optionId: "new", fieldOptionId: other },
+        { optionId: "r", fieldOptionId: red },
+        { optionId: "gone", fieldOptionId: red },
+      ),
+    ).toEqual([
+      { optionId: "new", fieldOptionId: other },
+      { optionId: "gone", fieldOptionId: red },
+    ]);
   });
 
   test("reads the published questions before the draft's", () => {

@@ -4,6 +4,7 @@ export * from "./codes.rules";
 export * from "./condition-checks.rules";
 export * from "./conditions.rules";
 export * from "./draft.rules";
+export * from "./former-ids.rules";
 export * from "./grid.rules";
 export * from "./grid-conversion.rules";
 export * from "./linked.rules";

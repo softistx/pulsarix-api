@@ -2,7 +2,7 @@ import type { Resolvers } from "@/generated/graphql/resolvers";
 import { env } from "../../../config/env";
 import { requirePermission } from "../../../core/access";
 import { dataLoaders } from "../../data-loaders";
-import { linkedMappings } from "../../forms/public";
+import { aliasedMappings, linkedMappings } from "../../forms/public";
 import { serverTicketSecret } from "../intake.secret";
 import { suggestionsOf } from "../rules/suggestions.rules";
 import {
@@ -153,14 +153,21 @@ export const intakeResolvers: Resolvers = {
       const { forms, fields } = dataLoaders(ctx);
       const { formId, versionId, answers } = report.form;
       const projectId = report.projectId.toHexString();
-      const [links, own, version] = await Promise.all([
+      const [links, own, version, form] = await Promise.all([
         forms.everyLinkByProject.load(projectId),
         fields.byProject.load(projectId),
         forms.version.load(String(versionId)),
+        forms.form.load(formId),
       ]);
       // An unlinked form still prefills from the requests it brought.
       const link = links.find((one) => one.formId.toHexString() === formId);
-      const explicit = link?.mappings ?? [];
+      // A pair holds under every id its option had, by what the draft and the
+      // version sent remember.
+      const explicit = aliasedMappings(
+        link?.mappings ?? [],
+        form?.draft,
+        version?.definition,
+      );
       // The questions linked in the version sent fill their field by themselves.
       const linked = version
         ? linkedMappings(version.definition, explicit)

@@ -46,6 +46,8 @@ const option = z.object({
   code: z.string().default(""),
   label: z.string(),
   colour: z.string(),
+  // The ids it had before it took a global field's (rules/former-ids.rules.ts).
+  formerIds: z.array(z.string()).optional(),
 });
 export type FormOption = z.infer<typeof option>;
 
