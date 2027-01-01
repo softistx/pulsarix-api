@@ -1,5 +1,4 @@
 import { alxia } from "@softistx/alxia";
-import { GraphQLError } from "graphql";
 import { addressKey } from "../../../core/shared/address";
 import { fail } from "../../../core/shared/errors";
 import { clientHeader } from "../../../http/csrf";
@@ -9,7 +8,7 @@ import { fileNotFound, originNotAllowed, unavailable } from "../intake.errors";
 import { previewSize } from "../intake.files.kinds";
 import { reportFileReader } from "../intake.files.read";
 import {
-  answerOf,
+  refusedRead,
   respond,
   secure,
   TRACKING_FILES_PATH,
@@ -67,27 +66,7 @@ export function trackingFileRoutes(
         }
         return answer;
       } catch (caught) {
-        let error: GraphQLError;
-        if (caught instanceof GraphQLError) {
-          error = caught;
-        } else {
-          log("tracking file read failed", caught);
-          error = new GraphQLError("Internal error", {
-            originalError: caught as Error,
-          });
-        }
-        const { body, status } = answerOf(error, log);
-        const retry = error.extensions["retryAfter"] as number | undefined;
-        return respond(
-          status,
-          { errors: [body] },
-          {
-            headers: {
-              ...secure,
-              ...(retry !== undefined && { "retry-after": String(retry) }),
-            },
-          },
-        );
+        return refusedRead(caught, log, "tracking file read failed");
       }
     },
   );

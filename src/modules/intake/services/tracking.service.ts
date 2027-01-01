@@ -1,4 +1,8 @@
 import { ObjectId } from "mongodb";
+import {
+  type PublicOrganisationView,
+  publicOrganisationOf,
+} from "../../../core/organisations";
 import { readableText } from "../../comments/public";
 import type { PublicState } from "../../projects/public";
 import { fileNotFound, reportNotFound } from "../intake.errors";
@@ -32,6 +36,7 @@ export interface TrackedFile {
 }
 
 export interface Tracked {
+  organisation: PublicOrganisationView;
   state: ReportState;
   // The four public states (plan §19), derived from the report and the state
   // its issue's status maps to; never the status's name.
@@ -98,6 +103,17 @@ export async function scopeOf(
   };
 }
 
+// Whose logo the tracking page shows, for a token that opens it.
+export async function trackedOrganisation(
+  intake: PublicIntake,
+  token: string,
+  ip: string,
+): Promise<string> {
+  await intake.limit((l) => l.intakeTrackingIp, { ip });
+  const { scope } = await scopeOf(intake, token);
+  return scope.organisationId;
+}
+
 // The tracking page's read: the state, the replies marked public, and the
 // reporter's own files (name, role, whether a thumbnail exists), and their
 // request (A17: id, description, own thread, impact, type). Nothing of the
@@ -124,7 +140,12 @@ export async function trackedStatus(
     },
     sort: { _id: 1 },
   });
+  const organisation = await intake.deps.core.db.organisations.findById(
+    new ObjectId(scope.organisationId),
+  );
+  if (!organisation) throw reportNotFound();
   return {
+    organisation: publicOrganisationOf(organisation),
     state: report.state,
     publicState: await publicStateOf(mongo, report),
     declineReason: declineReasonShown(report),

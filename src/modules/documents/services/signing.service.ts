@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import type { AppTenancy, CoreMongo } from "../../../config/db";
+import { publicOrganisationOf } from "../../../core/organisations";
 import { SYSTEM_ACTOR } from "../../../core/shared/actors";
 import { parseSecretToken } from "../../../core/shared/secret-token";
 import type { CopyDispatch } from "../documents.dispatch";
@@ -48,6 +49,7 @@ export class SigningService {
     return {
       state: open ? ("opened" as const) : stateAt(sending, now),
       organisationName: organisation.name,
+      organisation: publicOrganisationOf(organisation),
       documentName: sending.documentName,
       signerName: sending.signers[0]?.name ?? "",
       signerLanguage: sending.signers[0]?.language ?? "",
@@ -60,6 +62,14 @@ export class SigningService {
       pageCount: version?.pageCount ?? null,
       fields: version?.fields ?? [],
     };
+  }
+
+  // Whose logo the signer's page shows: every link the page answers, closed
+  // ones included.
+  async organisationOfLink(token: string, ip: string) {
+    await this.deps.count(ip);
+    const { organisationId } = await this.find(token);
+    return organisationId;
   }
 
   // The fillable PDF of the sending while it can be signed, then the signed

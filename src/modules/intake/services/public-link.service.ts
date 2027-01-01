@@ -1,5 +1,9 @@
 import { ObjectId } from "mongodb";
 import {
+  type PublicOrganisationView,
+  publicOrganisationOf,
+} from "../../../core/organisations";
+import {
   captchaRefused,
   keyDisabled,
   tooFast,
@@ -27,6 +31,7 @@ import { offeredForms, type PublicForm } from "./widget-form.service";
 
 export interface PublicFormLinkView {
   organisationName: string;
+  organisation: PublicOrganisationView;
   projectName: string;
   form: PublicForm | null;
   // Whether a request can be sent.
@@ -37,7 +42,7 @@ export interface PublicFormLinkView {
 async function linkOf(
   intake: PublicIntake,
   publicKey: string,
-  caller: Caller,
+  caller: Pick<Caller, "ip">,
 ): Promise<WidgetKeyDocument> {
   await intake.guardAddress(caller.ip);
   if (!LINK_KEY.test(publicKey)) throw unknownKey();
@@ -66,6 +71,30 @@ async function stateOf(
   return { project, form };
 }
 
+// The link's organisation and project: `unknownKey` when either is gone.
+async function ownerOf(intake: PublicIntake, key: WidgetKeyDocument) {
+  const organisationId = key.organisationId.toHexString();
+  const tenant = await intake.deps.tenancy.resolve(organisationId);
+  const organisation = await intake.deps.core.db.organisations.findById(
+    key.organisationId,
+  );
+  if (!tenant || !organisation) throw unknownKey();
+  return { organisationId, organisation };
+}
+
+// Whose logo the link's page shows: a link turned off included, as the page
+// still answers it.
+export async function linkOrganisation(
+  intake: PublicIntake,
+  publicKey: string,
+  ip: string,
+): Promise<string> {
+  const key = await linkOf(intake, publicKey, { ip });
+  const mongo = await intake.databaseOf(key);
+  if (!(await mongo.db.projects.findById(key.projectId))) throw unknownKey();
+  return (await ownerOf(intake, key)).organisationId;
+}
+
 export async function publicFormLink(
   intake: PublicIntake,
   publicKey: string,
@@ -74,11 +103,11 @@ export async function publicFormLink(
   const key = await linkOf(intake, publicKey, caller);
   intake.touch(key);
   const { project, form } = await stateOf(intake, key, caller.language);
-  const organisationId = key.organisationId.toHexString();
-  const tenant = await intake.deps.tenancy.resolve(organisationId);
-  if (!tenant || !project) throw unknownKey();
+  if (!project) throw unknownKey();
+  const { organisation } = await ownerOf(intake, key);
   return {
-    organisationName: tenant.name,
+    organisationName: organisation.name,
+    organisation: publicOrganisationOf(organisation),
     projectName: project.name,
     form,
     open: !!form,

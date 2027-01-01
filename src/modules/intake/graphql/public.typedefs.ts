@@ -98,7 +98,17 @@ export const publicTypeDefs = /* GraphQL */ `
     thumbnailUrl: String
   }
 
+  "The organisation speaking on a client's page."
+  type PublicOrganisation {
+    name: String!
+    "The icon it chose in place of a logo; null when it chose none."
+    iconName: String
+    "Whether the page's own logo route has a picture to serve."
+    hasLogo: Boolean!
+  }
+
   type TrackedReport {
+    organisation: PublicOrganisation!
     state: String!
     publicState: PublicState!
     "Why the report was declined, when the team wrote it knowing it is shown."

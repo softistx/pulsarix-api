@@ -335,6 +335,18 @@ any other key is 400 `intake.errors.persisted-only`. The body is JSON only (415 
   `evil[.]com`), and at most 60 characters.
 - Every answer carries `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex`.
 
+### The organisation on a client's page
+
+A form's public link, the tracking page and the signer's page answer `organisation { name iconName hasLogo }`
+(`publicFormLink`, `clientReportStatus`, `signingDocument`; `organisationName` stays). Nothing else of the
+organisation leaves. The logo's bytes are `GET` or `HEAD` `/public/link/logo`, `/public/tracking/logo` and
+`/public/signing/logo`, for the UI server only (no `Origin`, `x-pulsarix-client`), with the page's own secret in
+`x-pulsarix-link`, `x-pulsarix-tracking` or `x-pulsarix-signing`: no organisation id and no storage key. Each is
+throttled and refused as its page is (`intake.errors.unknown-key`, `intake.errors.not-found`,
+`documents.errors.link-not-found`), so a link turned off or a closed signing link still shows it; an organisation
+without a logo is 404 `organisations.errors.logo-not-found`, and without a file store 503
+`organisations.errors.logo-unavailable`. The answers are `no-store`.
+
 ### A form's public link
 
 A person without an account files a request at an address of the UI (`/f/:key`). The link is a

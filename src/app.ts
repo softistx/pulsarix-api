@@ -64,6 +64,7 @@ import { unsubscribeRoutes } from "./modules/intake/intake.unsubscribe";
 import { handlerAvatarRoutes } from "./modules/intake/routes/avatar.routes";
 import { downloadFileRoutes } from "./modules/intake/routes/downloads.routes";
 import { liveRequestRoutes } from "./modules/intake/routes/live.routes";
+import { publicLogoRoutes } from "./modules/intake/routes/logo.routes";
 import { publicRoutes } from "./modules/intake/routes/public-graphql.routes";
 import { requestFileRoutes } from "./modules/intake/routes/requests.routes";
 import { trackingFileRoutes } from "./modules/intake/routes/tracking.routes";
@@ -275,6 +276,8 @@ export function createApp(options: AppOptions = {}) {
       .plugin(publicRoutes(intake, signing))
       // The PDF a signer is asked to sign (UI server only).
       .plugin(signingFileRoutes(signing))
+      // The organisation's logo on the three client pages (UI server only).
+      .plugin(publicLogoRoutes(intake, signing, media?.bucket))
       // The files of a report, by signed ticket: PUT /public/media/report-files/<slot>.
       .plugin(uploadRoutes(intake, media))
       // The reporter's own thumbnails, for the tracking page (UI server only).

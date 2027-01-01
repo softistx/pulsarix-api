@@ -23,6 +23,7 @@ import { countOnKey } from "./counters.service";
 import { submitReport } from "./submit-report.service";
 import {
   type Tracked,
+  trackedOrganisation,
   trackedStatus,
   trackedThumbnail,
 } from "./tracking.service";
@@ -196,6 +197,11 @@ export class PublicIntake {
   // The tracking page's read (services/tracking.service.ts).
   status(token: string, ip: string): Promise<Tracked> {
     return trackedStatus(this, token, ip);
+  }
+
+  // Whose logo the tracking page shows.
+  organisationOfTracked(token: string, ip: string) {
+    return trackedOrganisation(this, token, ip);
   }
 
   // The thumbnail of one of the reporter's pictures (services/tracking.service.ts).
