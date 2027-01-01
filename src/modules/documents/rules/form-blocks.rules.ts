@@ -1,5 +1,6 @@
 // The pieces a generated document is stacked from: lines of text and boxes,
 // each with what it draws and the field it holds.
+import type { Face } from "./form-rich.rules";
 import type {
   FormInput,
   FormQuestion,
@@ -14,7 +15,7 @@ export const MARGIN = 50;
 export const CONTENT_WIDTH = PAGE_WIDTH - 2 * MARGIN;
 export const CONTENT_HEIGHT = PAGE_HEIGHT - 2 * MARGIN;
 
-export type Measure = (text: string, size: number) => number;
+export type Measure = (text: string, size: number, face?: Face) => number;
 export type Tone = "ink" | "muted";
 
 // `y` is counted downwards; a text's is its baseline.
@@ -26,9 +27,13 @@ export type Mark =
       y: number;
       size: number;
       tone: Tone;
+      // The regular face when left out.
+      face?: Face;
     }
   | { type: "box"; x: number; y: number; width: number; height: number }
-  | { type: "rule"; x: number; y: number; width: number };
+  | { type: "rule"; x: number; y: number; width: number }
+  // A filled strip beside a callout.
+  | { type: "bar"; x: number; y: number; width: number; height: number };
 
 export interface Area {
   x: number;

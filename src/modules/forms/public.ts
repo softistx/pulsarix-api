@@ -40,6 +40,11 @@ export {
 } from "./rules/conditions.rules";
 export { effectiveSpan } from "./rules/grid.rules";
 export {
+  type MarkdownInline,
+  type MarkdownNode,
+  parseMarkdown,
+} from "./rules/markdown.rules";
+export {
   impactChoices,
   keptChoices,
   typeChoices,

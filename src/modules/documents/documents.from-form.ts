@@ -29,6 +29,11 @@ export async function generatedDocument(
     language,
     mainLanguage,
     signature: say("document.form.signature", language),
+    callouts: {
+      info: say("document.form.callout.info", language),
+      warning: say("document.form.callout.warning", language),
+      important: say("document.form.callout.important", language),
+    },
   });
   const inputs = content.sections.flatMap((section) =>
     section.questions.flatMap((question) => question.inputs),
@@ -42,6 +47,6 @@ export async function generatedDocument(
     .slice(0, MAX_NAME)
     .trim();
   const { bytes, fields } = await writeFormPdf(content);
-  const { skipped, conditional } = content;
-  return { bytes, fields, name, skipped, conditional };
+  const { skipped, conditional, conditionalBlocks } = content;
+  return { bytes, fields, name, skipped, conditional, conditionalBlocks };
 }

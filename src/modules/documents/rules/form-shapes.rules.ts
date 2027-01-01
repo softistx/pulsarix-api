@@ -13,10 +13,12 @@ import { MAX_LABEL, MAX_OPTIONS } from "./templates.rules";
 // Pictures a label is decorated with, which the document's font does not draw.
 const DECORATION = /(?![©®™])\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu;
 
+// A text without what the font does not draw, its spacing as written.
+export const printable = (text: string) =>
+  text.replace(DECORATION, "").replace(/\r\n?/g, "\n");
+
 const clean = (text: string) =>
-  text
-    .replace(DECORATION, "")
-    .replace(/\r\n?/g, "\n")
+  printable(text)
     .replace(/[^\S\n]+/g, " ")
     .trim();
 

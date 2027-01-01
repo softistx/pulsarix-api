@@ -14,6 +14,7 @@ import {
   questionBlocks,
   textBlocks,
 } from "./form-blocks.rules";
+import { type NoteBlocks, noteBlocks } from "./form-note-blocks.rules";
 import type { FormContent, FormSection } from "./form-template.rules";
 
 export interface FormLayout {
@@ -34,34 +35,70 @@ function keep(blocks: readonly Block[], end: number) {
   }
 }
 
-function sectionBlocks(section: FormSection, measure: Measure): Block[] {
-  const heading = headingBlocks(section, measure);
-  return section.questions.flatMap((question, i) => {
-    const { blocks, head } = questionBlocks(question, measure);
-    const before = i === 0 ? heading : [];
-    const all = [...before, ...blocks];
-    const whole = span(all) <= CONTENT_HEIGHT;
-    keep(all, whole ? all.length : before.length + head);
-    // The heading could not take the whole question with it.
-    if (!whole && i === 0 && span(blocks) <= CONTENT_HEIGHT) {
-      keep(blocks, head);
-    }
-    return all;
-  });
+// What is placed together: a question, or a form's block.
+interface Unit extends NoteBlocks {
+  // A question stays on one page when a page can hold it.
+  whole: boolean;
 }
 
-function stacked(content: FormContent, measure: Measure): Block[] {
-  const signature = [
-    ...textBlocks(`${content.signature.label} *`, measure, {
-      size: 10.5,
-      gap: 30,
-    }),
+function unitsOf(section: FormSection, measure: Measure): Unit[] {
+  const blocks = headingBlocks(section, measure);
+  const notes = section.notes ?? [];
+  const placed = (after: number) =>
+    notes
+      .filter((note) => note.after === after)
+      .map((note) => ({ ...noteBlocks(note, measure), whole: false }));
+  const questions = section.questions.flatMap((question, i) => {
+    const made = questionBlocks(question, measure);
+    return [...placed(i), { ...made, leads: false, whole: true }];
+  });
+  return [
+    { blocks, head: 0, leads: true, whole: false },
+    ...questions,
+    ...placed(section.questions.length),
+  ];
+}
+
+// A unit with the headings waiting for it, marked to break together.
+function joined(before: readonly Block[], unit: Unit): Block[] {
+  const { blocks, head } = unit;
+  const all = [...before, ...blocks];
+  const whole = unit.whole && span(all) <= CONTENT_HEIGHT;
+  keep(all, whole ? all.length : before.length + head);
+  // The headings could not take the whole question with them.
+  if (unit.whole && !whole && span(blocks) <= CONTENT_HEIGHT) {
+    keep(blocks, head);
+  }
+  return all;
+}
+
+// The units in order, each heading going with what comes after it. The last
+// unit, the signature, is never a heading, so none is left waiting.
+function flowed(units: readonly Unit[]): Block[] {
+  const placed: Block[] = [];
+  let waiting: Block[] = [];
+  for (const unit of units) {
+    if (unit.leads) waiting.push(...unit.blocks);
+    else {
+      placed.push(...joined(waiting, unit));
+      waiting = [];
+    }
+  }
+  return placed;
+}
+
+function signatureUnit({ signature }: FormContent, measure: Measure): Unit {
+  const blocks = [
+    ...textBlocks(`${signature.label} *`, measure, { size: 10.5, gap: 30 }),
     ...questionBlocks(
-      { label: "", help: "", marked: false, inputs: [content.signature] },
+      { label: "", help: "", marked: false, inputs: [signature] },
       measure,
     ).blocks.filter((block) => block.field),
   ];
-  keep(signature, signature.length);
+  return { blocks, head: blocks.length, leads: false, whole: false };
+}
+
+function stacked(content: FormContent, measure: Measure): Block[] {
   return [
     ...textBlocks(content.title, measure, { size: 18, gap: 0 }),
     ...textBlocks(content.intro, measure, {
@@ -69,8 +106,10 @@ function stacked(content: FormContent, measure: Measure): Block[] {
       tone: "muted",
       gap: 8,
     }),
-    ...content.sections.flatMap((one) => sectionBlocks(one, measure)),
-    ...signature,
+    ...flowed([
+      ...content.sections.flatMap((one) => unitsOf(one, measure)),
+      signatureUnit(content, measure),
+    ]),
   ];
 }
 
