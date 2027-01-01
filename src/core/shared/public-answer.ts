@@ -63,6 +63,31 @@ export function answerOf(
   };
 }
 
+// What a UI-server-only read route (a file, a logo) answers when it refuses:
+// the coded error with `retry-after` when throttled, a masked 500 for a bug.
+export function refusedRead(
+  caught: unknown,
+  log: (message: string, error: unknown) => void,
+  message: string,
+): Response {
+  const error =
+    caught instanceof GraphQLError
+      ? caught
+      : new GraphQLError("Internal error", { originalError: caught as Error });
+  const { body, status } = answerOf(error, log, message);
+  const retry = error.extensions["retryAfter"] as number | undefined;
+  return respond(
+    status,
+    { errors: [body] },
+    {
+      headers: {
+        ...secure,
+        ...(retry !== undefined && { "retry-after": String(retry) }),
+      },
+    },
+  );
+}
+
 // A JSON answer, built as a plain `Response` (what an alxia `all` route ends
 // with): no body for `undefined`, the content type for anything else.
 export function respond(

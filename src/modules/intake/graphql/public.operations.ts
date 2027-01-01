@@ -146,6 +146,7 @@ export const persistedOperations = {
   clientReportStatus: /* GraphQL */ `
     query clientReportStatus($token: String) {
       clientReportStatus(token: $token) {
+        organisation { name iconName hasLogo }
         state
         publicState
         declineReason

@@ -5,6 +5,7 @@ export const publicLinkOperations = {
     query publicFormLink($key: String!) {
       publicFormLink(key: $key) {
         organisationName
+        organisation { name iconName hasLogo }
         projectName
         open
         form {

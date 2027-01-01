@@ -45,6 +45,7 @@ export const trackingQuery = {
       canReopen: request.canReopen,
       resolvedAt: request.resolvedAt,
       emailsOn: request.emailsOn,
+      organisation: tracked.organisation,
       state: tracked.state,
       publicState: tracked.publicState,
       declineReason: tracked.declineReason,

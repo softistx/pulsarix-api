@@ -1,9 +1,8 @@
 import { alxia } from "@softistx/alxia";
-import { GraphQLError } from "graphql";
 import { addressKey } from "../../../core/shared/address";
 import {
-  answerOf,
   guardUiServer,
+  refusedRead,
   respond,
   secure,
 } from "../../../core/shared/public-answer";
@@ -44,27 +43,7 @@ export function signingFileRoutes(signing: SigningService, log = console.warn) {
         },
       );
     } catch (caught) {
-      let error: GraphQLError;
-      if (caught instanceof GraphQLError) {
-        error = caught;
-      } else {
-        log("signing file read failed", caught);
-        error = new GraphQLError("Internal error", {
-          originalError: caught as Error,
-        });
-      }
-      const { body, status } = answerOf(error, log);
-      const retry = error.extensions["retryAfter"] as number | undefined;
-      return respond(
-        status,
-        { errors: [body] },
-        {
-          headers: {
-            ...secure,
-            ...(retry !== undefined && { "retry-after": String(retry) }),
-          },
-        },
-      );
+      return refusedRead(caught, log, "signing file read failed");
     }
   });
 }

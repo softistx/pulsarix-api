@@ -20,6 +20,7 @@ export const publicLinkTypeDefs = /* GraphQL */ `
 
   type PublicFormLink {
     organisationName: String!
+    organisation: PublicOrganisation!
     projectName: String!
     "Null when \`open\` is false."
     form: PublicForm

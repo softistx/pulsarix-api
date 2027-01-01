@@ -270,6 +270,7 @@ type PublicFormLink {
 
   """Whether a request can be sent."""
   open: Boolean!
+  organisation: PublicOrganisation!
   organisationName: String!
   projectName: String!
 }
@@ -298,6 +299,16 @@ type PublicHandler {
   isOrganisation: Boolean!
 
   """A member's first name, or the organisation's name."""
+  name: String!
+}
+
+"""The organisation speaking on a client's page."""
+type PublicOrganisation {
+  """Whether the page's own logo route has a picture to serve."""
+  hasLogo: Boolean!
+
+  """The icon it chose in place of a logo; null when it chose none."""
+  iconName: String
   name: String!
 }
 
@@ -533,6 +544,7 @@ type SigningDocument {
   documentName: String!
   expiresAt: String!
   fields: [SigningField!]!
+  organisation: PublicOrganisation!
   organisationName: String!
 
   """Null, and no field, once the document can no longer be signed."""
@@ -653,6 +665,7 @@ type TrackedReport {
   handler: PublicHandler!
   id: ID!
   impact: String
+  organisation: PublicOrganisation!
   publicState: PublicState!
   replies: [TrackedReply!]!
   resolvedAt: String

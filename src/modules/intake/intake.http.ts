@@ -3,6 +3,7 @@ import { answerOf as publicAnswerOf } from "../../core/shared/public-answer";
 
 export {
   asStatus,
+  refusedRead,
   respond,
   type Status,
   secure,
@@ -33,3 +34,10 @@ export const LIVE_REQUESTS_PATH = "/public/live/requests";
 // `/public/requests/<requestId>/handler-avatar`, never an account id.
 export const REQUEST_PATH = "/public/requests";
 export const HANDLER_AVATAR = "handler-avatar";
+// The logo a client's page shows (routes/logo.routes.ts), one path per page,
+// each read with that page's secret in its header.
+export const LINK_LOGO_PATH = "/public/link/logo";
+export const LINK_HEADER = "x-pulsarix-link";
+export const TRACKING_LOGO_PATH = "/public/tracking/logo";
+export const SIGNING_LOGO_PATH = "/public/signing/logo";
+export const SIGNING_LOGO_HEADER = "x-pulsarix-signing";
