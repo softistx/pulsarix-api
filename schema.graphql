@@ -1142,6 +1142,19 @@ input CreateFormInput {
 }
 
 """
+`options` are needed (at least one) for `singleChoice` and `multiChoice` and
+refused for the other kinds. In `labels` and `helps`, each language is given
+once and is one the API ships.
+"""
+input CreateGlobalCustomFieldInput {
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  kind: CustomFieldKind!
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  name: String! @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
+}
+
+"""
 A term is kept as is (`keepAsIs`, no translations) or has at least one translation.
 """
 input CreateGlossaryTermInput {
@@ -1251,6 +1264,10 @@ scalar Currency @specifiedBy(url: "https://www.iso.org/iso-4217-currency-codes.h
 type CustomField {
   """Null while the field is active."""
   archivedAt: DateTime
+  """
+  Whether it is one of the organisation's global fields, that the project uses.
+  """
+  global: Boolean!
   id: ID!
   kind: CustomFieldKind!
   """
@@ -2094,6 +2111,27 @@ type FormVersion {
 scalar GUID
 
 """
+A field of the organisation, that projects use. Its name, kind and options are
+the same in every project; the issue types and the order are each project's.
+"""
+type GlobalCustomField {
+  """Null while the field is active."""
+  archivedAt: DateTime
+  """The help under the question."""
+  helps: [LocalizedText!]! @listSize(assumedSize: 4)
+  id: ID!
+  kind: CustomFieldKind!
+  """The question a form asks for it, in the languages it was written in."""
+  labels: [LocalizedText!]! @listSize(assumedSize: 4)
+  """Unique among the global fields, and in every project that uses it."""
+  name: String!
+  """In order; empty unless the kind is a choice."""
+  options: [CustomFieldOption!]!
+  """The projects that use it, by name."""
+  projects: [Project!]! @listSize(assumedSize: 20)
+}
+
+"""
 A term of the organisation's translation glossary, sent with each machine translation it matters to.
 """
 type GlossaryTerm {
@@ -2759,13 +2797,20 @@ type Mutation {
   """
   Takes the field out of use; issues keep their values. Archiving an archived
   field changes nothing. Needs `project:manage`. 404
-  `fields.errors.not-found`; 409 `projects.errors.wrong-project`.
+  `fields.errors.not-found`; 409 `projects.errors.wrong-project`,
+  `fields.errors.global`.
   """
   archiveCustomField(id: ID!, projectId: ID!): CustomField!
   """Needs `organisation:manage`. A template is never deleted."""
   archiveDocumentTemplate(id: ID!): DocumentTemplate!
   """No project and no widget offers it any more; its requests stay."""
   archiveForm(id: ID!): Form!
+  """
+  Takes a global field out of use in every project; issues keep their values,
+  and the projects keep using it. Needs `organisation:manage`. 404
+  `fields.errors.not-found`.
+  """
+  archiveGlobalCustomField(id: ID!): GlobalCustomField!
   """
   Hides the project from the default list and makes it read-only: changes to
   it, its settings and its issues are refused with 409
@@ -2858,8 +2903,8 @@ type Mutation {
   """
   Adds a field after the project's active ones. Needs `project:manage`. 404
   `projects.errors.not-found`; 409 `fields.errors.name-taken`; 409
-  `fields.errors.too-many` (50 active fields per project, 50 options per
-  field); 409 `fields.errors.option-not-found` (an option given an `id`);
+  `fields.errors.too-many` (50 active fields per project, the global ones it
+  uses included, 50 options per field); 409 `fields.errors.option-not-found` (an option given an `id`);
   400 `validation.errors.invalid-input`.
   """
   createCustomField(input: CreateCustomFieldInput!): CustomField!
@@ -2880,6 +2925,13 @@ type Mutation {
   `forms.errors.too-many` (50 per organisation, archived ones aside).
   """
   createForm(input: CreateFormInput!): Form!
+  """
+  Adds a global field to the organisation. Needs `organisation:manage`. 409
+  `fields.errors.name-taken`; 409 `fields.errors.too-many` (100 active global
+  fields, 50 options per field); 409 `fields.errors.option-not-found`;
+  400 `validation.errors.invalid-input`.
+  """
+  createGlobalCustomField(input: CreateGlobalCustomFieldInput!): GlobalCustomField!
   """
   Needs `organisation:manage`. A term changed or added retranslates nothing by
   itself. 409 `glossary.errors.duplicate`, `glossary.errors.too-many` (200
@@ -3093,6 +3145,15 @@ type Mutation {
   Refused when the organisation does not track time, on an archived project or for a future date.
   """
   logTime(input: LogTimeInput!, issueId: ID!): TimeEntry!
+  """
+  Turns a project's field into a global one the project uses: same id, same
+  values, same types and place. It cannot be undone. Needs
+  `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken` (a global field has the
+  name), `fields.errors.too-many`, `projects.errors.wrong-project`,
+  `projects.errors.archived`.
+  """
+  makeCustomFieldGlobal(id: ID!, projectId: ID!): CustomField!
   """
   Marks the given notices of the viewer as read (an unknown or foreign id is
   ignored; at most 100), or every unread one when `ids` is left out. Answers how
@@ -3321,6 +3382,13 @@ type Mutation {
   """`tab` left out or null removes it. 404 `forms.errors.not-linked`."""
   setFormTab(formId: ID!, projectId: ID!, tab: FormTabInput): ProjectForm!
   """
+  Sets the issue types a global field applies to in this project; `[]` is
+  every type. Needs `project:manage`. 404 `fields.errors.not-found` (the
+  project does not use it); 409 `fields.errors.archived`,
+  `projects.errors.archived`.
+  """
+  setGlobalCustomFieldTypes(fieldId: ID!, projectId: ID!, types: [IssueType!]! @constraint(maxItems: 20)): CustomField!
+  """
   Sets or clears custom field values, all or nothing; a field left out stays
   as it is. Needs `issue:write`. 404 `issues.errors.not-found`,
   `fields.errors.not-found` (no such field in the project); 409
@@ -3390,6 +3458,13 @@ type Mutation {
   """
   stopTimer(note: String @constraint(maxLength: 2000)): StoppedTimer!
   """
+  Stops using a global field in a project. The issues keep their values,
+  hidden until the project uses it again. Needs `project:manage`. 404
+  `fields.errors.not-found` (the project does not use it); 409
+  `projects.errors.archived`.
+  """
+  stopUsingGlobalCustomField(fieldId: ID!, projectId: ID!): Boolean!
+  """
   Records a device of the viewer's for push, for every organisation they belong
   to (each keeps its own preferences); the public key to subscribe with is
   `notificationPreferences.push.publicKey`. A viewer keeps at most 10, the
@@ -3422,9 +3497,16 @@ type Mutation {
   """
   Brings an archived field back, after the active ones. Needs
   `project:manage`. 404 `fields.errors.not-found`; 409
-  `fields.errors.too-many`, `projects.errors.wrong-project`.
+  `fields.errors.too-many`, `projects.errors.wrong-project`,
+  `fields.errors.global`.
   """
   unarchiveCustomField(id: ID!, projectId: ID!): CustomField!
+  """
+  Brings an archived global field back, after the active fields of each project
+  using it. Needs `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.too-many`.
+  """
+  unarchiveGlobalCustomField(id: ID!): GlobalCustomField!
   """Brings an archived project back. Needs `project:manage`."""
   unarchiveProject(id: ID!): Project!
   """
@@ -3464,7 +3546,8 @@ type Mutation {
   `fields.errors.too-many`, `fields.errors.option-not-found`;
   400 `validation.errors.invalid-input`. The `projectId` is the project the
   caller works in: a field of another one is refused with 409
-  `projects.errors.wrong-project`.
+  `projects.errors.wrong-project`, and a global one with 409
+  `fields.errors.global`.
   """
   updateCustomField(id: ID!, input: UpdateCustomFieldInput!, projectId: ID!): CustomField!
   """
@@ -3472,6 +3555,14 @@ type Mutation {
   `stale-version`.
   """
   updateDocumentTemplate(id: ID!, input: UpdateDocumentTemplateInput!): DocumentTemplate!
+  """
+  Changes a global field, in every project that uses it. Needs
+  `organisation:manage`. 404 `fields.errors.not-found`; 409
+  `fields.errors.archived`, `fields.errors.name-taken` (among the global fields
+  or in a project using it), `fields.errors.too-many`,
+  `fields.errors.option-not-found`; 400 `validation.errors.invalid-input`.
+  """
+  updateGlobalCustomField(id: ID!, input: UpdateGlobalCustomFieldInput!): GlobalCustomField!
   """
   Needs `organisation:manage`. 404 `glossary.errors.not-found`; 409
   `glossary.errors.duplicate`, `glossary.errors.stale-version`; 400
@@ -3555,6 +3646,15 @@ type Mutation {
   project refuses it: 409 `issues.errors.project-archived`.
   """
   updateWidgetKey(id: ID!, input: UpdateWidgetKeyInput!, projectId: ID!): WidgetKey!
+  """
+  Uses a global field in a project, after its active fields; `types` left out
+  or empty is every type. A field the project already uses is answered as it
+  is. Needs `project:manage`. 404 `projects.errors.not-found`,
+  `fields.errors.not-found`; 409 `fields.errors.archived`,
+  `fields.errors.name-taken`, `fields.errors.too-many` (50 active fields per
+  project, global ones included), `projects.errors.archived`.
+  """
+  useGlobalCustomField(fieldId: ID!, projectId: ID!, types: [IssueType!] @constraint(maxItems: 20)): CustomField!
   """
   Adds the viewer to the watchers; repeatable. Needs `issue:read`: a
   read-only member watches for themselves.
@@ -3970,7 +4070,8 @@ type Project {
   createdAt: DateTime!
   description: String!
   """
-  The project's custom fields: the active ones in order; with
+  The project's custom fields, its own and the global ones it uses, with this
+  project's types and order: the active ones in order; with
   `includeArchived`, the archived ones follow, by name. Needs `project:read`.
   """
   fields(includeArchived: Boolean = false): [CustomField!]!
@@ -4184,6 +4285,11 @@ type Query {
   formPresets: [FormPresetSummary!]! @listSize(assumedSize: 5)
   """The organisation's forms, by name. Needs `project:read`."""
   forms(includeArchived: Boolean = false): [Form!]! @listSize(assumedSize: 20)
+  """
+  The organisation's global custom fields, by name: the active ones; with
+  `includeArchived`, the archived ones follow. Needs `project:manage`.
+  """
+  globalCustomFields(includeArchived: Boolean = false): [GlobalCustomField!]! @listSize(assumedSize: 100)
   """The organisation's glossary, by term (200 at most). Any member."""
   glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
@@ -4987,6 +5093,18 @@ input UpdateDocumentTemplateInput {
   fields: [DocumentFieldInput!] @constraint(maxItems: 100)
   name: String @constraint(minLength: 1, maxLength: 120)
   version: Int
+}
+
+"""
+A field left out stays as it is; null is refused. `options` is the whole list,
+in order, as for a project's field. In `labels` and `helps`, a language left
+out stays, and a null or blank `label` drops it. The kind cannot change.
+"""
+input UpdateGlobalCustomFieldInput {
+  helps: [LocalizedTextInput!] @constraint(maxItems: 10)
+  labels: [LocalizedTextInput!] @constraint(maxItems: 10)
+  name: String @constraint(minLength: 1, maxLength: 100)
+  options: [CustomFieldOptionInput!] @constraint(maxItems: 200)
 }
 
 """

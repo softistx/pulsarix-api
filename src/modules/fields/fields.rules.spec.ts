@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { ObjectId } from "mongodb";
 import {
+  checkedOptions,
   foldedName,
+  heldPlaces,
   listed,
   mergedOptions,
+  mergedTexts,
   optionIssues,
+  textIssues,
 } from "./fields.rules";
 
 const red = "#ff0000";
@@ -74,5 +78,43 @@ describe("custom field rules", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("texts and places", () => {
+  test("refuses a language given twice or not shipped", () => {
+    const paths = textIssues("labels", [
+      { language: "en" },
+      { language: "en" },
+      { language: "xx" },
+    ]).map((issue) => issue.path);
+    expect(paths).toEqual(["labels.1.language", "labels.2.language"]);
+  });
+
+  test("keeps a language left out and drops a blank one", () => {
+    const current = [
+      { language: "en", label: "a" },
+      { language: "fr", label: "b" },
+    ];
+    expect(mergedTexts(current, [{ language: "fr", label: " " }])).toEqual([
+      { language: "en", label: "a" },
+    ]);
+  });
+
+  test("refuses a list of options a field cannot take", () => {
+    const field = { kind: "text" as const, options: [] };
+    const option = { label: "x", colour: "#000000" };
+    expect(() => checkedOptions(field, [option])).toThrow();
+  });
+
+  test("counts every used global field, and own active ones", () => {
+    const archivedAt = new Date();
+    expect(
+      heldPlaces([
+        { global: false },
+        { global: false, archivedAt },
+        { global: true, archivedAt },
+      ]),
+    ).toBe(2);
   });
 });

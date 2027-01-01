@@ -13,6 +13,7 @@ import {
   fieldValueInvalid,
   optionNotFound,
   parsedValue,
+  projectFields,
   readableValue,
 } from "../../fields/public";
 import { type IssueDocument, type IssueType, typeOf } from "../issues.model";
@@ -61,9 +62,7 @@ export async function fieldWrites(
   if (new Set(ids).size !== ids.length) {
     throw invalid([invalidField(path ?? "fields")]);
   }
-  const fields = await mongo.db.customFields.findMany({
-    filter: { projectId },
-  });
+  const fields = await projectFields(mongo, projectId);
   const byId = new Map(fields.map((field) => [field._id.toHexString(), field]));
   const writes: FieldWrite[] = [];
   for (const [index, input] of inputs.entries()) {

@@ -1,11 +1,15 @@
 import { searchKey } from "@softistx/mongo/search";
 import { ObjectId } from "mongodb";
-import type { FieldIssue } from "../../core/shared/errors";
+import { unshipped } from "../../core/languages";
+import { type FieldIssue, invalid } from "../../core/shared/errors";
+import { isShipped } from "../../i18n/shipped";
 import { colour } from "../projects/public";
-import type { FieldKind, FieldOption } from "./fields.model";
+import { optionNotFound, tooMany } from "./fields.errors";
+import type { FieldKind, FieldOption, FieldText } from "./fields.model";
 
 export const MAX_FIELDS = 50;
 export const MAX_OPTIONS = 50;
+export const MAX_GLOBAL_FIELDS = 100;
 
 export interface OptionInput {
   id?: string | null;
@@ -87,6 +91,19 @@ export function mergedOptions(
   return merged;
 }
 
+// The options a field takes on an update, or the refusal of the list given.
+export function checkedOptions(
+  field: { kind: FieldKind; options: readonly FieldOption[] },
+  inputs: readonly OptionInput[],
+): FieldOption[] {
+  const issues = optionIssues(field.kind, inputs);
+  if (issues.length > 0) throw invalid(issues);
+  if (inputs.length > MAX_OPTIONS) throw tooMany("options", MAX_OPTIONS);
+  const merged = mergedOptions(field.options, inputs);
+  if (!merged) throw optionNotFound();
+  return merged;
+}
+
 interface Listed {
   order: number;
   nameKey: string;
@@ -108,3 +125,44 @@ export function listed<F extends Listed>(
     .sort((a, b) => a.nameKey.localeCompare(b.nameKey));
   return [...active, ...archived];
 }
+
+export interface TextInput {
+  language: string;
+  label?: string | null;
+}
+
+// What refuses the texts given for `path`: a language given twice, or one the
+// API does not ship.
+export function textIssues(
+  path: string,
+  inputs: readonly TextInput[],
+): FieldIssue[] {
+  return inputs.flatMap(({ language }, index) => {
+    const at = `${path}.${index}.language`;
+    if (!isShipped(language)) return [unshipped(at, language)];
+    const twice = inputs.slice(0, index).some((i) => i.language === language);
+    return twice ? [{ path: at, code: "validation.errors.invalid" }] : [];
+  });
+}
+
+// The texts after a change: a language not given stays, a blank or null one is
+// dropped.
+export function mergedTexts(
+  current: readonly FieldText[],
+  inputs: readonly TextInput[],
+): FieldText[] {
+  const texts = new Map(current.map((t) => [t.language, t.label]));
+  for (const { language, label } of inputs) {
+    const text = label?.trim();
+    if (text) texts.set(language, text);
+    else texts.delete(language);
+  }
+  return [...texts].map(([language, label]) => ({ language, label }));
+}
+
+// The places a project's fields take among its 50: its own active ones, and
+// every global one it uses, archived or not, so that restoring one cannot go
+// past the limit.
+export const heldPlaces = (
+  fields: readonly { global: boolean; archivedAt?: Date | null | undefined }[],
+) => fields.filter((f) => f.global || !f.archivedAt).length;

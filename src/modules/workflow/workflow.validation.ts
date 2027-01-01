@@ -1,11 +1,11 @@
-import { ObjectId } from "mongodb";
+import type { ObjectId } from "mongodb";
 import type { WorkflowConditionInput } from "@/generated/graphql/resolvers";
-import { OBJECT_ID } from "../../core/shared/ids";
 import {
   type AutomationsMongo,
   type IsMember,
   RuleParts,
 } from "../automations/public";
+import { projectFields } from "../fields/public";
 import { CUSTOM_FIELD, isBuiltInField } from "./workflow.conditions.rules";
 import { workflowInvalid } from "./workflow.errors";
 import type { ConditionDocument } from "./workflow.model";
@@ -87,10 +87,9 @@ export class TransitionParts {
     const id = given.startsWith(CUSTOM_FIELD)
       ? given.slice(CUSTOM_FIELD.length)
       : "";
-    const found = OBJECT_ID.test(id)
-      ? await this.mongo.db.customFields.findById(new ObjectId(id))
-      : undefined;
-    if (!found?.projectId.equals(this.projectId)) throw workflowInvalid(path);
+    const fields = await projectFields(this.mongo, this.projectId);
+    const found = fields.find((f) => f.id === id.toLowerCase());
+    if (!found) throw workflowInvalid(path);
     return `${CUSTOM_FIELD}${found.id}`;
   }
 }
