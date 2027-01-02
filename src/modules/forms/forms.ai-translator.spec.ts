@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { AiError } from "@softistx/ai-core";
-import { fakeModel } from "@softistx/ai-testing";
+import { AiError, type ModelAdapter } from "@softistx/ai-core";
+import { fakeModel, type Turn } from "@softistx/ai-testing";
 import { aiTranslator } from "./forms.ai-translator";
 
 const request = {
@@ -25,6 +25,26 @@ const turn = (...texts: string[]) => ({
   },
   usage,
 });
+
+// The calls of `turns`, then one cut midway: unlike fakeModel's `error`, thrown
+// before any event, it first reports the usage received so far.
+function cutAfter(turns: Turn[], abort?: AbortController): ModelAdapter {
+  const model = fakeModel(turns);
+  let calls = 0;
+  return {
+    provider: model.provider,
+    model: model.model,
+    async *stream(req, signal) {
+      if (calls++ < turns.length) return yield* model.stream(req, signal);
+      abort?.abort();
+      yield {
+        type: "usage",
+        usage: { ...usage, outputTokens: 1, partial: true },
+      };
+      if (!abort) throw new AiError("MODEL_ERROR", "Stream cut");
+    },
+  };
+}
 
 describe("aiTranslator", () => {
   test("answers each text by its id, with the tokens billed", async () => {
@@ -85,6 +105,42 @@ describe("aiTranslator", () => {
     await expect(
       aiTranslator(model).translate(request, controller.signal),
     ).rejects.toMatchObject({ code: "ABORTED" });
+  });
+
+  test("throws a cut stream that translated nothing, its usage partial", async () => {
+    await expect(
+      aiTranslator(cutAfter([])).translate(request),
+    ).rejects.toMatchObject({ code: "MODEL_ERROR" });
+  });
+
+  test("throws an abort that translated nothing, its usage partial", async () => {
+    const controller = new AbortController();
+    const translator = aiTranslator(cutAfter([], controller));
+
+    await expect(
+      translator.translate(request, controller.signal),
+    ).rejects.toMatchObject({ code: "ABORTED" });
+  });
+
+  test("answers and bills a complete usage that translated nothing", async () => {
+    const error = new AiError("RATE_LIMITED", "Too many requests");
+    const model = fakeModel([turn("Bonjour", "Salut"), { error }]);
+    const answer = await aiTranslator(model).translate(request);
+
+    expect(answer.translations).toEqual([]);
+    expect(answer.tokens).toBe(120);
+  });
+
+  test("keeps the texts translated before a cut, billed over its partial usage", async () => {
+    const model = cutAfter([turn("Bonjour", "Tableau Acme")]);
+    const translator = aiTranslator(model);
+    const answer = await translator.translate(request);
+
+    expect(answer.translations).toEqual([{ id: "1", text: "Tableau Acme" }]);
+    expect(answer.failures.map(({ id }) => id)).toEqual(["0"]);
+    // The cut call costs its reservation, not the 101 tokens it had reported.
+    expect(answer.tokens).toBeGreaterThan(120 + 101);
+    expect(answer.tokens).toBeLessThanOrEqual(translator.estimate(request));
   });
 
   test("answers what was billed before an abort", async () => {

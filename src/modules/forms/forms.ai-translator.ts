@@ -40,10 +40,11 @@ function meter(calls: number) {
   };
 }
 
-// No tokens reported by any call: what the meter holds is only the reservations
-// of calls of unknown usage.
+// No final count of tokens: what the meter holds for a call of unknown usage is
+// its reservation. A `partial` usage is what a cut call had reported so far (a
+// lower bound), so it counts as not reported.
 const unreported = (usage: Usage | undefined) =>
-  !usage || usage.inputTokens + usage.outputTokens === 0;
+  !usage || usage.partial || usage.inputTokens + usage.outputTokens === 0;
 
 async function answer(
   model: ModelAdapter,
@@ -73,7 +74,7 @@ async function answer(
         }
       },
     });
-    // Nothing reported, nothing translated: a throw, so that the job retries.
+    // No final count, nothing translated: a throw, so that the job retries.
     if (result.error && done.size === 0 && unreported(result.usage))
       throw result.error;
     return {
