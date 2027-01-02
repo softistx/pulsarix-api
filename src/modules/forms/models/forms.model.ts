@@ -42,6 +42,10 @@ export const forms = defineCollection({
     humanSources: z.array(humanSource).default([]),
     publishedVersionId: objectId().nullable().default(null),
     publishedAt: z.date().nullable().default(null),
+    // Set while a published form is offline: nothing offers it to the public.
+    offlineAt: z.date().nullable().default(null),
+    // First publication, or the last return online; null while offline.
+    onlineSince: z.date().nullable().default(null),
     // Set when the form is archived: kept for its requests, offered nowhere.
     archivedAt: z.date().nullable().default(null),
   }),

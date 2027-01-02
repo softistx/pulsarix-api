@@ -1715,6 +1715,16 @@ type Form {
   mainLanguage: Locale!
   """Unique in the organisation, without regard to case or accents."""
   name: String!
+  """
+  Null unless offline: a published form its public links answer as closed and no
+  widget offers.
+  """
+  offlineAt: DateTime
+  """
+  First publication, or the last time it was put back online; a new version
+  does not move it. Null if never published or offline.
+  """
+  onlineSince: DateTime
   preset: FormPreset
   processing: FormProcessing!
   """Null until the first publication."""
@@ -3314,11 +3324,16 @@ type Mutation {
   publishDocumentTemplate(id: ID!, version: Int): DocumentTemplate!
   """
   Freezes the draft as a new version, which every linked project then offers.
+  An offline form stays offline.
   Read `Form.links` to name them before asking. 400
   `validation.errors.invalid-input` with every problem, as `saveFormDraft`;
   409 `forms.errors.stale-version` when a `version` given is not the form's.
   """
   publishForm(id: ID!, version: Int): Form!
+  """
+  Offers it again, as before. Refused as `takeFormOffline`; twice changes nothing.
+  """
+  putFormOnline(id: ID!): Form!
   """
   Opens the session with a recovery code instead of the app's code; the code is
   spent. Same refusals as `confirmSecondFactor`.
@@ -3602,6 +3617,14 @@ type Mutation {
   organisation's members read it (`Organisation.suspensionReason`).
   """
   suspendOrganisation(id: ID!, reason: String @constraint(maxLength: 500)): PlatformOrganisation!
+  """
+  Closes its public links and stops every widget offering it or taking a request
+  with it; links, tabs, mappings, widget key lists and the published version
+  stay. Twice changes nothing. Files of requests already sent still arrive.
+  404 `forms.errors.not-found`; 409 `forms.errors.not-published`,
+  `forms.errors.archived`.
+  """
+  takeFormOffline(id: ID!): Form!
   """
   The proposal becomes the person's text. 409 `forms.errors.no-proposal` when
   there is none, or it was made from an older main-language text.
@@ -4507,6 +4530,11 @@ type Query {
   (unknown, or the viewer is no member: the same answer).
   """
   organisation: Organisation!
+  """
+  The widget keys of every project of the organisation the viewer sees, oldest
+  first; revoked ones are not listed. Needs `intake:manage` (admin, owner).
+  """
+  organisationWidgetKeys: [WidgetKey!]!
   """The platform log, newest first. The filters narrow it together."""
   platformLog(
     action: String @constraint(maxLength: 100) @deprecated(reason: "Use `actions`.")
@@ -5593,6 +5621,7 @@ type WidgetKey {
   label: String!
   """When it was last used, to the minute; null if never."""
   lastUsedAt: DateTime
+  project: Project!
   projectId: ID!
   """`pk_live_` and 32 characters: the value of `data-project-key`."""
   publicKey: String!
@@ -5607,7 +5636,8 @@ type WidgetKey {
 
 """
 A form a widget key lists. `usable` is false once it is unlinked from the key's
-project or archived: the widget leaves it out until it is linked or restored.
+project, archived or offline: the widget leaves it out until it is linked,
+restored or put back online.
 """
 type WidgetKeyForm {
   id: ID!

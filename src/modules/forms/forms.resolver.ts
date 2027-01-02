@@ -4,6 +4,7 @@ import { dataLoaders } from "../data-loaders";
 import { projectNotFound } from "../projects/public";
 import { formNotFound } from "./forms.errors";
 import {
+  availability,
   formsManager,
   formsReader,
   linkedFields,
@@ -93,6 +94,10 @@ export const formsResolvers: Resolvers = {
       return thenTranslated(ctx, () => forms.discard(id));
     },
     deleteForm: async (_, { id }, ctx) => (await formsManager(ctx)).delete(id),
+    takeFormOffline: async (_, { id }, ctx) =>
+      (await availability(ctx)).takeOffline(id),
+    putFormOnline: async (_, { id }, ctx) =>
+      (await availability(ctx)).putOnline(id),
     archiveForm: async (_, { id }, ctx) =>
       (await formsManager(ctx)).archive(id),
     restoreForm: async (_, { id }, ctx) =>

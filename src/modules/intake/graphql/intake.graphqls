@@ -5,6 +5,7 @@ reads its own configuration and sends reports for its project, nothing else.
 type WidgetKey {
   id: ID!
   projectId: ID!
+  project: Project!
   "`pk_live_` and 32 characters: the value of `data-project-key`."
   publicKey: String!
   label: String!
@@ -41,7 +42,8 @@ type WidgetIdentitySecret {
 
 """
 A form a widget key lists. `usable` is false once it is unlinked from the key's
-project or archived: the widget leaves it out until it is linked or restored.
+project, archived or offline: the widget leaves it out until it is linked,
+restored or put back online.
 """
 type WidgetKeyForm {
   id: ID!
@@ -406,6 +408,11 @@ type Query {
   Needs `intake:manage` (admin, owner). 404 `projects.errors.not-found`.
   """
   widgetKeys(projectId: ID!): [WidgetKey!]!
+  """
+  The widget keys of every project of the organisation the viewer sees, oldest
+  first; revoked ones are not listed. Needs `intake:manage` (admin, owner).
+  """
+  organisationWidgetKeys: [WidgetKey!]!
   """
   The client requests of the organisation, or of one project (`projectId`),
   paged by cursor (`first` 1 to 100, default 50). Requests the reporter waits

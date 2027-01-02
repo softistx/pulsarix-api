@@ -3,6 +3,7 @@ import { env } from "../../../config/env";
 import { requirePermission } from "../../../core/access";
 import { dataLoaders } from "../../data-loaders";
 import { aliasedMappings, linkedMappings } from "../../forms/public";
+import { projectNotFound } from "../../projects/public";
 import { serverTicketSecret } from "../intake.secret";
 import { suggestionsOf } from "../rules/suggestions.rules";
 import {
@@ -28,6 +29,7 @@ export const intakeResolvers: Resolvers = {
   Query: {
     widgetKeys: async (_, { projectId }, ctx) =>
       (await keysOf(ctx)).list(projectId),
+    organisationWidgetKeys: async (_, __, ctx) => (await keysOf(ctx)).listAll(),
     clientReports: async (_, args, ctx) =>
       listRequests((await triageOf(ctx)).mongo, args),
     clientReportCounts: async (_, { projectId, ...scope }, ctx) =>
@@ -96,6 +98,12 @@ export const intakeResolvers: Resolvers = {
   },
   WidgetKey: {
     projectId: (key) => key.projectId.toHexString(),
+    project: async (key, _, ctx) => {
+      const id = key.projectId.toHexString();
+      const project = await dataLoaders(ctx).forms.project.load(id);
+      if (!project) throw projectNotFound();
+      return project;
+    },
     formIds: (key) => (key.formIds ?? []).map(String),
     forms: async (key, _, ctx) =>
       (await dataLoaders(ctx).intake.keyForms.load(key)).map(

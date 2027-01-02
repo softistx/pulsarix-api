@@ -48,9 +48,12 @@ export class PublicationService {
       publishedAt,
       publishedBy: by,
     });
+    // A new version neither moves `onlineSince` nor reopens an offline form.
+    const first = !form.publishedVersionId;
     return tx.db.forms.update(form._id, {
       publishedVersionId: published._id,
       publishedAt,
+      ...(first && { onlineSince: publishedAt }),
     });
   }
 }
