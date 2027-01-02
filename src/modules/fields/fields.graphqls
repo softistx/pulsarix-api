@@ -191,7 +191,7 @@ type Query {
   `includeArchived`, the archived ones follow. Needs `project:manage`.
   """
   globalCustomFields(includeArchived: Boolean = false): [GlobalCustomField!]!
-    @listSize(assumedSize: 100)
+    @listSize(assumedSize: 50)
 }
 
 type Mutation {
