@@ -4463,7 +4463,7 @@ type Query {
   The organisation's global custom fields, by name: the active ones; with
   `includeArchived`, the archived ones follow. Needs `project:manage`.
   """
-  globalCustomFields(includeArchived: Boolean = false): [GlobalCustomField!]! @listSize(assumedSize: 100)
+  globalCustomFields(includeArchived: Boolean = false): [GlobalCustomField!]! @listSize(assumedSize: 50)
   """The organisation's glossary, by term (200 at most). Any member."""
   glossaryTerms: [GlossaryTerm!]! @listSize(assumedSize: 200)
   """
