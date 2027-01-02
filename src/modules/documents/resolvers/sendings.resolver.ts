@@ -33,6 +33,13 @@ export const sendingsResolvers: Resolvers = {
     id: (sending) => sending.id,
     templateId: (sending) => sending.templateId.toHexString(),
     state: (sending) => stateAt(sending, new Date()),
+    // Versions are never deleted: a sending without one is broken data.
+    version: async (sending, _, ctx) => {
+      const id = sending.versionId.toHexString();
+      const version = await dataLoaders(ctx).documents.version.load(id);
+      if (!version) throw new Error(`document version ${id} is missing`);
+      return version;
+    },
     message: (sending) => sending.message ?? null,
     mailPending: (sending) =>
       sending.pendingMail !== null || (sending.pendingCopies ?? []).length > 0,

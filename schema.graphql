@@ -1589,6 +1589,11 @@ type DocumentSending {
   signers: [DocumentSigner!]! @listSize(assumedSize: 1)
   state: DocumentSendingState!
   templateId: ID!
+  """
+  The published version it was made from, numbered `versionNumber`: its fields
+  and pages as sent, whatever the template has published since.
+  """
+  version: DocumentTemplateVersion!
   versionNumber: Int!
 }
 
