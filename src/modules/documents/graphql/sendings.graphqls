@@ -54,6 +54,11 @@ type DocumentSending {
   "The template's name when it was sent."
   documentName: String!
   versionNumber: Int!
+  """
+  The published version it was made from, numbered `versionNumber`: its fields
+  and pages as sent, whatever the template has published since.
+  """
+  version: DocumentTemplateVersion!
   signers: [DocumentSigner!]! @listSize(assumedSize: 1)
   state: DocumentSendingState!
   "What the sender wrote to the signer in the invitation e-mail."
