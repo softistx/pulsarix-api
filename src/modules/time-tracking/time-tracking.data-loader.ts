@@ -1,6 +1,6 @@
 import { toObjectId } from "@softistx/mongo";
 import DataLoader from "dataloader";
-import type { MemberView } from "../../core/members/members.service";
+import type { MemberView } from "../../core/members";
 import type { TimeTrackingMongo } from "./services";
 import type { TimeTotals } from "./time-tracking.rules";
 import { subtrees } from "./time-tracking.search";
