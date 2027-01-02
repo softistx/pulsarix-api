@@ -33,6 +33,7 @@ export const mcpExclusions: readonly string[] = [
   "Query.authConfig",
   "Query.invitations",
   "Query.widgetKeys",
+  "Query.organisationWidgetKeys",
   "Form.widgetKeys",
   "ProjectForm.publicLink",
   // The operators' console: a person's work in the browser, never a tool's.

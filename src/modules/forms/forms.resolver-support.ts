@@ -13,6 +13,7 @@ import {
 import type { FormDocument, FormLanguage, ProjectFormDocument } from "./models";
 import { currentPairs, mappingHolds, questionsOf } from "./rules";
 import {
+  AvailabilityService,
   FormsService,
   LinkedFieldsService,
   LinksService,
@@ -36,6 +37,11 @@ export async function formsReader(ctx: Context) {
 export async function formsManager(ctx: Context) {
   const { mongo } = await requirePermission(ctx, "organisation:manage");
   return new FormsService(mongo);
+}
+
+export async function availability(ctx: Context) {
+  const { mongo } = await requirePermission(ctx, "organisation:manage");
+  return new AvailabilityService(mongo);
 }
 
 export async function linkedFields(ctx: Context) {

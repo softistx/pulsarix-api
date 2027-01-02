@@ -59,7 +59,8 @@ export interface ProjectFormList {
   formIds: readonly ObjectId[];
 }
 
-// `usable`: what the project offers, linked to it, published and not archived.
+// `usable`: what the project offers, linked to it, published, not archived and
+// not offline.
 export interface ListedForm {
   form: FormDocument;
   usable: boolean;
@@ -94,6 +95,7 @@ export async function listedForms(
       const usable =
         linked.has(`${projectId}:${formId}`) &&
         !form.archivedAt &&
+        !form.offlineAt &&
         Boolean(form.publishedVersionId);
       return [{ form, usable }];
     }),

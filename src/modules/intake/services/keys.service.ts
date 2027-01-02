@@ -18,6 +18,7 @@ import {
   sealIdentitySecret,
 } from "../utils/identity-secrets.utils";
 import { newPublicKey } from "../utils/token.utils";
+import { organisationKeys } from "./keys-organisation.service";
 
 export type IntakeMongo = ModuleMongo<"intake">;
 
@@ -98,6 +99,10 @@ export class WidgetKeysService {
       },
       sort: { _id: 1 },
     });
+  }
+
+  listAll(): Promise<WidgetKeyDocument[]> {
+    return organisationKeys(this.core, this.mongo, this.organisation);
   }
 
   async create(input: CreateWidgetKeyInput): Promise<WidgetKeyDocument> {

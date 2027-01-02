@@ -1,3 +1,4 @@
+export * from "./availability.service";
 export * from "./forms.service";
 export * from "./linked.service";
 export * from "./links.service";
