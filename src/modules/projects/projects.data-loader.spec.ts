@@ -96,3 +96,28 @@ describe("projectsLoaders", () => {
     expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
   });
 });
+
+describe("projectsLoaders.byId", () => {
+  test("N projects are one read; a gone one is null", async () => {
+    const id = new ObjectId();
+    const calls: unknown[] = [];
+    const mongo = {
+      db: {
+        projects: {
+          findMany: (query: unknown) => {
+            calls.push(query);
+            return Promise.resolve([{ id: id.toHexString(), key: "ABC" }]);
+          },
+        },
+      },
+    } as unknown as ProjectsMongo;
+    const { byId } = projectsLoaders(() => Promise.resolve(mongo));
+    const [found, gone] = await Promise.all([
+      byId.load(id.toHexString()),
+      byId.load(new ObjectId().toHexString()),
+    ]);
+    expect(calls).toHaveLength(1);
+    expect(found?.key).toBe("ABC");
+    expect(gone).toBeNull();
+  });
+});

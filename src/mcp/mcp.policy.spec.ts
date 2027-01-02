@@ -29,6 +29,7 @@ describe("time over MCP", () => {
       "Query.myTimer",
       "Query.timeEntries",
       "Query.timeSummary",
+      "Query.timeSummaryGroups",
       "Query.myWeek",
       "Query.timeCsv",
       "Mutation.logTime",

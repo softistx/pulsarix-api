@@ -11,6 +11,16 @@ export const Summary = `query($filter: TimeFilter) {
     totalSeconds totalEntries ticketCount truncated
   }
 }`;
+export const Groups = `query($filter: TimeFilter, $groupBy: TimeGroupBy!) {
+  timeSummaryGroups(filter: $filter, groupBy: $groupBy) {
+    groups {
+      groupId person { id name } project { id key } seconds entries ticketCount
+      rows { issueId seconds entries issue { key } }
+      truncated
+    }
+    totalSeconds totalEntries ticketCount truncated
+  }
+}`;
 export const Week = `query($date: Date!) {
   myWeek(date: $date) {
     from to totalSeconds
@@ -20,8 +30,8 @@ export const Week = `query($date: Date!) {
     suggestions { issueId }
   }
 }`;
-export const Csv = `query($filter: TimeFilter) {
-  timeCsv(filter: $filter) { fileName content rowCount truncated }
+export const Csv = `query($filter: TimeFilter, $groupBy: TimeGroupBy) {
+  timeCsv(filter: $filter, groupBy: $groupBy) { fileName content rowCount truncated }
 }`;
 
 export interface Page {
@@ -49,6 +59,20 @@ export interface SummaryData {
     totalEntries: number;
     ticketCount: number;
     truncated: boolean;
+  };
+}
+export interface GroupsData {
+  timeSummaryGroups: Omit<SummaryData["timeSummary"], "rows"> & {
+    groups: {
+      groupId: string;
+      person: { id: string; name: string } | null;
+      project: { id: string; key: string } | null;
+      seconds: number;
+      entries: number;
+      ticketCount: number;
+      rows: SummaryData["timeSummary"]["rows"];
+      truncated: boolean;
+    }[];
   };
 }
 export interface WeekData {

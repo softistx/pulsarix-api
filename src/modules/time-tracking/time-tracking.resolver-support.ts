@@ -8,6 +8,7 @@ import {
 import type { Context } from "../../http/context";
 import {
   TimeExportService,
+  TimeGroupsService,
   TimeReportsService,
   TimerService,
   type TimeTrackingMongo,
@@ -73,6 +74,7 @@ export async function reading(ctx: Context) {
   };
   return {
     reports: new TimeReportsService(mongo, viewer),
+    groups: new TimeGroupsService(mongo, viewer),
     exports: new TimeExportService(mongo, viewer, namesOf(ctx)),
   };
 }

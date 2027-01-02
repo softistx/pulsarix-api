@@ -164,6 +164,7 @@ type TimeEntryConnection {
   hasNextPage: Boolean!
 }
 
+"The time of one ticket; inside a `TimeGroup`, the group's share of it."
 type TimeSummaryRow {
   issueId: ID!
   "Null when the ticket is gone."
@@ -180,6 +181,59 @@ type TimeSummary {
   totalEntries: Int!
   ticketCount: Int!
   "True when `rows` does not list every ticket."
+  truncated: Boolean!
+}
+
+"What entries are grouped by."
+enum TimeGroupBy {
+  "Whose time it is."
+  person
+  "The project of the ticket."
+  project
+}
+
+"The entries of one person, or of one project."
+type TimeGroup {
+  "The person's account id, or the project's id, following `groupBy`."
+  groupId: ID!
+  """
+  Grouped by person: the member. Null when grouped by project, or when the
+  person is no longer a member; the group and its totals stay.
+  """
+  person: Member
+  """
+  Grouped by project: the project, archived ones included. Null when grouped by
+  person, or when the project is gone; the group and its totals stay.
+  """
+  project: Project
+  "The group's whole time, rows left out included."
+  seconds: Int!
+  "The group's whole number of entries, rows left out included."
+  entries: Int!
+  "The group's whole number of tickets, rows left out included."
+  ticketCount: Int!
+  "The group's tickets, the longest first."
+  rows: [TimeSummaryRow!]!
+  "True when `rows` does not list every ticket of the group."
+  truncated: Boolean!
+}
+
+type TimeGroupedSummary {
+  """
+  Every group, the longest first: none is left out, so their `seconds` add up
+  to `totalSeconds`.
+  """
+  groups: [TimeGroup!]!
+  "The totals of the whole filter."
+  totalSeconds: Int!
+  totalEntries: Int!
+  "Distinct tickets: one worked on by two people counts once."
+  ticketCount: Int!
+  """
+  True when a group does not list every ticket. The answer holds 500 rows at
+  most, all groups together: each group's longest ticket first, then each
+  group's second, and so on.
+  """
   truncated: Boolean!
 }
 
@@ -238,11 +292,25 @@ extend type Query {
   ): TimeEntryConnection!
   "The same entries, grouped by ticket."
   timeSummary(filter: TimeFilter): TimeSummary!
+  """
+  The same entries as `timeSummary`, with the same rights and refusals (409
+  `time-tracking.errors.disabled` or `too-many-tickets`, 403
+  `auth.errors.forbidden`), grouped by person or by project, then by ticket.
+  Without `time:manage` the only person is the viewer, and the only projects
+  those they logged time on.
+  """
+  timeSummaryGroups(
+    filter: TimeFilter
+    groupBy: TimeGroupBy!
+  ): TimeGroupedSummary!
   "The viewer's own week holding `date`, Monday to Sunday."
   myWeek(date: Date!): TimeWeek!
   """
   The same entries as a CSV file: date, project, ticket, title, the ticket's
-  labels, person, hours, note and source.
+  labels, person, hours, note and source. The newest day first; with `groupBy`,
+  the lines of one person (or project) follow each other, in the order of
+  `timeSummaryGroups`, the newest day first within each. The same lines are
+  kept either way, and no subtotal line is added.
   """
-  timeCsv(filter: TimeFilter): TimeCsv!
+  timeCsv(filter: TimeFilter, groupBy: TimeGroupBy): TimeCsv!
 }

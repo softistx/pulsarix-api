@@ -1,6 +1,10 @@
 // What other modules may import from time-tracking.
 
 export type {
+  TimeGroupedSummaryView,
+  TimeGroupView,
+} from "./services/time-groups.service";
+export type {
   TimeEntryPage,
   TimeSummaryRowView,
   TimeSummaryView,

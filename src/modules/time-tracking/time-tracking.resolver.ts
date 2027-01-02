@@ -17,9 +17,11 @@ export const timeTrackingResolvers: Resolvers = {
       (await reading(ctx)).reports.list(args),
     timeSummary: async (_, { filter }, ctx) =>
       (await reading(ctx)).reports.summary(filter),
+    timeSummaryGroups: async (_, { filter, groupBy }, ctx) =>
+      (await reading(ctx)).groups.summary(filter, groupBy),
     myWeek: async (_, { date }, ctx) => (await reading(ctx)).reports.week(date),
-    timeCsv: async (_, { filter }, ctx) =>
-      (await reading(ctx)).exports.csv(filter, localeOfRequest()),
+    timeCsv: async (_, { filter, groupBy }, ctx) =>
+      (await reading(ctx)).exports.csv(filter, localeOfRequest(), groupBy),
   },
   Mutation: {
     startTimer: async (_, { issueId }, ctx) =>
@@ -43,6 +45,16 @@ export const timeTrackingResolvers: Resolvers = {
       dataLoaders(ctx).issues.byId.load(timer.issueId.toHexString()),
   },
   TimeSummaryRow: { issue: issueOfRow },
+  TimeGroup: {
+    person: (group, _, ctx) =>
+      group.groupBy === "person"
+        ? dataLoaders(ctx).timeTracking.members.load(group.groupId)
+        : null,
+    project: (group, _, ctx) =>
+      group.groupBy === "project"
+        ? dataLoaders(ctx).projects.byId.load(group.groupId)
+        : null,
+  },
   TimeWeekRow: { issue: issueOfRow },
   TimeWeekSuggestion: { issue: issueOfRow },
   TimeEntry: {
