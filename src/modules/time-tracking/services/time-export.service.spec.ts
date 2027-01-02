@@ -76,6 +76,30 @@ describe("the CSV export", () => {
     expect(rows[1]).toStartWith('"2026-01-02"');
   });
 
+  test("groupBy only orders the lines, as the summary does", async () => {
+    const { asOwner, asMember, issue, log } = await tracked();
+    await log(asOwner, issue.id, { date: "2026-01-03", note: "c" });
+    await log(asMember, issue.id, { date: "2026-01-02", note: "b" });
+    await log(asMember, issue.id, { date: "2026-01-01", note: "a" });
+    const plain = (await asOwner.call<CsvData>(Csv)).timeCsv;
+    const grouped = (await asOwner.call<CsvData>(Csv, { groupBy: "person" }))
+      .timeCsv;
+    const notes = (content: string) =>
+      lines(content)
+        .slice(1)
+        .filter(Boolean)
+        .map((row) => row.split(",").at(-2)?.replaceAll('"', ""));
+    expect(notes(plain.content)).toEqual(["c", "b", "a"]);
+    // The member logged the most: their lines come first, newest first.
+    expect(notes(grouped.content)).toEqual(["b", "a", "c"]);
+    expect(lines(grouped.content).toSorted()).toEqual(
+      lines(plain.content).toSorted(),
+    );
+    expect(grouped.fileName).toBe(plain.fileName);
+    const own = await asMember.call<CsvData>(Csv, { groupBy: "project" });
+    expect(notes(own.timeCsv.content)).toEqual(["b", "a"]);
+  });
+
   test("a member exports their own entries only", async () => {
     const { asMember, admin, asAdmin, issue, log } = await tracked();
     await log(asAdmin, issue.id);

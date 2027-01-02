@@ -10,6 +10,13 @@ export {
   TimeExportService,
 } from "./time-export.service";
 export {
+  groupOrder,
+  type TimeGroupBy,
+  type TimeGroupedSummaryView,
+  TimeGroupsService,
+  type TimeGroupView,
+} from "./time-groups.service";
+export {
   MAX_ENTRY_PAGE,
   MAX_SUMMARY_ROWS,
   type TimeEntryPage,

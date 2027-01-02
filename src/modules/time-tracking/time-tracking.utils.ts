@@ -31,3 +31,15 @@ export const csvFileName = (
   from: string | null | undefined,
   to: string | null | undefined,
 ) => `${[word, from, to].filter(Boolean).join("-")}.csv`;
+
+// `items` by the place of their key in `order` (a key it lacks goes last),
+// keeping the order they had within one key.
+export function inGroupOrder<T>(
+  items: readonly T[],
+  order: readonly string[],
+  keyOf: (item: T) => string,
+): T[] {
+  const place = new Map(order.map((key, index) => [key, index]));
+  const of = (item: T) => place.get(keyOf(item)) ?? order.length;
+  return [...items].sort((a, b) => of(a) - of(b));
+}

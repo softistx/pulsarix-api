@@ -4,6 +4,7 @@ import {
   csvFileName,
   csvText,
   decimalHours,
+  inGroupOrder,
   labelNames,
 } from "./time-tracking.utils";
 
@@ -49,5 +50,13 @@ describe("labelNames", () => {
   test("is empty with no label, or one that no longer exists", () => {
     expect(labelNames(labels, [])).toBe("");
     expect(labelNames(labels, [id("z")])).toBe("");
+  });
+});
+
+describe("inGroupOrder", () => {
+  test("follows the groups, keeps the order within one, unknown keys last", () => {
+    const items = ["b1", "x1", "a1", "b2", "a2"];
+    const sorted = inGroupOrder(items, ["a", "b"], (item) => item.charAt(0));
+    expect(sorted).toEqual(["a1", "a2", "b1", "b2", "x1"]);
   });
 });

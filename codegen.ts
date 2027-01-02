@@ -79,6 +79,9 @@ const config: CodegenConfig = {
           TimeEntryConnection: "@/modules/time-tracking/public#TimeEntryPage",
           TimeSummary: "@/modules/time-tracking/public#TimeSummaryView",
           TimeSummaryRow: "@/modules/time-tracking/public#TimeSummaryRowView",
+          TimeGroupedSummary:
+            "@/modules/time-tracking/public#TimeGroupedSummaryView",
+          TimeGroup: "@/modules/time-tracking/public#TimeGroupView",
           TimeWeek: "@/modules/time-tracking/public#TimeWeekView",
           Timer: "@/modules/time-tracking/public#RunningTimerDocument",
           StoppedTimer: "@/modules/time-tracking/public#StoppedTimerView",

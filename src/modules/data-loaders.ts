@@ -79,12 +79,18 @@ function build(ctx: Context) {
         return { core, organisationId: tenant._id };
       },
     ),
-    timeTracking: timeTrackingLoaders(async () => {
-      if (!(await can(ctx, "time:read"))) return null;
-      const { mongo, tenant } = await requirePermission(ctx, "time:read");
-      if (!tenant.timeTracking) return null;
-      return { mongo, viewerId: requireViewer(ctx).id };
-    }),
+    timeTracking: timeTrackingLoaders(
+      async () => {
+        if (!(await can(ctx, "time:read"))) return null;
+        const { mongo, tenant } = await requirePermission(ctx, "time:read");
+        if (!tenant.timeTracking) return null;
+        return { mongo, viewerId: requireViewer(ctx).id };
+      },
+      async () => {
+        const { tenant } = await requirePermission(ctx, "member:read");
+        return ctx.services.members(tenant, requireViewer(ctx).id).list();
+      },
+    ),
   };
 }
 
